@@ -2,8 +2,8 @@
 
 BUILD_INFO = {
     "version": "1.2.106",
-    "build": 8,
-    "builtAt": "2026-11-28T15:31:09.225Z",
+    "build": 9,
+    "builtAt": "2026-11-28T16:25:42.813Z",
     "contentHash": "sha256:2c5293f694251f94171033a8fb325b2018806bd134e822fdc8639cdf5a6a0bb8",
-    "gitSha": "25166de"
+    "gitSha": "177ce0a"
 }
