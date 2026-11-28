@@ -1,0 +1,59 @@
+version: 2
+updates:
+  # Yarn Berry monorepo: only the workspace root. Nested apps/*/package.json
+  # must not get their own Dependabot directory entries or you get duplicate
+  # per-package PRs (see historical /apps/web and /apps/api PRs).
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    # One open version-update PR at a time (the grouped batch below).
+    open-pull-requests-limit: 1
+    groups:
+      # Version updates: every package → a single weekly PR.
+      all-dependencies:
+        applies-to: version-updates
+        patterns:
+          - "*"
+      # Security updates ignore version-update groups unless listed separately.
+      # Without this, each CVE still opens its own PR (the noise you were seeing).
+      all-security-dependencies:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 1
+    groups:
+      all-actions:
+        applies-to: version-updates
+        patterns:
+          - "*"
+      all-actions-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # Published PyPI package (pyproject.toml). Example requirements.txt files are
+  # not watched: they mostly duplicate httpx/pytest, and limetry>=x.y.z is
+  # stamped by releasekit (Dependabot would fight align).
+  - package-ecosystem: "pip"
+    directory: "/packages/sdk-python"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 1
+    groups:
+      all-python-dependencies:
+        applies-to: version-updates
+        patterns:
+          - "*"
+      all-python-security-dependencies:
+        applies-to: security-updates
+        patterns:
+          - "*"
