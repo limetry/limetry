@@ -39,11 +39,11 @@
   },
   "peerDependencies": {
     "@limetry/sdk": "*",
-    "@modelcontextprotocol/sdk": "^1.30.0"
+    "@modelcontextprotocol/sdk": "^1.32.0"
   },
   "devDependencies": {
     "@limetry/sdk": "^1.2.106",
-    "@modelcontextprotocol/sdk": "^1.30.0",
+    "@modelcontextprotocol/sdk": "^1.32.0",
     "@types/node": "^26.4.1",
     "@types/pg": "^8.11.11",
     "@vitest/coverage-v8": "4.1.11",
