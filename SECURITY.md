@@ -8,7 +8,7 @@ Limetry is released. Security fixes land on `main` and in the most recent releas
 
 Please report vulnerabilities privately — do not open a public issue.
 
-- Email: security@limetry.com
+- Email: security@limetry.org
 - Include reproduction steps, affected component(s), and impact assessment if possible.
 
 We aim to acknowledge reports within 72 hours and to ship a fix or mitigation within 30 days for
