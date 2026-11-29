@@ -46,8 +46,8 @@ export function ContactSection({
             id="contact-strip-heading"
             className="
               mt-2 text-2xl font-bold tracking-tight text-slate-900
-              dark:text-slate-100
               sm:text-3xl
+              dark:text-slate-100
             "
           >
             Talk to the Limetry team

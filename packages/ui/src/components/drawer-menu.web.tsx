@@ -153,18 +153,18 @@ function DrawerNavItem({
   if (hasChildren && item.children) {
     const open = expanded || branchActive
     return (
-      <div className="gap-0.5 flex flex-col">
-        <div className="gap-1 flex items-stretch">
+      <div className="flex flex-col gap-0.5">
+        <div className="flex items-stretch gap-1">
           <LinkComponent
             href={item.href}
             onClick={onNavigate}
             className={cn(
               `
-                min-w-0 gap-3 rounded-xl px-3 py-2.5 text-sm font-medium relative flex flex-1
-                items-center justify-start transition-colors
+                relative flex min-w-0 flex-1 items-center justify-start gap-3 rounded-xl px-3 py-2.5
+                text-sm font-medium transition-colors
               `,
               depth > 0 && "pl-3",
-              highlighted && depth > 0 && "border-emerald-500 border-l-2",
+              highlighted && depth > 0 && "border-l-2 border-emerald-500",
               highlighted
                 ? "bg-emerald-500/15 text-emerald-500"
                 : ancestorActive
@@ -185,10 +185,9 @@ function DrawerNavItem({
             aria-label={open ? `Collapse ${item.label}` : `Expand ${item.label}`}
             className={cn(
               `
-                rounded-xl px-2.5 text-slate-500
+                rounded-xl px-2.5 text-slate-500 transition-colors
                 hover:bg-slate-100
                 dark:hover:bg-slate-800
-                transition-colors
               `,
               (ancestorActive || highlighted) && "text-emerald-500",
             )}
@@ -201,9 +200,8 @@ function DrawerNavItem({
         </div>
         {open ? (
           <div className="
-            ml-3 gap-0.5 border-slate-200 pl-2
+            ml-3 flex flex-col gap-0.5 border-l border-slate-200 pl-2
             dark:border-slate-700
-            flex flex-col border-l
           ">
             {item.children.map((child) => (
               <DrawerNavItem
@@ -229,11 +227,11 @@ function DrawerNavItem({
       onClick={onNavigate}
       className={cn(
         `
-          gap-3 rounded-xl px-3 py-2.5 text-sm font-medium relative flex items-center justify-start
+          relative flex items-center justify-start gap-3 rounded-xl px-3 py-2.5 text-sm font-medium
           transition-colors
         `,
         depth > 0 && "py-2 text-[13px]",
-        highlighted && depth > 0 && "border-emerald-500 border-l-2",
+        highlighted && depth > 0 && "border-l-2 border-emerald-500",
         highlighted
           ? "bg-emerald-500/15 text-emerald-500"
           : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800",
@@ -329,7 +327,7 @@ export function DrawerMenu({
   return (
     <div
       className="
-        limetry-mobile-drawer inset-x-0 bottom-0 pointer-events-none fixed z-40 flex justify-end
+        limetry-mobile-drawer pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-end
         overflow-hidden
       "
       style={{ top: topOffset }}
@@ -339,16 +337,16 @@ export function DrawerMenu({
         inert={!open}
         className={cn(
           `
-            w-72 gap-1 border-slate-200 bg-white p-4 shadow-xl ease-in-out
+            pointer-events-auto flex h-full w-72 max-w-[85vw] shrink-0 flex-col items-stretch gap-1
+            overflow-y-auto overscroll-y-contain border-l border-slate-200 bg-white p-4 shadow-xl
+            transition-transform duration-300 ease-in-out
             dark:border-slate-800 dark:bg-slate-900
-            pointer-events-auto flex h-full max-w-[85vw] shrink-0 flex-col items-stretch
-            overflow-y-auto overscroll-y-contain border-l transition-transform duration-300
           `,
           open ? "translate-x-0" : "translate-x-full",
           className,
         )}
       >
-        <div className="gap-1 flex flex-col items-stretch">
+        <div className="flex flex-col items-stretch gap-1">
           {items.map((item) => (
             <DrawerNavItem
               key={`${item.href}-${item.label}`}
@@ -364,7 +362,7 @@ export function DrawerMenu({
             />
           ))}
         </div>
-        {footer ? <div className="gap-2 pt-4 mt-auto flex flex-col items-stretch">{footer}</div> : null}
+        {footer ? <div className="mt-auto flex flex-col items-stretch gap-2 pt-4">{footer}</div> : null}
       </nav>
     </div>
   )

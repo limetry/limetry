@@ -1,0 +1,6 @@
+/**
+ * Tailwind v4 entry used only by eslint-plugin-better-tailwindcss.
+ * NativeWind still consumes `global.css` + `tailwind.config.ts` (v3 bridge).
+ */
+@import "tailwindcss";
+@source "./**/*.{js,jsx,ts,tsx}";

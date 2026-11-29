@@ -38,8 +38,8 @@ export function Logo({
   return (
     <span
       className={cn(
-        "gap-2 inline-flex items-center",
-        variant === "mark" ? "h-8 w-8" : "h-8",
+        "inline-flex items-center gap-2",
+        variant === "mark" ? "size-8" : "h-8",
         className,
       )}
       role="img"
@@ -49,12 +49,12 @@ export function Logo({
         src={iconSrc}
         alt=""
         aria-hidden="true"
-        className="h-8 w-8 shrink-0 object-contain"
+        className="size-8 shrink-0 object-contain"
       />
       {variant === "wordmark" ? (
         <span className="
-          font-sans font-bold tracking-tight bg-linear-to-r bg-gradient-to-r from-[#21b263]
-          to-[#27A1D2] bg-clip-text text-[1.35rem] text-transparent
+          bg-linear-to-r bg-gradient-to-r from-[#21b263] to-[#27A1D2] bg-clip-text font-sans
+          text-[1.35rem] font-bold tracking-tight text-transparent
         ">
           Limetry
         </span>

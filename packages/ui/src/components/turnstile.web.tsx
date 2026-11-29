@@ -171,7 +171,7 @@ export function TurnstileInvisibleMount({
   return (
     <div
       ref={containerRef}
-      className="size-0 absolute overflow-hidden opacity-0"
+      className="absolute size-0 overflow-hidden opacity-0"
       aria-hidden
     />
   )

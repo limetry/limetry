@@ -19,7 +19,7 @@ function FooterAnchor({
     <LinkComponent
       href={link.href}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+      className="text-muted-foreground hover:text-foreground text-sm transition-colors"
     >
       {link.label}
     </LinkComponent>
@@ -40,26 +40,26 @@ export function SiteFooter({
     <footer
       className={cn(
         // Explicit light/dark fills — NativeWind bakes `bg-card` to white on Expo web.
-        "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 border-t",
+        "border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950",
         className,
       )}
     >
-      <div className="max-w-7xl px-4 py-12 sm:px-6 lg:px-8 mx-auto">
-        <div className="gap-8 md:grid-cols-4 grid grid-cols-2">
-          <div className="md:col-span-1 col-span-2">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
+          <div className="col-span-2 md:col-span-1">
             <LinkComponent href="/" className="inline-flex items-center" ariaCurrent={undefined}>
               {brand}
             </LinkComponent>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{links.blurb}</p>
+            <p className="text-muted-foreground mt-3 text-sm/relaxed">{links.blurb}</p>
             {contactHref || discordHref ? (
-              <div className="mt-4 gap-2 flex flex-col">
+              <div className="mt-4 flex flex-col gap-2">
                 {contactHref ? (
                   <LinkComponent
                     href={contactHref}
                     className="
-                      text-sm text-muted-foreground
+                      text-muted-foreground
                       hover:text-foreground
-                      transition-colors
+                      text-sm transition-colors
                     "
                   >
                     Contact
@@ -71,9 +71,9 @@ export function SiteFooter({
                     target="_blank"
                     rel="noopener noreferrer"
                     className="
-                      text-sm text-muted-foreground
+                      text-muted-foreground
                       hover:text-foreground
-                      transition-colors
+                      text-sm transition-colors
                     "
                   >
                     Discord
@@ -87,17 +87,16 @@ export function SiteFooter({
           <FooterColumn title="Docs" links={links.docs} LinkComponent={LinkComponent} />
         </div>
         <div className="
-          mt-10 gap-4 border-border pt-8
+          border-border mt-10 flex flex-col items-center justify-between gap-4 border-t pt-8
           sm:flex-row
-          flex flex-col items-center justify-between border-t
         ">
-          <p className="text-sm text-muted-foreground">Copyright © {new Date().getFullYear()} Limetry</p>
-          <div className="gap-4 flex items-center">
+          <p className="text-muted-foreground text-sm">Copyright © {new Date().getFullYear()} Limetry</p>
+          <div className="flex items-center gap-4">
             <FooterAnchor link={links.legal.privacy} LinkComponent={LinkComponent} />
             <FooterAnchor link={links.legal.terms} LinkComponent={LinkComponent} />
             {version ? (
               <span
-                className="text-sm text-muted-foreground"
+                className="text-muted-foreground text-sm"
                 suppressHydrationWarning
                 title="App version"
               >
@@ -122,7 +121,7 @@ function FooterColumn({
 }): JSX.Element {
   return (
     <div>
-      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      <h3 className="text-foreground text-sm font-semibold">{title}</h3>
       <ul className="mt-4 space-y-2">
         {links.map((link) => (
           <li key={`${link.label}-${link.href}`}>

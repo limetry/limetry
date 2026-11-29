@@ -40,7 +40,7 @@ export function ThemeToggle({
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       onClick={onToggle}
       className={cn(
-        "h-9 w-9 rounded-xl flex items-center justify-center border transition-colors",
+        "flex size-9 items-center justify-center rounded-xl border transition-colors",
         isDark
           ? "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-slate-100"
           : "border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-900",
