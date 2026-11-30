@@ -275,8 +275,13 @@ export function HowItWorks(): React.JSX.Element {
   return (
     <section className="py-20 sm:py-28" id="how-it-works">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-4 inline-flex rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5">
-          <p className="text-xs font-semibold tracking-widest text-emerald-600 uppercase dark:text-emerald-400">
+        <div className="
+          mb-4 inline-flex rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5
+        ">
+          <p className="
+            text-xs font-semibold tracking-widest text-emerald-600 uppercase
+            dark:text-emerald-400
+          ">
             Evaluate flow
           </p>
         </div>
@@ -305,11 +310,15 @@ export function HowItWorks(): React.JSX.Element {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => handleStepClick(step.id)}
-                  className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs transition-colors ${
-                    isActive
+                  className={`
+                    flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs transition-colors
+                    ${isActive
                       ? "border border-border bg-background font-semibold text-foreground shadow-sm"
-                      : "border border-transparent font-medium text-muted-foreground hover:text-foreground"
-                  }`}
+                      : `
+                        border border-transparent font-medium text-muted-foreground
+                        hover:text-foreground
+                      `
+                    }`}
                 >
                   <span
                     className="size-2 rounded-full"
@@ -324,8 +333,8 @@ export function HowItWorks(): React.JSX.Element {
             })}
           </div>
 
-          <div className="flex flex-col items-stretch gap-0 lg:flex-row lg:gap-8 lg:p-6">
-            <div className="flex flex-1 flex-col justify-center gap-3 px-4 py-4 md:px-6 lg:px-0 lg:py-0">
+          <div className="flex flex-col items-stretch gap-0 lg:flex-row lg:items-center lg:gap-8 lg:p-6">
+            <div className="flex flex-1 flex-col justify-start gap-3 p-4 md:px-6 lg:justify-center lg:p-0">
               <span
                 className="w-fit rounded-full border px-2.5 py-0.5 text-[0.625rem] font-semibold"
                 style={{
@@ -342,13 +351,17 @@ export function HowItWorks(): React.JSX.Element {
               <p className="text-xs font-semibold" style={{ color: accent }}>
                 {STEPS[activeStep]!.subtitle}
               </p>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-1 max-w-md text-sm/relaxed text-muted-foreground">
                 {STEPS[activeStep]!.description}
               </p>
             </div>
 
             <div
-              className="relative w-full overflow-hidden border-t border-border bg-slate-900 lg:w-[450px] lg:shrink-0 lg:rounded-2xl lg:border"
+              className="
+                relative mx-auto w-full max-w-[450px] overflow-hidden border-t border-border
+                bg-slate-900
+                lg:mx-0 lg:w-[450px] lg:shrink-0 lg:rounded-2xl lg:border
+              "
               style={{ aspectRatio: "4 / 3" }}
             >
               <div
@@ -362,19 +375,20 @@ export function HowItWorks(): React.JSX.Element {
               <div className="absolute top-[78%] left-[15%] h-0.5 w-[70%] bg-slate-700" />
               <div className="absolute top-[22%] left-1/2 h-[56%] w-0.5 bg-slate-700" />
 
-              {/* Packet + puddle */}
+              {/* Packet + puddle — explicit translate so nodes stay centered on % coords */}
               <div
-                className="pointer-events-none absolute z-30 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
+                className="pointer-events-none absolute z-30 size-3.5 rounded-full"
                 style={{
                   left: `${packet.x}%`,
                   top: `${packet.y}%`,
                   backgroundColor: accent,
                   boxShadow: `0 0 8px ${accent}`,
                   opacity: 0.4 + 0.6 * Math.abs(Math.sin(progress * Math.PI * 4)),
+                  transform: "translate(-50%, -50%)",
                 }}
               />
               <div
-                className="pointer-events-none absolute z-20 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
+                className="pointer-events-none absolute z-20 size-3.5 rounded-full border-2"
                 style={{
                   left: `${packet.x}%`,
                   top: `${packet.y}%`,
@@ -387,13 +401,14 @@ export function HowItWorks(): React.JSX.Element {
 
               {/* Hub */}
               <div
-                className="absolute z-20 flex size-[72px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2"
+                className="absolute z-20 flex size-[72px] flex-col items-center justify-center rounded-full border-2"
                 style={{
                   left: `${NODE.hub.x}%`,
                   top: `${NODE.hub.y}%`,
                   borderColor: accent,
                   backgroundColor: STEP_BG[activeStep],
                   boxShadow: `0 0 18px ${accent}88`,
+                  transform: "translate(-50%, -50%)",
                 }}
               >
                 <Image
@@ -413,7 +428,10 @@ export function HowItWorks(): React.JSX.Element {
                 return (
                   <div
                     key={node.key}
-                    className="absolute z-10 flex size-[72px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-[14px] border-2 bg-slate-950 transition-transform duration-300"
+                    className="
+                      absolute z-10 flex size-[72px] flex-col items-center justify-center
+                      rounded-[14px] border-2 bg-slate-950 transition-transform duration-300
+                    "
                     style={{
                       left: `${node.pos.x}%`,
                       top: `${node.pos.y}%`,
@@ -437,9 +455,11 @@ export function HowItWorks(): React.JSX.Element {
           </div>
         </div>
 
-        <div className="mt-6 w-full rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-5 py-4">
+        <div className="
+          mt-6 w-full rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-5 py-4
+        ">
           <p className="text-sm font-bold text-foreground">What evaluate actually enforces</p>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          <p className="mt-2 text-sm/relaxed text-muted-foreground">
             Limetry does not custody funds or co-sign payments.{" "}
             <span className="font-semibold text-foreground">evaluateAction</span> is a pre-flight
             check: allow, deny, or approval-required, plus a signed receipt. Agents still enforce
@@ -477,11 +497,12 @@ export function HowItWorks(): React.JSX.Element {
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setVerticalId(vertical.id)}
-                  className={`flex-1 rounded-lg px-4 py-2.5 text-sm whitespace-nowrap transition-colors ${
-                    selected
+                  className={`
+                    flex-1 rounded-lg px-4 py-2.5 text-sm whitespace-nowrap transition-colors
+                    ${selected
                       ? "bg-background font-semibold text-foreground shadow-sm"
                       : "font-medium text-muted-foreground hover:text-foreground"
-                  }`}
+                    }`}
                 >
                   {vertical.label}
                 </button>
@@ -502,7 +523,8 @@ export function HowItWorks(): React.JSX.Element {
                   className="flex flex-col rounded-2xl border border-border bg-card p-6 shadow-sm"
                 >
                   <span
-                    className={`w-fit rounded-full border px-2.5 py-0.5 text-xs font-semibold ${style.className}`}
+                    className={`w-fit rounded-full border px-2.5 py-0.5 text-xs font-semibold ${style.className}
+                    `}
                   >
                     {style.label}
                   </span>
@@ -516,7 +538,10 @@ export function HowItWorks(): React.JSX.Element {
           <div className="mt-10 text-center">
             <Link
               href={active.href}
-              className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary/80"
+              className="
+                inline-flex items-center gap-2 text-sm font-semibold text-primary
+                hover:text-primary/80
+              "
             >
               Open the {active.label} example
               <svg className="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

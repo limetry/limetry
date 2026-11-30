@@ -183,6 +183,10 @@ const LINE_CLASS: Record<LineType, string> = {
   comment: "italic text-slate-500",
 }
 
+/** Fixed terminal body height so the panel does not grow as lines appear. */
+const TERMINAL_LINE_COUNT = 14
+const TERMINAL_LINE_HEIGHT_REM = 1.25 // matches leading-5
+
 /**
  * Animated Core demos for SDK, CLI, MCP, Server, and Policy + audit.
  *
@@ -239,8 +243,14 @@ export function InteractiveDemos(): React.JSX.Element {
           </p>
         </div>
 
-        <div className="mt-10 overflow-hidden rounded-2xl border border-border bg-slate-900 shadow-xl">
-          <div className="flex flex-col items-stretch justify-between gap-2 border-b border-slate-700/50 bg-slate-800/80 px-3 py-2.5 md:flex-row md:items-center">
+        <div className="
+          mt-10 overflow-hidden rounded-2xl border border-border bg-slate-900 shadow-xl
+        ">
+          <div className="
+            flex flex-col items-stretch justify-between gap-2 border-b border-slate-700/50
+            bg-slate-800/80 px-3 py-2.5
+            md:flex-row md:items-center
+          ">
             <div
               role="tablist"
               aria-label="Core demos"
@@ -255,11 +265,10 @@ export function InteractiveDemos(): React.JSX.Element {
                     role="tab"
                     aria-selected={selected}
                     onClick={() => setActiveId(tab.id)}
-                    className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                      selected
-                        ? "bg-emerald-600 text-white"
-                        : "text-slate-400 hover:bg-slate-700 hover:text-slate-200"
-                    }`}
+                    className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${selected
+                      ? "bg-emerald-600 text-white"
+                      : "text-slate-400 hover:bg-slate-700 hover:text-slate-200"
+                      }`}
                   >
                     {tab.label}
                   </button>
@@ -269,7 +278,12 @@ export function InteractiveDemos(): React.JSX.Element {
             <button
               type="button"
               onClick={() => setReplayKey((key) => key + 1)}
-              className="self-end rounded-lg border border-slate-700 px-3 py-1 font-mono text-[0.6875rem] font-semibold text-slate-400 hover:bg-slate-700/50 md:self-auto"
+              className="
+                self-end rounded-lg border border-slate-700 px-3 py-1 font-mono text-[0.6875rem]
+                font-semibold text-slate-400
+                hover:bg-slate-700/50
+                md:self-auto
+              "
             >
               Replay
             </button>
@@ -278,10 +292,13 @@ export function InteractiveDemos(): React.JSX.Element {
           <div className="grid gap-6 p-4 md:grid-cols-2 md:p-6">
             <div>
               <h3 className="text-lg font-bold text-slate-100">{demo.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-400">{demo.description}</p>
+              <p className="mt-2 text-sm/relaxed text-slate-400">{demo.description}</p>
               <Link
                 href={demo.docsHref}
-                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-400 hover:text-emerald-300"
+                className="
+                  mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-400
+                  hover:text-emerald-300
+                "
               >
                 {demo.docsLabel}
                 <svg className="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -290,29 +307,50 @@ export function InteractiveDemos(): React.JSX.Element {
               </Link>
             </div>
 
-            <div className="min-h-[280px] overflow-hidden rounded-xl border border-slate-700 bg-slate-950 p-4 font-mono text-xs leading-5">
+            <div className="
+              overflow-hidden rounded-xl border border-slate-700 bg-slate-950 p-4 font-mono text-xs
+              leading-5
+            ">
               <div className="mb-3 flex items-center gap-1.5">
                 <span className="size-2.5 rounded-full bg-red-400/80" />
                 <span className="size-2.5 rounded-full bg-yellow-400/80" />
                 <span className="size-2.5 rounded-full bg-green-400/80" />
                 <span className="ml-2 text-[0.625rem] text-slate-600">terminal</span>
               </div>
-              {demo.steps.map((step, index) => {
-                if (progress < step.delay) return null
-                if (step.line === "") {
-                  return <div key={`${demo.id}-${index}`} className="h-2" />
-                }
-                const prefix = step.type === "cmd" ? "$ " : step.type === "comment" ? "" : "  "
-                return (
-                  <p key={`${demo.id}-${index}`} className={LINE_CLASS[step.type]}>
-                    {prefix}
-                    {step.line}
-                  </p>
-                )
-              })}
-              {progress < demo.duration && (
-                <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-emerald-400" />
-              )}
+              <div
+                className="overflow-hidden"
+                style={{ height: `${TERMINAL_LINE_COUNT * TERMINAL_LINE_HEIGHT_REM}rem` }}
+              >
+                {Array.from({ length: TERMINAL_LINE_COUNT }, (_, slot) => {
+                  const step = demo.steps[slot]
+                  if (!step || progress < step.delay) {
+                    return (
+                      <p key={`${demo.id}-empty-${slot}`} className="h-5 text-transparent">
+                        &nbsp;
+                      </p>
+                    )
+                  }
+                  if (step.line === "") {
+                    return <p key={`${demo.id}-${slot}`} className="h-5">&nbsp;</p>
+                  }
+                  const prefix =
+                    step.type === "cmd" ? "$ " : step.type === "comment" ? "" : "  "
+                  const isLastVisible =
+                    progress < demo.duration
+                    && (slot === demo.steps.length - 1
+                      || !demo.steps[slot + 1]
+                      || progress < demo.steps[slot + 1]!.delay)
+                  return (
+                    <p key={`${demo.id}-${slot}`} className={`h-5 truncate ${LINE_CLASS[step.type]}`}>
+                      {prefix}
+                      {step.line}
+                      {isLastVisible ? (
+                        <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-emerald-400 align-middle" />
+                      ) : null}
+                    </p>
+                  )
+                })}
+              </div>
             </div>
           </div>
         </div>
