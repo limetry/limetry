@@ -10,9 +10,9 @@
     "@limetry/sdk": "workspace:*"
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.130",
-    "@types/node": "^26.4.1",
+    "@types/aws-lambda": "^8.10.164",
+    "@types/node": "^26.6.11",
     "typescript": "^5.3.3",
-    "vitest": "4.1.11"
+    "vitest": "5.1.2"
   }
 }
