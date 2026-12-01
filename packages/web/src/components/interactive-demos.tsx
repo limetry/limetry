@@ -1,11 +1,13 @@
 "use client"
 
 /**
- * Five Core interactive demos: SDK, CLI, MCP, Server, Policy + audit.
+ * Core interactive demos: SDK, CLI, MCP, Server, Policy + audit, evaluate.ts/py.
  */
 
 import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
+
+import { EVALUATE_PY_CODE, EVALUATE_TS_CODE } from "@/components/hero-code-sample"
 
 type LineType = "cmd" | "out" | "ok" | "err" | "comment"
 
@@ -15,19 +17,32 @@ type TerminalStep = {
   type: LineType
 }
 
-type DemoTab = {
+type DemoTabBase = {
   id: string
   label: string
   title: string
   description: string
   docsHref: string
   docsLabel: string
+}
+
+type TerminalDemo = DemoTabBase & {
+  kind: "terminal"
   duration: number
   steps: TerminalStep[]
 }
 
+type CodeDemo = DemoTabBase & {
+  kind: "code"
+  filename: string
+  code: string
+}
+
+type DemoTab = TerminalDemo | CodeDemo
+
 const DEMOS: DemoTab[] = [
   {
+    kind: "terminal",
     id: "sdk",
     label: "1. SDK evaluate",
     title: "Evaluate before the tool runs",
@@ -54,6 +69,7 @@ const DEMOS: DemoTab[] = [
     ],
   },
   {
+    kind: "terminal",
     id: "cli",
     label: "2. CLI",
     title: "Apply policy and eval from CI",
@@ -85,6 +101,7 @@ const DEMOS: DemoTab[] = [
     ],
   },
   {
+    kind: "terminal",
     id: "mcp",
     label: "3. MCP",
     title: "Evaluate from the editor",
@@ -110,6 +127,7 @@ const DEMOS: DemoTab[] = [
     ],
   },
   {
+    kind: "terminal",
     id: "server",
     label: "4. Server",
     title: "Self-run the evaluation server",
@@ -139,6 +157,7 @@ const DEMOS: DemoTab[] = [
     ],
   },
   {
+    kind: "terminal",
     id: "policy",
     label: "5. Policy + audit",
     title: "Version policy and prove outcomes",
@@ -173,6 +192,30 @@ const DEMOS: DemoTab[] = [
       },
     ],
   },
+  {
+    kind: "code",
+    id: "evaluate-ts",
+    label: "6. evaluate.ts",
+    title: "TypeScript evaluate sample",
+    description:
+      "Drop this into any agent loop. createRemoteEngine talks to your self-run server (or Limetry Cloud) and throws when the outcome is not approved.",
+    docsHref: "/docs/sdk",
+    docsLabel: "SDK docs",
+    filename: "evaluate.ts",
+    code: EVALUATE_TS_CODE,
+  },
+  {
+    kind: "code",
+    id: "evaluate-py",
+    label: "7. evaluate.py",
+    title: "Python evaluate sample",
+    description:
+      "Same evaluate contract in Python. create_remote_engine returns allow, deny, or wait — raise before irreversible tools run when approved is false.",
+    docsHref: "/docs/sdk",
+    docsLabel: "SDK docs",
+    filename: "evaluate.py",
+    code: EVALUATE_PY_CODE,
+  },
 ]
 
 const LINE_CLASS: Record<LineType, string> = {
@@ -183,12 +226,13 @@ const LINE_CLASS: Record<LineType, string> = {
   comment: "italic text-slate-500",
 }
 
-/** Fixed terminal body height so the panel does not grow as lines appear. */
+// Fixed terminal body height so the panel does not grow as lines appear.
 const TERMINAL_LINE_COUNT = 14
-const TERMINAL_LINE_HEIGHT_REM = 1.25 // matches leading-5
+// matches leading-5
+const TERMINAL_LINE_HEIGHT_REM = 1.25
 
 /**
- * Animated Core demos for SDK, CLI, MCP, Server, and Policy + audit.
+ * Animated Core demos for SDK, CLI, MCP, Server, Policy + audit, and evaluate samples.
  *
  * @returns Interactive demos section.
  */
@@ -199,6 +243,7 @@ export function InteractiveDemos(): React.JSX.Element {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const demo = DEMOS.find((d) => d.id === activeId) ?? DEMOS[0]!
+  const isTerminal = demo.kind === "terminal"
 
   const clearTimer = useCallback(() => {
     if (intervalRef.current) {
@@ -209,18 +254,23 @@ export function InteractiveDemos(): React.JSX.Element {
 
   const start = useCallback(() => {
     clearTimer()
+    if (demo.kind !== "terminal") {
+      setProgress(0)
+      return
+    }
     const started = Date.now()
+    const duration = demo.duration
     setProgress(0)
     intervalRef.current = setInterval(() => {
       const elapsed = Date.now() - started
-      if (elapsed >= demo.duration) {
+      if (elapsed >= duration) {
         clearTimer()
-        setProgress(demo.duration)
+        setProgress(duration)
         return
       }
       setProgress(elapsed)
     }, 80)
-  }, [clearTimer, demo.duration])
+  }, [clearTimer, demo])
 
   useEffect(() => {
     start()
@@ -238,8 +288,8 @@ export function InteractiveDemos(): React.JSX.Element {
             Core Limetry surfaces
           </h2>
           <p className="mt-4 text-muted-foreground">
-            SDK, CLI, MCP, a self-run server, and policy + audit — the same evaluate path from every
-            surface.
+            SDK, CLI, MCP, a self-run server, policy + audit, and evaluate samples — the same path
+            from every surface.
           </p>
         </div>
 
@@ -275,18 +325,20 @@ export function InteractiveDemos(): React.JSX.Element {
                 )
               })}
             </div>
-            <button
-              type="button"
-              onClick={() => setReplayKey((key) => key + 1)}
-              className="
-                self-end rounded-lg border border-slate-700 px-3 py-1 font-mono text-[0.6875rem]
-                font-semibold text-slate-400
-                hover:bg-slate-700/50
-                md:self-auto
-              "
-            >
-              Replay
-            </button>
+            {isTerminal ? (
+              <button
+                type="button"
+                onClick={() => setReplayKey((key) => key + 1)}
+                className="
+                  self-end rounded-lg border border-slate-700 px-3 py-1 font-mono text-[0.6875rem]
+                  font-semibold text-slate-400
+                  hover:bg-slate-700/50
+                  md:self-auto
+                "
+              >
+                Replay
+              </button>
+            ) : null}
           </div>
 
           <div className="grid gap-6 p-4 md:grid-cols-2 md:p-6">
@@ -307,51 +359,73 @@ export function InteractiveDemos(): React.JSX.Element {
               </Link>
             </div>
 
-            <div className="
-              overflow-hidden rounded-xl border border-slate-700 bg-slate-950 p-4 font-mono text-xs
-              leading-5
-            ">
-              <div className="mb-3 flex items-center gap-1.5">
-                <span className="size-2.5 rounded-full bg-red-400/80" />
-                <span className="size-2.5 rounded-full bg-yellow-400/80" />
-                <span className="size-2.5 rounded-full bg-green-400/80" />
-                <span className="ml-2 text-[0.625rem] text-slate-600">terminal</span>
+            {demo.kind === "code" ? (
+              <div className="
+                overflow-hidden rounded-xl border border-slate-700 bg-slate-950 font-mono text-xs
+                leading-5
+              ">
+                <div className="flex items-center gap-1.5 border-b border-slate-800 px-4 py-3">
+                  <span className="size-2.5 rounded-full bg-red-400/80" />
+                  <span className="size-2.5 rounded-full bg-yellow-400/80" />
+                  <span className="size-2.5 rounded-full bg-green-400/80" />
+                  <span className="ml-2 text-[0.625rem] text-slate-500">{demo.filename}</span>
+                </div>
+                <pre className="
+                  max-h-[22rem] overflow-auto border-none bg-transparent p-4 text-left
+                  text-[0.8125rem]/relaxed text-slate-200
+                ">
+                  <code>{demo.code}</code>
+                </pre>
               </div>
-              <div
-                className="overflow-hidden"
-                style={{ height: `${TERMINAL_LINE_COUNT * TERMINAL_LINE_HEIGHT_REM}rem` }}
-              >
-                {Array.from({ length: TERMINAL_LINE_COUNT }, (_, slot) => {
-                  const step = demo.steps[slot]
-                  if (!step || progress < step.delay) {
+            ) : (
+              <div className="
+                overflow-hidden rounded-xl border border-slate-700 bg-slate-950 p-4 font-mono text-xs
+                leading-5
+              ">
+                <div className="mb-3 flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-red-400/80" />
+                  <span className="size-2.5 rounded-full bg-yellow-400/80" />
+                  <span className="size-2.5 rounded-full bg-green-400/80" />
+                  <span className="ml-2 text-[0.625rem] text-slate-600">terminal</span>
+                </div>
+                <div
+                  className="overflow-hidden"
+                  style={{ height: `${TERMINAL_LINE_COUNT * TERMINAL_LINE_HEIGHT_REM}rem` }}
+                >
+                  {Array.from({ length: TERMINAL_LINE_COUNT }, (_, slot) => {
+                    const step = demo.steps[slot]
+                    if (!step || progress < step.delay) {
+                      return (
+                        <p key={`${demo.id}-empty-${slot}`} className="h-5 text-transparent">
+                          &nbsp;
+                        </p>
+                      )
+                    }
+                    if (step.line === "") {
+                      return <p key={`${demo.id}-${slot}`} className="h-5">&nbsp;</p>
+                    }
+                    const prefix =
+                      step.type === "cmd" ? "$ " : step.type === "comment" ? "" : "  "
+                    const isLastVisible =
+                      progress < demo.duration
+                      && (slot === demo.steps.length - 1
+                        || !demo.steps[slot + 1]
+                        || progress < demo.steps[slot + 1]!.delay)
                     return (
-                      <p key={`${demo.id}-empty-${slot}`} className="h-5 text-transparent">
-                        &nbsp;
+                      <p key={`${demo.id}-${slot}`} className={`h-5 truncate ${LINE_CLASS[step.type]}`}>
+                        {prefix}
+                        {step.line}
+                        {isLastVisible ? (
+                          <span className="
+                            ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-emerald-400 align-middle
+                          " />
+                        ) : null}
                       </p>
                     )
-                  }
-                  if (step.line === "") {
-                    return <p key={`${demo.id}-${slot}`} className="h-5">&nbsp;</p>
-                  }
-                  const prefix =
-                    step.type === "cmd" ? "$ " : step.type === "comment" ? "" : "  "
-                  const isLastVisible =
-                    progress < demo.duration
-                    && (slot === demo.steps.length - 1
-                      || !demo.steps[slot + 1]
-                      || progress < demo.steps[slot + 1]!.delay)
-                  return (
-                    <p key={`${demo.id}-${slot}`} className={`h-5 truncate ${LINE_CLASS[step.type]}`}>
-                      {prefix}
-                      {step.line}
-                      {isLastVisible ? (
-                        <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-emerald-400 align-middle" />
-                      ) : null}
-                    </p>
-                  )
-                })}
+                  })}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </div>

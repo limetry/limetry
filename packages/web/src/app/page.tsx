@@ -6,6 +6,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { ApiLanding } from "@/components/api-landing"
+import { ContactSection } from "@/components/contact-section"
 import { ExamplesGrid } from "@/components/examples-grid"
 import { Footer } from "@/components/footer"
 import { Hero } from "@/components/hero"
@@ -39,13 +40,14 @@ export default function HomePage(): React.JSX.Element {
       <SiteHeader />
       <main className="flex-1">
         <Hero />
-        <ValueStrip />
         <HowItWorks />
+        <ValueStrip />
+        <SelfHostCallout />
+        <ContactSection source="home-contact-strip" />
         <InteractiveDemos />
         <ExamplesGrid />
-        <SelfHostCallout />
       </main>
-      <Footer />
+      <Footer showContact={false} />
     </div>
   )
 }

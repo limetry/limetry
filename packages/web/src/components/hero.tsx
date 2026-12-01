@@ -1,16 +1,15 @@
 /**
- * Marketing hero with rotating blurb, CTAs, and evaluate sample snippet.
+ * Marketing hero with rotating blurb, CTAs, and outcome stats.
  */
 
 import Link from "next/link"
 
 import { IconAccent } from "@/components/brand"
-import { HeroCodeSample } from "@/components/hero-code-sample"
 import { RotatingHeroBlurb } from "@/components/rotating-hero-blurb"
 import { siteUrls } from "@/lib/site-urls"
 
 /**
- * Primary marketing hero with CTAs and an evaluate code sample.
+ * Primary marketing hero with CTAs and evaluate / deny / audit / outcomes stats.
  *
  * @returns Hero section.
  */
@@ -102,9 +101,7 @@ export function Hero(): React.JSX.Element {
             ))}
           </div>
 
-          <HeroCodeSample />
-
-          <p className="mx-auto mt-8 max-w-xl text-center text-xs/relaxed text-muted-foreground">
+          <p className="mx-auto mt-10 max-w-xl text-center text-xs/relaxed text-muted-foreground">
             Open-source MCP, CLI, and Limetry SDKs for TypeScript (`@limetry/sdk`) and
             Python (`limetry`). Policy checks run on the self-run server. Audit stores
             privacy-safe records by default — see data minimization docs.
