@@ -40,8 +40,8 @@ export default function HomePage(): React.JSX.Element {
       <SiteHeader />
       <main className="flex-1">
         <Hero />
-        <HowItWorks />
         <ValueStrip />
+        <HowItWorks />
         <SelfHostCallout />
         <ContactSection source="home-contact-strip" />
         <InteractiveDemos />
