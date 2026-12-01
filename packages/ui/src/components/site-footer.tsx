@@ -17,7 +17,7 @@ export function SiteFooter({
     <View className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
       <View className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <View className="grid grid-cols-2 gap-8 md:grid-cols-4">
-          <View className="min-w-0 max-w-xs">
+          <View className="max-w-xs min-w-0">
             <LinkComponent href="/" className="inline-flex">
               {brand}
             </LinkComponent>
