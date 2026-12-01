@@ -371,7 +371,7 @@ export function InteractiveDemos(): React.JSX.Element {
                   <span className="ml-2 text-[0.625rem] text-slate-500">{demo.filename}</span>
                 </div>
                 <pre className="
-                  max-h-[22rem] overflow-auto border-none bg-transparent p-4 text-left
+                  max-h-88 overflow-auto border-none bg-transparent p-4 text-left
                   text-[0.8125rem]/relaxed text-slate-200
                 ">
                   <code>{demo.code}</code>
@@ -379,8 +379,8 @@ export function InteractiveDemos(): React.JSX.Element {
               </div>
             ) : (
               <div className="
-                overflow-hidden rounded-xl border border-slate-700 bg-slate-950 p-4 font-mono text-xs
-                leading-5
+                overflow-hidden rounded-xl border border-slate-700 bg-slate-950 p-4 font-mono
+                text-xs leading-5
               ">
                 <div className="mb-3 flex items-center gap-1.5">
                   <span className="size-2.5 rounded-full bg-red-400/80" />
@@ -417,7 +417,8 @@ export function InteractiveDemos(): React.JSX.Element {
                         {step.line}
                         {isLastVisible ? (
                           <span className="
-                            ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-emerald-400 align-middle
+                            ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-emerald-400
+                            align-middle
                           " />
                         ) : null}
                       </p>

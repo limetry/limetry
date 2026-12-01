@@ -96,8 +96,8 @@ type VerticalExample = {
 const VERTICALS: VerticalExample[] = [
   {
     id: "ci",
-    label: "GitHub Actions",
-    agent: "Copilot coding agent",
+    label: "CI/CD",
+    agent: "Github Actions & Copilot",
     href: "/examples/ci",
     cases: [
       {
@@ -119,7 +119,7 @@ const VERTICALS: VerticalExample[] = [
   },
   {
     id: "shopify",
-    label: "Shopify support",
+    label: "Shopify",
     agent: "Support / ops agent",
     href: "/examples/shopify",
     cases: [
@@ -143,7 +143,7 @@ const VERTICALS: VerticalExample[] = [
   {
     id: "sql",
     label: "SQL",
-    agent: "Cursor / Claude DB tool",
+    agent: "Cursor / Claude / etc.",
     href: "/examples/sql",
     cases: [
       {
@@ -333,8 +333,15 @@ export function HowItWorks(): React.JSX.Element {
             })}
           </div>
 
-          <div className="flex flex-col items-stretch gap-0 lg:flex-row lg:items-center lg:gap-8 lg:p-6">
-            <div className="flex flex-1 flex-col justify-start gap-3 p-4 md:px-6 lg:justify-center lg:p-0">
+          <div className="
+            flex flex-col items-stretch gap-0
+            lg:flex-row lg:items-center lg:gap-8 lg:p-6
+          ">
+            <div className="
+              flex flex-1 flex-col justify-start gap-3 p-4
+              md:px-6
+              lg:justify-center lg:p-0
+            ">
               <span
                 className="w-fit rounded-full border px-2.5 py-0.5 text-[0.625rem] font-semibold"
                 style={{
@@ -401,7 +408,10 @@ export function HowItWorks(): React.JSX.Element {
 
               {/* Hub */}
               <div
-                className="absolute z-20 flex size-[72px] flex-col items-center justify-center rounded-full border-2"
+                className="
+                  absolute z-20 flex size-[72px] flex-col items-center justify-center rounded-full
+                  border-2
+                "
                 style={{
                   left: `${NODE.hub.x}%`,
                   top: `${NODE.hub.y}%`,
@@ -483,9 +493,8 @@ export function HowItWorks(): React.JSX.Element {
             role="tablist"
             aria-label="Agent verticals"
             className="
-              mx-auto mt-8 flex w-full max-w-xl flex-col gap-1 rounded-xl border border-border
-              bg-muted/40 p-1
-              sm:flex-row sm:flex-wrap sm:justify-center
+              mx-auto mt-8 flex w-full max-w-xl flex-col flex-row flex-wrap justify-center gap-1
+              rounded-xl border border-border bg-muted/40 p-1
             "
           >
             {VERTICALS.map((vertical) => {
