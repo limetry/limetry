@@ -365,9 +365,8 @@ export function HowItWorks(): React.JSX.Element {
 
             <div
               className="
-                relative mx-auto w-full max-w-[450px] overflow-hidden border-t border-border
-                bg-slate-900
-                lg:mx-0 lg:w-[450px] lg:shrink-0 lg:rounded-2xl lg:border
+                relative mx-auto w-full max-w-md overflow-hidden border-t border-border bg-slate-900
+                lg:mx-0 lg:w-md lg:shrink-0 lg:rounded-2xl lg:border
               "
               style={{ aspectRatio: "4 / 3" }}
             >
@@ -409,7 +408,7 @@ export function HowItWorks(): React.JSX.Element {
               {/* Hub */}
               <div
                 className="
-                  absolute z-20 flex size-[72px] flex-col items-center justify-center rounded-full
+                  absolute z-20 flex size-18 flex-col items-center justify-center rounded-full
                   border-2
                 "
                 style={{
@@ -439,8 +438,8 @@ export function HowItWorks(): React.JSX.Element {
                   <div
                     key={node.key}
                     className="
-                      absolute z-10 flex size-[72px] flex-col items-center justify-center
-                      rounded-[14px] border-2 bg-slate-950 transition-transform duration-300
+                      absolute z-10 flex size-18 flex-col items-center justify-center rounded-[14px]
+                      border-2 bg-slate-950 transition-transform duration-300
                     "
                     style={{
                       left: `${node.pos.x}%`,
@@ -493,8 +492,8 @@ export function HowItWorks(): React.JSX.Element {
             role="tablist"
             aria-label="Agent verticals"
             className="
-              mx-auto mt-8 flex w-full max-w-xl flex-col flex-row flex-wrap justify-center gap-1
-              rounded-xl border border-border bg-muted/40 p-1
+              mx-auto mt-8 flex w-full max-w-xl flex-col flex-wrap justify-center gap-1 rounded-xl
+              border border-border bg-muted/40 p-1
             "
           >
             {VERTICALS.map((vertical) => {
