@@ -115,6 +115,8 @@ jobs:
     needs: coverage
     permissions:
       contents: read
+      # OIDC upload via the Codecov GitHub App (no CODECOV_TOKEN required).
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -158,7 +160,7 @@ jobs:
       - name: Upload ${{ matrix.package }} coverage to Codecov
         uses: codecov/codecov-action@v5
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
+          use_oidc: true
           files: ${{ matrix.file }}
           flags: ${{ matrix.package }}
           name: ${{ matrix.package }}
