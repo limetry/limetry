@@ -30,13 +30,13 @@ runs that package. Do **not** Marketplace-list:
 - [x] Public repository with **one** root `action.yml` — [limetry/limetry-ci](https://github.com/limetry/limetry-ci)
 - [x] Unique `name` in metadata (*Limetry CI Privilege Gate*)
 - [x] `branding.icon` / `branding.color` set (shield / orange)
-- [ ] Org owner accepted [GitHub Marketplace Developer Agreement](https://docs.github.com/en/apps/github-marketplace/github-marketplace-overview/github-marketplace-developer-agreement)
-- [ ] Release tagged with “Publish this Action to the GitHub Marketplace” + category (Continuous Integration / Security)
-- [ ] 2FA enabled on the publishing account / org 2FA requirement
+- [x] Org owner accepted GitHub Marketplace Developer Agreement
+- [x] Listed — https://github.com/marketplace/actions/limetry-ci-privilege-gate (CI + Security)
+- [ ] 2FA required for the org (`two_factor_requirement_enabled` still false)
 - [x] README shows `with:` inputs and a minimal workflow
 - [x] Privacy policy URL works — https://limetry.org/privacy
 - [x] Support / contact — https://limetry.org/contact · hello@limetry.org
-- [ ] Optional: verified creator badge (partners@github.com)
+- [ ] Optional: verified creator badge (partners@github.com); upload square org avatar (see `limetry-ci/branding-icon.png`)
 
 ## GitHub App listing checklist (only if you list a Cloud App)
 
