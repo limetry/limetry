@@ -34,7 +34,7 @@ inputs:
   package:
     description: npm spec for @limetry/ci when dist/ is not in this checkout
     required: false
-    default: "@limetry/ci@0.1.0"
+    default: "@limetry/ci"
 outputs:
   decision:
     description: allow, deny, or approval_required

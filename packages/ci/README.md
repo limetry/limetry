@@ -44,11 +44,15 @@ That workflow builds `@limetry/ci` from source. `dist/` is gitignored, so
 
 ## Install
 
-The composite action currently requires a source checkout because `dist/` is gitignored.
-For drop-in use, reference the monorepo path:
+This is the **only** end-user GitHub Action to publish. Nested example/internal
+`action.yml` files in the monorepo are not Marketplace listings — see
+[MARKETPLACE.md](./MARKETPLACE.md).
+
+`dist/` is gitignored on `main`, so a raw path checkout runs via `npx @limetry/ci`
+(override with the `package` input). Prefer a version tag when you can:
 
 ```yaml
-- uses: limetry/limetry/packages/ci@main
+- uses: limetry/limetry/packages/ci@v1.2.108
   with:
     limetry_api_key: ${{ secrets.LIMETRY_API_KEY }}
     limetry_base_url: ${{ vars.LIMETRY_BASE_URL }}
@@ -56,6 +60,10 @@ For drop-in use, reference the monorepo path:
     action_type: deploy
     require_trusted: "true"
 ```
+
+For a proper Marketplace listing, GitHub requires a **public repo with a single
+root** `action.yml` (dedicated `limetry/ci-action` recommended). Subfolder metadata
+is usable via path@ref but is not auto-listed.
 
 ## Apply the same rules on your evaluation server
 
