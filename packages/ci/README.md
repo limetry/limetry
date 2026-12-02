@@ -44,15 +44,10 @@ That workflow builds `@limetry/ci` from source. `dist/` is gitignored, so
 
 ## Install
 
-This is the **only** end-user GitHub Action to publish. Nested example/internal
-`action.yml` files in the monorepo are not Marketplace listings — see
-[MARKETPLACE.md](./MARKETPLACE.md).
-
-`dist/` is gitignored on `main`, so a raw path checkout runs via `npx @limetry/ci`
-(override with the `package` input). Prefer a version tag when you can:
+**Marketplace / end-user Action:** use the dedicated repo (root `action.yml`):
 
 ```yaml
-- uses: limetry/limetry/packages/ci@v1.2.108
+- uses: limetry/limetry-ci@v1
   with:
     limetry_api_key: ${{ secrets.LIMETRY_API_KEY }}
     limetry_base_url: ${{ vars.LIMETRY_BASE_URL }}
@@ -61,9 +56,13 @@ This is the **only** end-user GitHub Action to publish. Nested example/internal
     require_trusted: "true"
 ```
 
-For a proper Marketplace listing, GitHub requires a **public repo with a single
-root** `action.yml` (dedicated `limetry/ci-action` recommended). Subfolder metadata
-is usable via path@ref but is not auto-listed.
+This package is the npm library + implementation behind that Action. Nested
+example/internal `action.yml` files in the monorepo are not Marketplace listings —
+see [MARKETPLACE.md](./MARKETPLACE.md).
+
+For dogfooding against monorepo source, `uses: limetry/limetry/packages/ci@…`
+still works (`dist/` is gitignored on `main`, so the composite falls back to
+`npx @limetry/ci`).
 
 ## Apply the same rules on your evaluation server
 
