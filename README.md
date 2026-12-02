@@ -1,5 +1,11 @@
 # Limetry
 
+[![CI](https://github.com/limetry/limetry/actions/workflows/ci.yml/badge.svg)](https://github.com/limetry/limetry/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/limetry/limetry/branch/main/graph/badge.svg)](https://codecov.io/gh/limetry/limetry)
+[![npm](https://img.shields.io/npm/v/@limetry/sdk)](https://www.npmjs.com/package/@limetry/sdk)
+[![PyPI](https://img.shields.io/pypi/v/limetry)](https://pypi.org/project/limetry/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Limetry is open-source **agent action governance**. Before an irreversible tool
 runs, your agent submits an action intent. The server checks it against your
 action policy and returns `allow`, `deny`, or `approval_required` with reasons

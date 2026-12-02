@@ -49,6 +49,8 @@ jobs:
   coverage:
     runs-on: ubuntu-latest
     needs: node
+    permissions:
+      contents: read
     services:
       postgres:
         image: postgres:16
@@ -80,15 +82,88 @@ jobs:
         with:
           node-version: "22"
           cache: yarn
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: packages/sdk-python/pyproject.toml
       - name: Remove macOS metadata from checkout
         run: find . -name .DS_Store -delete
       - run: yarn install --immutable
-      - run: yarn build:sdk && yarn build:preflight && yarn build:server
+      - run: yarn build:sdk && yarn build:preflight && yarn build:evaluate && yarn build:server
+      - name: Install Python SDK (coverage)
+        run: python -m pip install -e "packages/sdk-python[dev]"
       - name: Run critical-path coverage gates
         env:
           DATABASE_URL: postgresql://limetry:limetry@localhost:5432/limetry
           REDIS_URL: redis://localhost:6379
         run: yarn workspace @limetry/sdk test:critical-coverage && yarn workspace @limetry/server test:critical-coverage
+      - name: Collect package coverage reports
+        env:
+          DATABASE_URL: postgresql://limetry:limetry@localhost:5432/limetry
+          REDIS_URL: redis://localhost:6379
+        run: yarn coverage:collect
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-lcov
+          path: packages/**/coverage/lcov.info
+          if-no-files-found: error
+
+  codecov:
+    runs-on: ubuntu-latest
+    needs: coverage
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: sdk
+            file: packages/sdk/coverage/lcov.info
+          - package: sdk-python
+            file: packages/sdk-python/coverage/lcov.info
+          - package: server
+            file: packages/server/coverage/lcov.info
+          - package: cli
+            file: packages/cli/coverage/lcov.info
+          - package: ci
+            file: packages/ci/coverage/lcov.info
+          - package: sql
+            file: packages/sql/coverage/lcov.info
+          - package: shopify
+            file: packages/shopify/coverage/lcov.info
+          - package: preflight
+            file: packages/preflight/coverage/lcov.info
+          - package: evaluate
+            file: packages/evaluate/coverage/lcov.info
+          - package: ui
+            file: packages/ui/coverage/lcov.info
+          - package: db
+            file: packages/db/coverage/lcov.info
+          - package: api
+            file: packages/api/coverage/lcov.info
+          - package: cloud
+            file: packages/cloud/coverage/lcov.info
+          - package: assistant
+            file: packages/assistant/coverage/lcov.info
+          - package: web
+            file: packages/web/coverage/lcov.info
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download coverage artifact
+        uses: actions/download-artifact@v5
+        with:
+          name: coverage-lcov
+      - name: Upload ${{ matrix.package }} coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ${{ matrix.file }}
+          flags: ${{ matrix.package }}
+          name: ${{ matrix.package }}
+          fail_ci_if_error: false
+          verbose: true
 
   python:
     runs-on: ubuntu-latest

@@ -1,5 +1,9 @@
 # limetry
 
+[![CI](https://github.com/limetry/limetry/actions/workflows/ci.yml/badge.svg)](https://github.com/limetry/limetry/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/limetry/limetry/branch/main/graph/badge.svg?flag=sdk-python)](https://codecov.io/gh/limetry/limetry/flag/sdk-python)
+[![PyPI](https://img.shields.io/pypi/v/limetry)](https://pypi.org/project/limetry/)
+
 Python SDK for [Limetry](https://limetry.org) agent action governance. Evaluate an
 action before it runs, then record a privacy-safe audit of what happened.
 

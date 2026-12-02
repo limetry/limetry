@@ -1,5 +1,9 @@
 # `@limetry/shopify`
 
+[![CI](https://github.com/limetry/limetry/actions/workflows/ci.yml/badge.svg)](https://github.com/limetry/limetry/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/limetry/limetry/branch/main/graph/badge.svg?flag=shopify)](https://codecov.io/gh/limetry/limetry/flag/shopify)
+[![npm](https://img.shields.io/npm/v/@limetry/shopify)](https://www.npmjs.com/package/@limetry/shopify)
+
 > [!NOTE]
 > **Origin:** A design partner's support agent issued fourteen refunds totaling $3,200 in two
 > minutes — each individually valid, none approved by a human. Prompt-level limits are

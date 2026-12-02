@@ -1,5 +1,9 @@
 # `@limetry/cli`
 
+[![CI](https://github.com/limetry/limetry/actions/workflows/ci.yml/badge.svg)](https://github.com/limetry/limetry/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/limetry/limetry/branch/main/graph/badge.svg?flag=cli)](https://codecov.io/gh/limetry/limetry/flag/cli)
+[![npm](https://img.shields.io/npm/v/@limetry/cli)](https://www.npmjs.com/package/@limetry/cli)
+
 Command-line tool for Limetry agent action governance: setup, policy apply, evaluate, approval, audit, and token management.
 
 ## Install

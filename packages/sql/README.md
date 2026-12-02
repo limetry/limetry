@@ -1,5 +1,9 @@
 # `@limetry/sql`
 
+[![CI](https://github.com/limetry/limetry/actions/workflows/ci.yml/badge.svg)](https://github.com/limetry/limetry/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/limetry/limetry/branch/main/graph/badge.svg?flag=sql)](https://codecov.io/gh/limetry/limetry/flag/sql)
+[![npm](https://img.shields.io/npm/v/@limetry/sql)](https://www.npmjs.com/package/@limetry/sql)
+
 > [!NOTE]
 > **Origin:** A Cursor user asked Claude to clean up test data in their Supabase project. The
 > generated `DELETE` matched far more rows than intended because the agent held `DATABASE_URL`
