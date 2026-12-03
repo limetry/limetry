@@ -1,6 +1,6 @@
-name: "Limetry CI Action Privilege Gate"
-description: "Evaluates action privileges and gates privileged workflow steps with Limetry AI action governance."
-author: "Limetry AI"
+name: "Limetry CI Gate (example — not for Marketplace)"
+description: "Example-only gate for docs. Use limetry/limetry-ci@v1 (Marketplace) instead."
+author: "Limetry"
 branding:
   icon: "shield"
   color: "blue"

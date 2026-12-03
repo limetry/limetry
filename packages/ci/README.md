@@ -1,5 +1,9 @@
 # `@limetry/ci`
 
+[![CI](https://github.com/limetry/limetry/actions/workflows/ci.yml/badge.svg)](https://github.com/limetry/limetry/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/limetry/limetry/branch/main/graph/badge.svg?flag=ci)](https://codecov.io/gh/limetry/limetry/flag/ci)
+[![npm](https://img.shields.io/npm/v/@limetry/ci)](https://www.npmjs.com/package/@limetry/ci)
+
 > [!NOTE]
 > **Origin:** A fork PR shared a workflow with `configure-aws-credentials`. No token was
 > stolen. Untrusted code and credential steps ran in the same job (`pull_request_target`
@@ -40,11 +44,10 @@ That workflow builds `@limetry/ci` from source. `dist/` is gitignored, so
 
 ## Install
 
-The composite action currently requires a source checkout because `dist/` is gitignored.
-For drop-in use, reference the monorepo path:
+**Marketplace / end-user Action:** use the dedicated repo (root `action.yml`):
 
 ```yaml
-- uses: limetry/limetry/packages/ci@main
+- uses: limetry/limetry-ci@v1
   with:
     limetry_api_key: ${{ secrets.LIMETRY_API_KEY }}
     limetry_base_url: ${{ vars.LIMETRY_BASE_URL }}
@@ -52,6 +55,14 @@ For drop-in use, reference the monorepo path:
     action_type: deploy
     require_trusted: "true"
 ```
+
+This package is the npm library + implementation behind that Action. Nested
+example/internal `action.yml` files in the monorepo are not Marketplace listings —
+see [MARKETPLACE.md](./MARKETPLACE.md).
+
+For dogfooding against monorepo source, `uses: limetry/limetry/packages/ci@…`
+still works (`dist/` is gitignored on `main`, so the composite falls back to
+`npx @limetry/ci`).
 
 ## Apply the same rules on your evaluation server
 
