@@ -133,7 +133,7 @@ export function createLimetryMcpHttpApp(options: CreateLimetryMcpHttpAppOptions)
       const state = req.body.state ? String(req.body.state) : undefined
       const scope = req.body.scope ? String(req.body.scope) : undefined
       const resource = req.body.resource ? String(req.body.resource) : undefined
-      const apiKey = String(req.body.api_key ?? "")
+      const limetryBearer = String(req.body.api_key ?? "")
 
       const client = await clientsStore.getClient(clientId)
       if (!client) {
@@ -150,7 +150,7 @@ export function createLimetryMcpHttpApp(options: CreateLimetryMcpHttpAppOptions)
           redirectUri,
           resource: resource ? new URL(resource) : undefined,
         },
-        apiKey,
+        limetryBearer,
         res,
       )
     } catch (error) {
@@ -167,8 +167,8 @@ export function createLimetryMcpHttpApp(options: CreateLimetryMcpHttpAppOptions)
 
   const handleMcp = async (req: Request, res: Response): Promise<void> => {
     const auth = (req as Request & { auth?: AuthInfo }).auth
-    const apiKey = auth?.token
-    if (!apiKey) {
+    const limetryBearer = auth?.token
+    if (!limetryBearer) {
       res.status(401).json({
         jsonrpc: "2.0",
         error: { code: -32000, message: "Unauthorized" },
@@ -178,7 +178,7 @@ export function createLimetryMcpHttpApp(options: CreateLimetryMcpHttpAppOptions)
     }
 
     const server = createLimetryMcpServer({
-      apiKey,
+      apiKey: limetryBearer,
       baseUrl: limetryBaseUrl,
     })
     const transport = new StreamableHTTPServerTransport({
@@ -296,7 +296,7 @@ function renderConsentHtml(query: string): string {
     <form method="post" action="/authorize/consent">
       ${hidden}
       <label for="api_key">Limetry API token</label>
-      <input id="api_key" name="api_key" type="password" autocomplete="off" required placeholder="limetry_…" />
+      <input id="api_key" name="api_key" type="text" autocomplete="off" spellcheck="false" required placeholder="limetry_…" />
       <button type="submit">Authorize</button>
     </form>
   </main>

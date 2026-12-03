@@ -98,7 +98,7 @@ type PendingAuth = {
   codeChallenge: string
   scopes: string[]
   resource?: string
-  apiKey: string
+  limetryBearer: string
   exp: number
 }
 
@@ -159,20 +159,20 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
    *
    * @param client - Registered OAuth client.
    * @param params - Authorization request params (PKCE, redirect, state).
-   * @param apiKey - Limetry bearer / org API token.
+   * @param limetryBearer - Limetry bearer / org API token.
    * @param res - Express response used for the redirect.
    * @returns Nothing.
    */
   async completeAuthorization(
     client: OAuthClientInformationFull,
     params: AuthorizationParams,
-    apiKey: string,
+    limetryBearer: string,
     res: Response,
   ): Promise<void> {
     if (!client.redirect_uris.includes(params.redirectUri)) {
       throw new InvalidRequestError("Unregistered redirect_uri")
     }
-    const trimmed = apiKey.trim()
+    const trimmed = limetryBearer.trim()
     if (!trimmed) {
       throw new InvalidRequestError("API key is required")
     }
@@ -196,7 +196,7 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
       codeChallenge: params.codeChallenge,
       scopes: params.scopes ?? ["mcp:tools"],
       resource: params.resource?.toString(),
-      apiKey: trimmed,
+      limetryBearer: trimmed,
       exp: now + this.authCodeTtlSec,
     })
 
@@ -242,7 +242,7 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
       client_id: client.client_id,
       scopes: pending.scopes,
       resource: pending.resource,
-      limetry_token: pending.apiKey,
+      limetry_token: pending.limetryBearer,
       exp: now + this.accessTokenTtlSec,
     }, this.signingSecret)
 
@@ -267,12 +267,12 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
   async verifyAccessToken(token: string): Promise<AuthInfo> {
     const signed = verifyToken(token, this.signingSecret)
     if (signed && signed.typ === "access" && !isExpired(signed)) {
-      const apiKey = typeof signed.limetry_token === "string" ? signed.limetry_token : ""
-      if (!apiKey) {
+      const limetryBearer = typeof signed.limetry_token === "string" ? signed.limetry_token : ""
+      if (!limetryBearer) {
         throw new Error("Invalid access token")
       }
       return {
-        token: apiKey,
+        token: limetryBearer,
         clientId: typeof signed.client_id === "string" ? signed.client_id : "limetry",
         scopes: Array.isArray(signed.scopes)
           ? signed.scopes.filter((scope): scope is string => typeof scope === "string")
@@ -333,7 +333,7 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
         ? payload.scopes.filter((scope): scope is string => typeof scope === "string")
         : ["mcp:tools"],
       resource: typeof payload.resource === "string" ? payload.resource : undefined,
-      apiKey: payload.limetry_token,
+      limetryBearer: payload.limetry_token,
       exp: payload.exp,
     }
   }
