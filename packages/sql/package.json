@@ -46,7 +46,7 @@
     "@modelcontextprotocol/sdk": "^1.32.0",
     "@types/node": "^26.4.1",
     "@types/pg": "^8.11.11",
-    "@vitest/coverage-v8": "4.1.11",
+    "@vitest/coverage-v8": "5.1.2",
     "typescript": "^5.8.2",
     "vitest": "5.1.2"
   },
