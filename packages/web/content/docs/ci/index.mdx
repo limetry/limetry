@@ -57,11 +57,10 @@ Set GitHub Actions secrets/variables:
 
 Then call the action (see `packages/ci/examples/workflow.yml`).
 
-This repo's live demo builds `@limetry/ci` from source. Customers can use the
-published package through the composite action:
+**Marketplace / end-user Action** (root `action.yml` in the dedicated repo):
 
 ```yaml
-- uses: limetry/limetry/packages/ci@main
+- uses: limetry/limetry-ci@v1
   with:
     limetry_api_key: ${{ secrets.LIMETRY_API_KEY }}
     limetry_base_url: ${{ vars.LIMETRY_BASE_URL }}
@@ -70,9 +69,9 @@ published package through the composite action:
     require_trusted: "true"
 ```
 
-That composite action runs `npx @limetry/ci@0.1.0` when `dist/` is not in the checkout.
-GitHub Marketplace is optional: it wants `action.yml` at a **public repo root**, so list a thin
-`limetry/ci-gate` repo later. Design partners can use the subdirectory `uses:` line above.
+That Action runs a pinned `npx @limetry/ci@…` when `dist/` is not in the checkout.
+This monorepo's nested `packages/ci/action.yml` is for dogfood/examples only — not the
+Marketplace listing. See `@limetry/ci` [MARKETPLACE.md](https://github.com/limetry/limetry/blob/main/packages/ci/MARKETPLACE.md).
 
 <Note>
 `approval_required` fails the job by default until a reviewer approves via CLI,

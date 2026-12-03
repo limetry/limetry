@@ -4168,12 +4168,12 @@ __metadata:
 
 "@pulumi/neon@file:../pulumi-neon::locator=%40limetry%2Fcloud%40workspace%3Apackages%2Fcloud":
   version: 0.18.0
-  resolution: "@pulumi/neon@file:../pulumi-neon#../pulumi-neon::hash=289f79&locator=%40limetry%2Fcloud%40workspace%3Apackages%2Fcloud"
+  resolution: "@pulumi/neon@file:../pulumi-neon#../pulumi-neon::hash=6802e4&locator=%40limetry%2Fcloud%40workspace%3Apackages%2Fcloud"
   dependencies:
     "@pulumi/pulumi": "npm:^3.238.0"
     "@types/node": "npm:^20"
     typescript: "npm:^4.7.0"
-  checksum: 10c0/3075a6483b0bbf89d648195dd531e3106ad398fadac083d552e3d4c066daf7b648876b312f0d0464617687e45f8b2869b7c7b18b5f46453cc84a2b2978bc739a
+  checksum: 10c0/c085578304c1e340292c328e8b98dc0a76c11626630dfa639f9c126ee5504fccaf42502a850d47f7d9fc22fbfb5d74e66a549ab29f6271df627f5bdb48c95226
   languageName: node
   linkType: hard
 

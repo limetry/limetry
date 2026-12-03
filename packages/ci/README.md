@@ -62,7 +62,7 @@ see [MARKETPLACE.md](./MARKETPLACE.md).
 
 For dogfooding against monorepo source, `uses: limetry/limetry/packages/ci@…`
 still works (`dist/` is gitignored on `main`, so the composite falls back to
-`npx @limetry/ci`).
+`npx @limetry/ci@1.2.107` unless you override `package`).
 
 ## Apply the same rules on your evaluation server
 
