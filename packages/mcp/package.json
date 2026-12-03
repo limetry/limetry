@@ -27,8 +27,8 @@
     "typecheck": "yarn run -T tsgo -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@limetry/sdk": "^1.2.107",
-    "@modelcontextprotocol/sdk": "^1.30.0",
+    "@limetry/sdk": "^1.2.106",
+    "@modelcontextprotocol/sdk": "^1.32.0",
     "zod": "^4.5.4"
   },
   "devDependencies": {
