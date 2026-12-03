@@ -186,7 +186,7 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
       code_challenge: params.codeChallenge,
       scopes: params.scopes ?? ["mcp:tools"],
       resource: params.resource?.toString(),
-      api_key: trimmed,
+      limetry_token: trimmed,
       exp: now + this.authCodeTtlSec,
     }, this.signingSecret)
 
@@ -242,7 +242,7 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
       client_id: client.client_id,
       scopes: pending.scopes,
       resource: pending.resource,
-      api_key: pending.apiKey,
+      limetry_token: pending.apiKey,
       exp: now + this.accessTokenTtlSec,
     }, this.signingSecret)
 
@@ -267,7 +267,7 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
   async verifyAccessToken(token: string): Promise<AuthInfo> {
     const signed = verifyToken(token, this.signingSecret)
     if (signed && signed.typ === "access" && !isExpired(signed)) {
-      const apiKey = typeof signed.api_key === "string" ? signed.api_key : ""
+      const apiKey = typeof signed.limetry_token === "string" ? signed.limetry_token : ""
       if (!apiKey) {
         throw new Error("Invalid access token")
       }
@@ -320,7 +320,7 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
       typeof payload.client_id !== "string"
       || typeof payload.redirect_uri !== "string"
       || typeof payload.code_challenge !== "string"
-      || typeof payload.api_key !== "string"
+      || typeof payload.limetry_token !== "string"
       || typeof payload.exp !== "number"
     ) {
       return null
@@ -333,7 +333,7 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
         ? payload.scopes.filter((scope): scope is string => typeof scope === "string")
         : ["mcp:tools"],
       resource: typeof payload.resource === "string" ? payload.resource : undefined,
-      apiKey: payload.api_key,
+      apiKey: payload.limetry_token,
       exp: payload.exp,
     }
   }

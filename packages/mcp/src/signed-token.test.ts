@@ -8,9 +8,9 @@ import { isExpired, signToken, verifyToken } from "./oauth/signed-token.js"
 
 describe("signed-token", () => {
   it("round-trips a payload", () => {
-    const token = signToken({ typ: "access", api_key: "secret", exp: 9_999_999_999 }, "test-secret")
+    const token = signToken({ typ: "access", limetry_token: "secret", exp: 9_999_999_999 }, "test-secret")
     const payload = verifyToken(token, "test-secret")
-    expect(payload).toMatchObject({ typ: "access", api_key: "secret" })
+    expect(payload).toMatchObject({ typ: "access", limetry_token: "secret" })
   })
 
   it("rejects a tampered token", () => {

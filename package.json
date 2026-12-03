@@ -72,7 +72,8 @@
     "build:api": "yarn workspace @limetry/api build",
     "build:api:lambda": "yarn workspace @limetry/assistant assistant:ingest && yarn workspace @limetry/api build:lambda",
     "dev:api": "yarn workspace @limetry/api dev",
-    "dev:assistant": "yarn workspace @limetry/api dev"
+    "dev:assistant": "yarn workspace @limetry/api dev",
+    "coverage:collect": "node ./scripts/collect-coverage.mjs"
   },
   "devDependencies": {
     "@dotenvx/dotenvx": "^2.38.2",

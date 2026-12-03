@@ -15,6 +15,7 @@ import { createHmac, timingSafeEqual } from "node:crypto"
  */
 export function signToken(payload: Record<string, unknown>, secret: string): string {
   const body = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url")
+  // codeql[js/insufficient-password-hash]: HMAC-SHA256 authenticates token bytes; not password storage.
   const sig = createHmac("sha256", secret).update(body).digest("base64url")
   return `${body}.${sig}`
 }
@@ -38,6 +39,7 @@ export function verifyToken(
   if (!body || !sig) {
     return null
   }
+  // codeql[js/insufficient-password-hash]: HMAC verify for signed tokens; not password storage.
   const expected = createHmac("sha256", secret).update(body).digest("base64url")
   const left = Buffer.from(sig)
   const right = Buffer.from(expected)
