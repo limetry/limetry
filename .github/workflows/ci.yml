@@ -26,6 +26,7 @@ jobs:
       - name: Build packages needed for typecheck
         run: >-
           yarn build:sdk && yarn build:evaluate && yarn build:preflight &&
+          yarn build:assistant && yarn build:api &&
           yarn build:sql && yarn build:shopify && yarn build:ci
       - name: Typecheck TypeScript packages
         run: yarn typecheck
@@ -106,12 +107,15 @@ jobs:
       - name: Install Python SDK
         run: python -m pip install -e "packages/sdk-python[dev]"
       - name: Test Python SDK
-        run: yarn test:sdk:python
+        # Invoke pytest directly — this job does not install Yarn/node_modules.
+        run: python -m pytest packages/sdk-python/tests -q
       - name: Install example test deps
         run: |
           python -m pip install pytest pytest-asyncio respx httpx langgraph fastapi
       - name: Test Python examples
-        run: yarn test:examples:python
+        run: >-
+          python -m pytest examples -q
+          --ignore=examples/chatgpt-custom-gpt-payment-governance
 
   docker:
     runs-on: ubuntu-latest
