@@ -1,5 +1,5 @@
-name: Limetry CI Privilege Gate
-description: Evaluate CI privilege and deploy intents with Limetry before secrets or deploys
+name: Limetry CI Privilege Gate (monorepo dogfood)
+description: Dogfood composite in limetry/limetry — Marketplace Action is limetry/limetry-ci. Evaluate CI privilege and deploy intents before secrets or deploys.
 author: Limetry
 branding:
   icon: shield
@@ -32,9 +32,10 @@ inputs:
     required: false
     default: "true"
   package:
-    description: npm spec for @limetry/ci when dist/ is not in this checkout
+    description: npm spec for @limetry/ci (implementation package)
     required: false
-    default: "@limetry/ci@0.1.0"
+    # Pin deliberately with action releases — unpinned @latest can change gate behavior.
+    default: "@limetry/ci@1.2.107"
 outputs:
   decision:
     description: allow, deny, or approval_required
@@ -70,6 +71,8 @@ runs:
         LIMETRY_CI_PACKAGE: ${{ inputs.package }}
       run: |
         set -euo pipefail
+        # Prefer a vendored dist/ when present (release tags may ship one).
+        # Marketplace listing: limetry/limetry-ci — keep this file in sync with that repo's root action.yml.
         ACTION_DIST="${GITHUB_ACTION_PATH}/dist/run-action.js"
         if [ -f "$ACTION_DIST" ]; then
           node "$ACTION_DIST"
