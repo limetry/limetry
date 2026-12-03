@@ -69,6 +69,6 @@ describe("createLimetryMcpHttpApp", () => {
     expect(res.status).toBe(200)
     const html = await res.text()
     expect(html).toContain("Connect Limetry")
-    expect(html).toContain('name="api_key"')
+    expect(html).toContain('name="limetry_token"')
   })
 })

@@ -133,7 +133,7 @@ export function createLimetryMcpHttpApp(options: CreateLimetryMcpHttpAppOptions)
       const state = req.body.state ? String(req.body.state) : undefined
       const scope = req.body.scope ? String(req.body.scope) : undefined
       const resource = req.body.resource ? String(req.body.resource) : undefined
-      const limetryBearer = String(req.body.api_key ?? "")
+      const limetryBearer = String(req.body.limetry_token ?? "")
 
       const client = await clientsStore.getClient(clientId)
       if (!client) {
@@ -295,8 +295,8 @@ function renderConsentHtml(query: string): string {
     <p>Paste a Limetry API token from your Cloud portal or OSS server. Claude will use it only for this connection.</p>
     <form method="post" action="/authorize/consent">
       ${hidden}
-      <label for="api_key">Limetry API token</label>
-      <input id="api_key" name="api_key" type="text" autocomplete="off" spellcheck="false" required placeholder="limetry_…" />
+      <label for="limetry_token">Limetry API token</label>
+      <input id="limetry_token" name="limetry_token" type="text" autocomplete="off" spellcheck="false" required placeholder="limetry_…" />
       <button type="submit">Authorize</button>
     </form>
   </main>
