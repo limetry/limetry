@@ -1,5 +1,5 @@
 name: "Limetry CI Gate (example — not for Marketplace)"
-description: "Example-only gate for docs. Publish limetry/packages/ci (or a dedicated limetry/ci-action repo) instead."
+description: "Example-only gate for docs. Use limetry/limetry-ci@v1 (Marketplace) instead."
 author: "Limetry"
 branding:
   icon: "shield"

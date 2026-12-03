@@ -32,7 +32,7 @@ inputs:
     required: false
     default: "true"
   package:
-    description: npm spec for @limetry/ci when dist/ is not in this checkout
+    description: npm spec for @limetry/ci (implementation package)
     required: false
     default: "@limetry/ci"
 outputs:
@@ -70,6 +70,8 @@ runs:
         LIMETRY_CI_PACKAGE: ${{ inputs.package }}
       run: |
         set -euo pipefail
+        # Prefer a vendored dist/ when present (release tags may ship one).
+        # Marketplace listing: limetry/limetry-ci — keep this file in sync with that repo's root action.yml.
         ACTION_DIST="${GITHUB_ACTION_PATH}/dist/run-action.js"
         if [ -f "$ACTION_DIST" ]; then
           node "$ACTION_DIST"
