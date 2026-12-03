@@ -8,8 +8,8 @@
     "build": "tsc && node ./scripts/copy-package-json.js"
   },
   "dependencies": {
-    "@pulumi/pulumi": "^3.238.0",
-    "@types/node": "^20",
+    "@pulumi/pulumi": "^3.278.0",
+    "@types/node": "^26",
     "typescript": "^4.7.0"
   },
   "pulumi": {
