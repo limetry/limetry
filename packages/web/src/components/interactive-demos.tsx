@@ -361,8 +361,7 @@ export function InteractiveDemos(): React.JSX.Element {
 
             {demo.kind === "code" ? (
               <div className="
-                overflow-hidden rounded-xl border border-slate-700 bg-slate-950 font-mono text-xs
-                leading-5
+                overflow-hidden rounded-xl border border-slate-700 bg-slate-950 font-mono text-xs/5
               ">
                 <div className="flex items-center gap-1.5 border-b border-slate-800 px-4 py-3">
                   <span className="size-2.5 rounded-full bg-red-400/80" />
@@ -380,7 +379,7 @@ export function InteractiveDemos(): React.JSX.Element {
             ) : (
               <div className="
                 overflow-hidden rounded-xl border border-slate-700 bg-slate-950 p-4 font-mono
-                text-xs leading-5
+                text-xs/5
               ">
                 <div className="mb-3 flex items-center gap-1.5">
                   <span className="size-2.5 rounded-full bg-red-400/80" />
