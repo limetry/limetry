@@ -26,6 +26,7 @@ jobs:
       - name: Build packages needed for typecheck
         run: >-
           yarn build:sdk && yarn build:evaluate && yarn build:preflight &&
+          yarn build:assistant && yarn build:api &&
           yarn build:sql && yarn build:shopify && yarn build:ci
       - name: Typecheck TypeScript packages
         run: yarn typecheck
