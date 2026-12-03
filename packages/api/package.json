@@ -27,7 +27,7 @@
     "typecheck": "yarn run -T tsgo -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.1131.0",
+    "@aws-sdk/client-dynamodb": "^3.1179.0",
     "@fastify/aws-lambda": "^6.4.2",
     "@fastify/swagger": "^9.9.5",
     "@limetry/assistant": "^1.2.108",
@@ -36,12 +36,12 @@
     "fastify": "^5.12.8"
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.163",
-    "@types/node": "^26.4.1",
+    "@types/aws-lambda": "^8.10.164",
+    "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
-    "tsx": "^4.20.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.8.2",
-    "vitest": "4.1.11"
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=20"

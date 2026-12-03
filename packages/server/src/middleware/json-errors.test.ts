@@ -32,6 +32,9 @@ describe("json API errors", () => {
     const response = await request(app).get("/v1/unknown-route")
 
     expect(response.status).toBe(404)
-    expect(response.body).toEqual({ error: "not_found" })
+    expect(response.body).toEqual({
+      error: "not_found",
+      message: "No matching API route. See GET /openapi.json or the landing page at /.",
+    })
   })
 })
