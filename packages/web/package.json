@@ -19,7 +19,7 @@
     "@limetry/preflight": "^1.2.107",
     "@limetry/sdk": "^1.2.107",
     "@limetry/ui": "^1.2.107",
-    "@sentry/nextjs": "^10",
+    "@sentry/nextjs": "^11",
     "framer-motion": "^12.43.0",
     "fumadocs-core": "^16.15.7",
     "fumadocs-mdx": "^15.4.0",
