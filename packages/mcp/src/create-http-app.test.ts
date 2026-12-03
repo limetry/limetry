@@ -2,8 +2,9 @@
  * HTTP smoke tests for remote MCP discovery + health.
  */
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import type { Server } from "node:http"
+
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { createLimetryMcpHttpApp } from "./create-http-app.js"
 
