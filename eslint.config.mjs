@@ -177,8 +177,12 @@ export default tseslint.config(
     ],
     settings: {
       "better-tailwindcss": {
-        entryPoint: "packages/ui/src/global.css",
-        tailwindConfig: "packages/ui/tailwind.config.ts",
+        /**
+         * `global.css` is the NativeWind/v3 bridge and is not a valid v4
+         * entry; canonical-class rules need a real `@import "tailwindcss"`.
+         */
+        entryPoint: "packages/ui/src/eslint-tailwind.css",
+        rootFontSize: 16,
       },
     },
   },
@@ -200,6 +204,7 @@ export default tseslint.config(
       },
       "better-tailwindcss": {
         entryPoint: "packages/web/src/app/globals.css",
+        rootFontSize: 16,
       },
     },
     rules: {

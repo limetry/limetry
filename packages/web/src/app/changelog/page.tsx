@@ -126,7 +126,7 @@ export default function ChangelogPage(): React.JSX.Element {
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="relative flex-1 overflow-hidden py-16 sm:py-24">
-        <IconAccent className="top-24 -right-48 size-[460px] rotate-6 opacity-[0.05]" />
+        <IconAccent className="top-24 -right-48 size-115 rotate-6 opacity-[0.05]" />
         <div className="relative mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <div className="mb-12">
             <p className="text-sm font-semibold tracking-widest text-primary uppercase">Changelog</p>
@@ -141,7 +141,7 @@ export default function ChangelogPage(): React.JSX.Element {
           <ol className="relative border-l border-border pl-6">
             {ENTRIES.map((entry) => (
               <li key={`${entry.date}-${entry.title}`} className="mb-10 last:mb-0">
-                <span className="absolute left-[-5px] mt-2 size-2.5 rounded-full bg-primary" aria-hidden="true" />
+                <span className="absolute -left-1.25 mt-2 size-2.5 rounded-full bg-primary" aria-hidden="true" />
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={`rounded-lg border px-2.5 py-0.5 text-xs font-semibold ${TAG_COLORS[entry.tag]}

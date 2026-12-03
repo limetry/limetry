@@ -67,7 +67,7 @@ function NativeIcon({
   const color = getColorFromClass(className, isDark)
 
   return (
-    <View className={cn("h-6 w-6 items-center justify-center", className)}>
+    <View className={cn("size-6 items-center justify-center", className)}>
       <Icon color={color} size={20} />
     </View>
   )

@@ -55,8 +55,8 @@ export function HeroCodeSample(): React.JSX.Element {
 
   return (
     <div className="
-      mx-auto mt-14 max-w-2xl overflow-hidden rounded-2xl border border-border bg-card
-      shadow-2xl shadow-black/10
+      mx-auto mt-14 max-w-2xl overflow-hidden rounded-2xl border border-border bg-card shadow-2xl
+      shadow-black/10
     ">
       <div className="flex items-center gap-2 border-b border-border bg-muted/50 px-4 py-3">
         <span className="size-3 rounded-full bg-red-400" />

@@ -189,7 +189,7 @@ export function CodeTabs({ files }: { files: FileTab[] }): React.JSX.Element {
         </div>
 
         <pre className="
-          relative max-h-[600px] overflow-x-auto p-4 text-xs/relaxed text-slate-800
+          relative max-h-150 overflow-x-auto p-4 text-xs/relaxed text-slate-800
           md:text-sm
           dark:text-slate-200
         ">

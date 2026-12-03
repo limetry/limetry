@@ -1,0 +1,11 @@
+{
+  "eslint.workingDirectories": [
+    {
+      "directory": ".",
+      "changeProcessCWD": true
+    }
+  ],
+  "eslint.options": {
+    "overrideConfigFile": "eslint.config.mjs"
+  }
+}

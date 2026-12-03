@@ -44,8 +44,8 @@ function WebIcon({
   Icon: typeof Shield
 }): React.JSX.Element {
   return (
-    <View className={cn("h-5 w-5 items-center justify-center", className)}>
-      <Icon className="h-5 w-5" />
+    <View className={cn("size-5 items-center justify-center", className)}>
+      <Icon className="size-5" />
     </View>
   )
 }

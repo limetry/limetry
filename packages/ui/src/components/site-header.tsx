@@ -58,10 +58,10 @@ export function SiteHeader({
   return (
     <>
       <View className={cn(
-        "border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 z-20 border-b",
+        "z-20 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900",
         className,
       )}>
-        <View className="h-16 px-4 flex-row items-center justify-between">
+        <View className="h-16 flex-row items-center justify-between px-4">
           <LinkComponent
             href={brandHref}
             className="shrink-0 flex-row items-center"
@@ -69,7 +69,7 @@ export function SiteHeader({
           >
             {brand}
           </LinkComponent>
-          <View className="gap-1 flex-row items-center">
+          <View className="flex-row items-center gap-1">
             {desktopActions}
             {mobileActions}
             <Pressable

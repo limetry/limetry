@@ -56,9 +56,8 @@ export function Input({
       <TextInput
         className={cn(
           `
-            rounded-xl border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900
+            rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900
             dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100
-            border
           `,
           !editable && "opacity-60",
           error && "border-red-500 dark:border-red-500",
@@ -110,7 +109,7 @@ export function TextArea({
       label={label}
       multiline
       numberOfLines={rows}
-      className={cn("py-3 font-mono text-sm min-h-[100px]", className)}
+      className={cn("min-h-25 py-3 font-mono text-sm", className)}
       textAlignVertical="top"
       {...props}
     />

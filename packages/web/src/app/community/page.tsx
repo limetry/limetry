@@ -64,7 +64,7 @@ export default function CommunityPage(): React.JSX.Element {
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="relative flex-1 overflow-hidden py-16 sm:py-24">
-        <IconAccent className="top-10 -left-40 size-[420px] -rotate-12 opacity-[0.05]" />
+        <IconAccent className="top-10 -left-40 size-105 -rotate-12 opacity-[0.05]" />
         <div className="relative mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <div className="mb-12 text-center">
             <p className="text-sm font-semibold tracking-widest text-primary uppercase">Community</p>
