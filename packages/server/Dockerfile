@@ -7,8 +7,9 @@ WORKDIR /app
 RUN corepack enable
 
 COPY package.json yarn.lock .yarnrc.yml ./
-COPY tsconfig.json ./
+COPY tsconfig.json build-info.json ./
 COPY .yarn ./.yarn
+COPY scripts ./scripts
 COPY packages ./packages
 COPY examples ./examples
 RUN yarn install --immutable

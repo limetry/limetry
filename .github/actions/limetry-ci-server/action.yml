@@ -1,5 +1,5 @@
-name: Start Limetry CI server
-description: Boot a local Limetry node in this job and apply an ActionPolicy JSON file
+name: Start Limetry CI server (internal)
+description: Internal composite for limetry/limetry CI — not a Marketplace Action. Boots a local node and applies ActionPolicy JSON.
 inputs:
   policy_file:
     description: Path to ActionPolicy JSON relative to the repo root

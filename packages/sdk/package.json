@@ -37,10 +37,10 @@
     "typecheck": "yarn run -T tsgo -p tsconfig.json --noEmit"
   },
   "devDependencies": {
-    "@types/node": "^26.4.1",
-    "@vitest/coverage-v8": "4.1.11",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
     "typescript": "^5.8.2",
-    "vitest": "4.1.11"
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=20"
