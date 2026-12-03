@@ -41,6 +41,7 @@ jobs:
           yarn workspace @limetry/ci test &&
           yarn workspace @limetry/sql test &&
           yarn workspace @limetry/shopify test &&
+          yarn workspace @limetry/mcp test &&
           yarn test:ui
       - name: Run supported examples
         run: yarn test:examples
