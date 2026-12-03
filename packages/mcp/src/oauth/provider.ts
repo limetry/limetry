@@ -282,11 +282,13 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
     }
 
     // Static header / custom connector: treat opaque bearer as the Limetry API key.
+    // requireBearerAuth insists on a numeric expiresAt.
     if (token.length >= 8) {
       return {
         token,
         clientId: "static",
         scopes: ["mcp:tools"],
+        expiresAt: Math.floor(Date.now() / 1000) + 3600,
       }
     }
     throw new Error("Invalid or expired token")
