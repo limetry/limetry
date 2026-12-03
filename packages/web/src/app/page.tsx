@@ -6,11 +6,12 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { ApiLanding } from "@/components/api-landing"
+import { ContactSection } from "@/components/contact-section"
 import { ExamplesGrid } from "@/components/examples-grid"
-import { FeatureTabs } from "@/components/feature-tabs"
 import { Footer } from "@/components/footer"
 import { Hero } from "@/components/hero"
 import { HowItWorks } from "@/components/how-it-works"
+import { InteractiveDemos } from "@/components/interactive-demos"
 import { SiteHeader } from "@/components/site-header"
 import { documentTitle } from "@/lib/document-title"
 import { siteUrls } from "@/lib/site-urls"
@@ -41,11 +42,12 @@ export default function HomePage(): React.JSX.Element {
         <Hero />
         <ValueStrip />
         <HowItWorks />
-        <FeatureTabs />
-        <ExamplesGrid />
         <SelfHostCallout />
+        <ContactSection source="home-contact-strip" />
+        <InteractiveDemos />
+        <ExamplesGrid />
       </main>
-      <Footer />
+      <Footer showContact={false} />
     </div>
   )
 }

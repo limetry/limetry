@@ -1,5 +1,9 @@
 # `@limetry/server`
 
+[![CI](https://github.com/limetry/limetry/actions/workflows/ci.yml/badge.svg)](https://github.com/limetry/limetry/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/limetry/limetry/branch/main/graph/badge.svg?flag=server)](https://codecov.io/gh/limetry/limetry/flag/server)
+[![npm](https://img.shields.io/npm/v/@limetry/server)](https://www.npmjs.com/package/@limetry/server)
+
 Self-run Limetry evaluation server: policy checks, optional approvals, and
 privacy-safe audit storage over HTTP.
 

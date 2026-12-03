@@ -46,7 +46,7 @@ export function SiteFooter({
     >
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
-          <div className="col-span-2 md:col-span-1">
+          <div className="min-w-0">
             <LinkComponent href="/" className="inline-flex items-center" ariaCurrent={undefined}>
               {brand}
             </LinkComponent>
@@ -83,8 +83,8 @@ export function SiteFooter({
             ) : null}
           </div>
           <FooterColumn title="Product" links={links.product} LinkComponent={LinkComponent} />
-          <FooterColumn title="Open Source" links={links.opensource} LinkComponent={LinkComponent} />
           <FooterColumn title="Docs" links={links.docs} LinkComponent={LinkComponent} />
+          <FooterColumn title="Open Source" links={links.opensource} LinkComponent={LinkComponent} />
         </div>
         <div className="
           border-border mt-10 flex flex-col items-center justify-between gap-4 border-t pt-8

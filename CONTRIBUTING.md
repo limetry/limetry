@@ -62,6 +62,13 @@ Every behavioral change needs a test. Test descriptions start with a verb
 (`it("rejects http_post when denied by policy")`). Aim to keep coverage at or above the current
 baseline for touched packages.
 
+### Coverage (Codecov)
+
+CI collects per-package `lcov` reports (`yarn coverage:collect`) and uploads them to Codecov with
+monorepo flags. Maintainers: add a `CODECOV_TOKEN` repository secret (Codecov GitHub app /
+upload token) so the `codecov` job can publish. Badges in README files read from the `main` branch
+once uploads succeed.
+
 ## Pull Requests
 
 - One logical change per PR when practical

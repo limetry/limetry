@@ -17,7 +17,7 @@ export function SiteFooter({
     <View className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
       <View className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <View className="grid grid-cols-2 gap-8 md:grid-cols-4">
-          <View className="col-span-2 max-w-xs md:col-span-1">
+          <View className="max-w-xs min-w-0">
             <LinkComponent href="/" className="inline-flex">
               {brand}
             </LinkComponent>
@@ -45,8 +45,8 @@ export function SiteFooter({
             ) : null}
           </View>
           <FooterColumn title="Product" links={links.product} LinkComponent={LinkComponent} />
-          <FooterColumn title="Open Source" links={links.opensource} LinkComponent={LinkComponent} />
           <FooterColumn title="Docs" links={links.docs} LinkComponent={LinkComponent} />
+          <FooterColumn title="Open Source" links={links.opensource} LinkComponent={LinkComponent} />
         </View>
         <View className="
           mt-10 flex-col items-center justify-between gap-4 border-t border-slate-200 pt-8

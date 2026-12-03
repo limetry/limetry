@@ -1,5 +1,9 @@
 # `@limetry/ui`
 
+[![CI](https://github.com/limetry/limetry/actions/workflows/ci.yml/badge.svg)](https://github.com/limetry/limetry/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/limetry/limetry/branch/main/graph/badge.svg?flag=ui)](https://codecov.io/gh/limetry/limetry/flag/ui)
+[![npm](https://img.shields.io/npm/v/@limetry/ui)](https://www.npmjs.com/package/@limetry/ui)
+
 Shared React Native and web UI for Limetry: buttons, form controls, page chrome, navigation helpers, and icons.
 
 ## Install

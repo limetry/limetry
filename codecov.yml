@@ -1,0 +1,62 @@
+# Codecov monorepo config for limetry/limetry
+# https://docs.codecov.com/docs/codecov-yaml
+
+codecov:
+  require_ci_to_pass: false
+  notify:
+    wait_for_ci: false
+
+coverage:
+  status:
+    project:
+      default:
+        target: auto
+        threshold: 2%
+    patch:
+      default:
+        target: auto
+        threshold: 2%
+
+comment:
+  layout: "condensed_header, condensed_files, condensed_footer"
+  behavior: default
+  require_changes: false
+
+flag_management:
+  default_rules:
+    carryforward: true
+    statuses:
+      - type: project
+        target: auto
+        threshold: 2%
+  individual_flags:
+    - name: sdk
+      paths: [packages/sdk/**]
+    - name: sdk-python
+      paths: [packages/sdk-python/**]
+    - name: server
+      paths: [packages/server/**]
+    - name: cli
+      paths: [packages/cli/**]
+    - name: ci
+      paths: [packages/ci/**]
+    - name: sql
+      paths: [packages/sql/**]
+    - name: shopify
+      paths: [packages/shopify/**]
+    - name: preflight
+      paths: [packages/preflight/**]
+    - name: evaluate
+      paths: [packages/evaluate/**]
+    - name: ui
+      paths: [packages/ui/**]
+    - name: db
+      paths: [packages/db/**]
+    - name: api
+      paths: [packages/api/**]
+    - name: cloud
+      paths: [packages/cloud/**]
+    - name: assistant
+      paths: [packages/assistant/**]
+    - name: web
+      paths: [packages/web/**]

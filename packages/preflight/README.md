@@ -1,5 +1,9 @@
 # `@limetry/preflight`
 
+[![CI](https://github.com/limetry/limetry/actions/workflows/ci.yml/badge.svg)](https://github.com/limetry/limetry/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/limetry/limetry/branch/main/graph/badge.svg?flag=preflight)](https://codecov.io/gh/limetry/limetry/flag/preflight)
+[![npm](https://img.shields.io/npm/v/@limetry/preflight)](https://www.npmjs.com/package/@limetry/preflight)
+
 Startup preflight checks for Node.js apps: masked env reporting, optional connectivity
 probes, pino logging, and a single canonical listen URL.
 

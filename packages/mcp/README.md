@@ -1,5 +1,8 @@
 # `@limetry/mcp`
 
+[![CI](https://github.com/limetry/limetry/actions/workflows/ci.yml/badge.svg)](https://github.com/limetry/limetry/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@limetry/mcp)](https://www.npmjs.com/package/@limetry/mcp)
+
 MCP server for Limetry **agent action governance**: evaluate ActionIntents, record outcomes,
 list privacy-safe audit events, and upsert action policies.
 
