@@ -1,5 +1,5 @@
-name: Limetry CI Privilege Gate
-description: Evaluate CI privilege and deploy intents with Limetry before secrets or deploys
+name: Limetry CI Privilege Gate (monorepo dogfood)
+description: Dogfood composite in limetry/limetry — Marketplace Action is limetry/limetry-ci. Evaluate CI privilege and deploy intents before secrets or deploys.
 author: Limetry
 branding:
   icon: shield

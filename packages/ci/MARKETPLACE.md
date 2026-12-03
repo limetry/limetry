@@ -23,7 +23,7 @@ runs that package. Do **not** Marketplace-list:
 
 - `examples/github-actions-ci-gate` (example only)
 - `.github/actions/limetry-ci-server` (internal monorepo CI)
-- Nested `packages/ci/action.yml` (kept for dogfooding / path@ref compatibility)
+- Nested `packages/ci/action.yml` (dogfood / path@ref compatibility; name is disambiguated)
 
 ## Actions Marketplace checklist
 
@@ -32,11 +32,27 @@ runs that package. Do **not** Marketplace-list:
 - [x] `branding.icon` / `branding.color` set (shield / orange)
 - [x] Org owner accepted GitHub Marketplace Developer Agreement
 - [x] Listed — https://github.com/marketplace/actions/limetry-ci-privilege-gate (CI + Security)
-- [ ] 2FA required for the org (`two_factor_requirement_enabled` still false)
+- [ ] Org **2FA requirement** enabled (`two_factor_requirement_enabled`)
 - [x] README shows `with:` inputs and a minimal workflow
 - [x] Privacy policy URL works — https://limetry.org/privacy
 - [x] Support / contact — https://limetry.org/contact · hello@limetry.org
-- [ ] Optional: verified creator badge (partners@github.com); upload square org avatar (see `limetry-ci/branding-icon.png`)
+- [ ] **Verified creator** badge (Technology Partner + request) — see below
+- [ ] Square **org avatar** uploaded (use `limetry-ci/branding-icon.png` — Actions branding cannot use a custom PNG; only feather icon + color)
+
+## Verified creator / Partner certification
+
+The Marketplace “verified creator” checkmark is **not** a separate Action review.
+GitHub grants it to **partner organizations**:
+
+1. Apply to the [GitHub Technology Partner Program](https://github.com/partners/apply.html)
+   (Actions is an explicit integration path).
+2. After acceptance (or in parallel), email **partnerships@github.com** and ask for the
+   **verified creator badge** on org `limetry` / listing
+   [limetry-ci-privilege-gate](https://github.com/marketplace/actions/limetry-ci-privilege-gate).
+3. Keep org profile complete (avatar, website, contact) and ship/maintain the Action.
+
+Qualification GitHub looks for: established company, commercially available product,
+GitHub integration with clear customer value, and capacity to secure/support it.
 
 ## GitHub App listing checklist (only if you list a Cloud App)
 
