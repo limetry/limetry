@@ -1,6 +1,6 @@
 {
   "name": "@limetry/assistant",
-  "version": "1.2.108",
+  "version": "1.2.109",
   "private": true,
   "description": "Ask Limetry product assistant library (retrieve + synthesize for limetry.org)",
   "type": "module",
