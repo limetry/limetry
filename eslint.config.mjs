@@ -1,3 +1,6 @@
+import { dirname } from "node:path"
+import { fileURLToPath } from "node:url"
+
 import eslint from "@eslint/js"
 import nextPlugin from "@next/eslint-plugin-next"
 import betterTailwind from "eslint-plugin-better-tailwindcss"
@@ -7,6 +10,9 @@ import simpleImportSort from "eslint-plugin-simple-import-sort"
 import tsdoc from "eslint-plugin-tsdoc"
 import globals from "globals"
 import tseslint from "typescript-eslint"
+
+/** Absolute repo root — required when other checkouts (e.g. tmp worktrees) sit on disk. */
+const tsconfigRootDir = dirname(fileURLToPath(import.meta.url))
 
 /**
  * Shared better-tailwindcss wrapping options.
@@ -65,6 +71,9 @@ export default tseslint.config(
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",
+      parserOptions: {
+        tsconfigRootDir,
+      },
       globals: {
         ...globals.browser,
         ...globals.node,
