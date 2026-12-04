@@ -104,7 +104,7 @@
     "react-native": "0.88.1",
     "react-native-css-interop": "^0.2.7",
     "react-native-reanimated": "4.8.0",
-    "react-native-svg": "15.16.1",
+    "react-native-svg": "15.16.2",
     "react-native-worklets": "0.14.0",
     "tailwindcss": "^4.3.5",
     "tsup": "^9.0.0",
