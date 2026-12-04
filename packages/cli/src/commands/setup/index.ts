@@ -32,8 +32,8 @@ import {
   isLoopbackBaseUrl,
 } from "./probe.js"
 import {
-  type SetupCommandOptions,
   resolveSetupTarget,
+  type SetupCommandOptions,
 } from "./resolve-target.js"
 
 export type { SetupCommandOptions } from "./resolve-target.js"
