@@ -7,9 +7,10 @@ description: Evaluate ci_privilege and deploy intents with @limetry/ci before a 
 evaluates `ci_privilege` / `deploy` action intents bound to `owner/repo@sha`
 before a workflow uses production secrets or cloud credentials.
 
-Point the action at a self-run node or at Limetry Cloud. Cloud supplies
-scoped tokens, organization sign-in for approvals, and plan-based audit retention. OSS
-uses the same evaluate API on a node you run.
+**Cloud-first:** `limetry setup` (default) signs in at limetry.com and uses
+`https://api.limetry.com`. Mint a scoped token for Actions; Cloud supplies
+organization sign-in for approvals and plan-based audit retention. A self-run
+node uses the same evaluate API when you need air-gapped infra.
 
 This repository already runs that path:
 
@@ -42,18 +43,19 @@ limetry policy apply --file packages/ci/policies/deploy.json
 
 Those files pin stable `policy_id` values so evaluate and apply stay in sync.
 
-## Point the workflow at your server
+## Get a token and point Actions at Cloud
 
 ```bash
 limetry setup
+limetry token create --name github-actions --scopes policy:evaluate actions:record
 limetry policy apply --file packages/ci/policies/deploy.json
 ```
 
 Set GitHub Actions secrets/variables:
 
-- `secrets.LIMETRY_API_KEY` — bearer token (or an API token) for your evaluation server
-- `vars.LIMETRY_BASE_URL` — your node origin (for example `https://api.example.com`)
+- `secrets.LIMETRY_API_KEY` — token from `limetry token create` (Cloud account)
 - `vars.LIMETRY_CI_POLICY_ID` / `vars.LIMETRY_DEPLOY_POLICY_ID` — ids from the JSON files
+- `vars.LIMETRY_BASE_URL` — only if not Cloud (default `https://api.limetry.com`)
 
 Then call the action (see `packages/ci/examples/workflow.yml`).
 
@@ -63,7 +65,6 @@ Then call the action (see `packages/ci/examples/workflow.yml`).
 - uses: limetry/limetry-ci@v1
   with:
     limetry_api_key: ${{ secrets.LIMETRY_API_KEY }}
-    limetry_base_url: ${{ vars.LIMETRY_BASE_URL }}
     policy_id: ${{ vars.LIMETRY_DEPLOY_POLICY_ID }}
     action_type: deploy
     require_trusted: "true"

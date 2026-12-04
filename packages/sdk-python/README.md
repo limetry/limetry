@@ -25,8 +25,9 @@ The TypeScript equivalent is [`@limetry/sdk`](https://www.npmjs.com/package/@lim
 
 ## Evaluate an action
 
-`LIMETRY_API_KEY` is a bearer token from `limetry setup` or your organization.
-`LIMETRY_BASE_URL` overrides the default API origin.
+`LIMETRY_API_KEY` is a bearer from `limetry setup` → `limetry token create` (Cloud
+sign-in at limetry.com) or your organization. Default API origin is
+`https://api.limetry.com`; set `LIMETRY_BASE_URL` only for self-hosted nodes.
 
 ```python
 from limetry import create_remote_engine, create_slim_action_policy, redact_action_intent

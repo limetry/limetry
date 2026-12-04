@@ -10,8 +10,9 @@ Limetry ships two first-party SDKs with the same evaluate contract:
 | TypeScript | [`@limetry/sdk`](https://www.npmjs.com/package/@limetry/sdk) | `npm install @limetry/sdk` |
 | Python | [`limetry`](https://pypi.org/project/limetry/) | `pip install limetry` |
 
-Point `baseUrl` / `LIMETRY_BASE_URL` at your evaluation server (`http://localhost:3810`
-or your origin). Use `LIMETRY_BEARER_TOKEN` / `LIMETRY_API_KEY` unless you issue
+Cloud default is `https://api.limetry.com` with a token from `limetry setup` →
+`limetry token create`. Override `baseUrl` / `LIMETRY_BASE_URL` only for a
+self-run node. Use `LIMETRY_API_KEY` (or `LIMETRY_BEARER_TOKEN`) unless you issue
 your own API tokens on that node.
 
 ## Pick a language

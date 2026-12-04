@@ -1,90 +1,38 @@
 ---
 title: Quick start
-description: Self-host the evaluation server, apply a policy, deny a production HTTP POST, and tail the audit log.
+description: Sign in to Limetry Cloud with the CLI, mint an agent token, apply a policy, and evaluate an intent.
 ---
 
-Run this path against a **self-run Limetry node**. Point the CLI at your local
-API and use `LIMETRY_BEARER_TOKEN` (or scoped API tokens you issue on that node).
+## Get a Cloud token (recommended)
 
-## Choose the installation path
-
-- Node.js ≥ 20
-- A self-run Limetry node, or Limetry Cloud
-
-For a consumer project, install the published CLI with npm, Yarn, or pnpm:
+Fastest path — account and token on Limetry Cloud (`api.limetry.com`):
 
 ```bash
 npm install -g @limetry/cli
-```
-
-For a global CLI, use `pnpm add --global @limetry/cli`; for a one-off CLI
-invocation with Yarn Berry, use `yarn dlx @limetry/cli`. To run the MCP server
-without installing it, use `npx -y @limetry/mcp`, `yarn dlx @limetry/mcp`, or
-`pnpm dlx @limetry/mcp`.
-
-If you cloned the Limetry repository, use Yarn Berry 4.13 for the checkout:
-
-```bash
-corepack enable
-yarn install
-yarn build:sdk
-yarn build:server
-```
-
-Do not run `npm install` or `pnpm install` at the repository root. See
-[Run the server yourself](/docs/server/self-hosting) for the complete source
-checkout path.
-
-<Steps>
-<Step title="Start the server">
-
-Set a bearer token (minimum 32 characters in production) and start the governance server:
-
-```bash
-export LIMETRY_BEARER_TOKEN="dev-local-bearer-token-min-32-chars"
-node packages/server/dist/index.js
-```
-
-The API listens on `http://localhost:3810` by default.
-
-**Docker alternative:**
-
-```bash
-docker build -f packages/server/Dockerfile -t limetry-server .
-docker run -p 3810:3810 \
-  -e LIMETRY_BEARER_TOKEN="dev-local-bearer-token-min-32-chars" \
-  limetry-server
-```
-
-Verify health:
-
-```bash
-curl -s http://localhost:3810/health
-```
-
-</Step>
-
-<Step title="Configure the CLI">
-
-Point the CLI at your self-run server:
-
-```bash
 limetry setup
 ```
 
-Enter `http://localhost:3810` and paste the same `LIMETRY_BEARER_TOKEN`.
+Accept **Limetry Cloud** (default). The CLI opens [limetry.com](https://limetry.com)
+so you can sign in or create an account; email verification finishes setup. A
+short-lived CLI session is stored in `~/.limetry/config.json` (no bearer in the URL).
 
-Run doctor to confirm connectivity:
+Mint a durable token for agents, CI, or MCP (shown once):
 
 ```bash
-limetry doctor
+limetry token create --name agent --scopes policy:evaluate actions:record
 ```
 
-</Step>
+Export it for other processes when needed:
 
+```bash
+eval "$(limetry auth env)"   # LIMETRY_API_KEY from the CLI session
+# or set LIMETRY_API_KEY=<token secret> for GitHub / agents / MCP
+```
+
+Cloud already defaults `LIMETRY_BASE_URL` to `https://api.limetry.com`.
+
+<Steps>
 <Step title="Apply a policy">
-
-Deny `http_post` to a production URL pattern (allow GET for contrast):
 
 ```bash
 limetry policy apply \
@@ -93,16 +41,12 @@ limetry policy apply \
   --block-resource "https://prod.example.com/*"
 ```
 
-Prefer policies with `audit_mode: "minimal"` (slim builder default) unless you
-need forensics retention of redacted metadata.
-
-Record the `policy_id` printed in the JSON response. You need it for evaluation.
+Prefer `audit_mode: "minimal"` unless you need forensics. Record the printed
+`policy_id` for evaluation.
 
 </Step>
 
 <Step title="Evaluate an intent">
-
-Pipe an `ActionIntent` JSON document to `limetry eval`:
 
 ```bash
 echo '{
@@ -113,9 +57,7 @@ echo '{
 }' | limetry eval
 ```
 
-Expect **DENY** with reasons referencing the blocked resource or denied action type.
-
-Evaluate an allowed GET to the same host (adjust policy if needed) to see **ALLOW**.
+Expect **DENY**. An allowed GET against the same host should **ALLOW**.
 
 </Step>
 
@@ -125,10 +67,9 @@ Evaluate an allowed GET to the same host (adjust policy if needed) to see **ALLO
 limetry audit tail --event-type policy.evaluated
 ```
 
-Look for `policy.evaluated` events with your agent id and decision outcome.
-Stored events are **privacy-safe records** (default `audit_mode=minimal`) — not
-raw metadata bags. Do not put API keys or chat transcripts in intent `metadata`
-or record `details`. See [Minimize audit data](/docs/server/data-minimization).
+Stored events are **privacy-safe** (`audit_mode=minimal` by default). Do not put
+API keys or chat transcripts in intent `metadata` / record `details`. See
+[Minimize audit data](/docs/server/data-minimization).
 
 </Step>
 </Steps>
@@ -142,29 +83,24 @@ or record `details`. See [Minimize audit data](/docs/server/data-minimization).
       "command": "npx",
       "args": ["-y", "@limetry/mcp"],
       "env": {
-        "LIMETRY_API_KEY": "dev-local-bearer-token-min-32-chars",
-        "LIMETRY_BASE_URL": "http://localhost:3810"
+        "LIMETRY_API_KEY": "paste-token-from-limetry-token-create",
+        "LIMETRY_BASE_URL": "https://api.limetry.com"
       }
     }
   }
 }
 ```
 
-Available tools: `limetry_evaluate`, `limetry_record_action`, `limetry_list_audit`, `limetry_upsert_policy`.
-
-Instruct Cursor to call `limetry_evaluate` before irreversible tool calls.
+Ask the host to call `limetry_evaluate` before irreversible tools.
 
 ## Evaluate from the SDK
 
 TypeScript (`npm install @limetry/sdk`):
 
 ```typescript
-import { RemotePolicyEngine } from "@limetry/sdk"
+import { createRemoteEngine } from "@limetry/sdk"
 
-const engine = new RemotePolicyEngine({
-  baseUrl: "http://localhost:3810",
-  apiKey: process.env.LIMETRY_BEARER_TOKEN,
-})
+const engine = createRemoteEngine() // defaults to https://api.limetry.com
 
 const decision = await engine.evaluateAction({
   policy_id: process.env.POLICY_ID!,
@@ -183,7 +119,7 @@ Python (`pip install limetry`):
 ```python
 from limetry import create_remote_engine
 
-engine = create_remote_engine(base_url="http://localhost:3810")
+engine = create_remote_engine()  # LIMETRY_API_KEY + api.limetry.com
 decision = engine.evaluate_action({
   "policy_id": "PASTE_POLICY_ID",
   "intent_id": "11111111-1111-4111-8111-111111111111",
@@ -197,17 +133,21 @@ if not decision.get("approved"):
   print("Denied:", decision.get("reasons"))
 ```
 
-See [Call the SDK](/docs/sdk) for both languages.
-
 <Warning>
 Block the tool call in your agent loop when `approved` is false. The SDK does
 not enforce deny for you.
 </Warning>
 
-## Choose an adapter
+## Self-host instead
 
-These packages connect evaluate to your stack. Install only what you need. The
-HTTP API stays the same across adapters.
+Run your own node when you need air-gapped or custom infra — see
+[Self-run the server](/docs/server/self-hosting). Then:
+
+```bash
+limetry setup   # choose Self-hosted / OSS, paste LIMETRY_BEARER_TOKEN
+```
+
+## Choose an adapter
 
 <CardGroup>
   <Card title="Gate GitHub Actions" href="/docs/ci">
@@ -223,7 +163,7 @@ HTTP API stays the same across adapters.
 
 <CardGroup>
   <Card title="Call the SDK" href="/docs/sdk">
-    the Limetry SDK, action types, and middleware.
+    TypeScript and Python SDKs.
   </Card>
   <Card title="Connect an MCP host" href="/docs/mcp">
     Claude Desktop and Cursor setup.

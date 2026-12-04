@@ -149,10 +149,13 @@ aws login
 cd packages/cloud && pulumi up
 ```
 
-## Quickstart
+## Quickstart (Cloud)
 
 ```bash
+npm install -g @limetry/cli
 limetry setup
+# Cloud (default) → browser sign-in / sign-up at limetry.com → api.limetry.com
+limetry token create --name agent --scopes policy:evaluate actions:record
 limetry policy apply --agent-id demo --allow http_get --deny http_post \
   --block-resource "https://prod.example.com/*"
 echo '{"intent_id":"...","policy_id":"...","agent_id":"demo","action_type":"http_post","resource":"https://prod.example.com/x","issued_at":"2026-07-21T20:00:00.000Z"}' \

@@ -3,14 +3,15 @@ title: Connect an MCP host
 description: Build @limetry/mcp, register Cursor or Claude Desktop, and call limetry_evaluate before irreversible tools.
 ---
 
-`@limetry/mcp` is open source. It talks HTTP to the evaluate API you set in
-`LIMETRY_BASE_URL` — typically a self-run Limetry node. Authenticate with
-`LIMETRY_BEARER_TOKEN` (or an API token you issued on that node).
+`@limetry/mcp` talks HTTP to the Limetry evaluate API. **Cloud-first:** mint a
+token with the CLI, then point the host at `https://api.limetry.com`.
+
+```bash
+limetry setup
+limetry token create --name mcp --scopes policy:evaluate actions:record
+```
 
 ## Install the MCP server
-
-This section is for published package consumers. Use npm, Yarn Berry, or pnpm;
-for MCP hosts, `npx` is the smoothest path:
 
 ```json
 {
@@ -19,23 +20,22 @@ for MCP hosts, `npx` is the smoothest path:
       "command": "npx",
       "args": ["-y", "@limetry/mcp"],
       "env": {
-        "LIMETRY_API_KEY": "your-bearer-token",
-        "LIMETRY_BASE_URL": "http://localhost:3810"
+        "LIMETRY_API_KEY": "paste-token-from-limetry-token-create",
+        "LIMETRY_BASE_URL": "https://api.limetry.com"
       }
     }
   }
 }
 ```
 
-For a regular Node application, install it with `npm install @limetry/mcp`,
-`yarn add @limetry/mcp`, or `pnpm add @limetry/mcp`.
+For a Node app: `npm install @limetry/mcp` (or yarn / pnpm).
 
 ## Set host environment
 
 | Variable | Required | Description |
 |---|---|---|
-| `LIMETRY_API_KEY` | Yes (or `LIMETRY_BEARER_TOKEN`) | Bearer token for your Limetry server |
-| `LIMETRY_BASE_URL` | Recommended | Server URL. Defaults to `http://localhost:3810` — set this when you run your own node |
+| `LIMETRY_API_KEY` | Yes (or `LIMETRY_BEARER_TOKEN`) | Token from `limetry token create` or Cloud portal |
+| `LIMETRY_BASE_URL` | No for Cloud | Defaults to `https://api.limetry.com`; set for self-hosted nodes |
 
 ## Register the host
 

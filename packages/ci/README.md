@@ -13,7 +13,44 @@
 GitHub Action and library helpers that evaluate CI privilege and deploy intents with Limetry
 before a workflow uses secrets, OIDC, or production deploy credentials.
 
-This repository uses two action policies:
+## Get started (Cloud)
+
+```bash
+npm install -g @limetry/cli
+limetry setup
+# Cloud (default) → sign in / sign up at limetry.com → credential saved locally
+limetry token create --name github-actions --scopes policy:evaluate actions:record
+```
+
+Put the one-time token in `secrets.LIMETRY_API_KEY`. Cloud API is
+`https://api.limetry.com` by default.
+
+**Marketplace Action** ([limetry/limetry-ci](https://github.com/limetry/limetry-ci)):
+
+```yaml
+- uses: limetry/limetry-ci@v1
+  with:
+    limetry_api_key: ${{ secrets.LIMETRY_API_KEY }}
+    policy_id: ${{ vars.LIMETRY_CI_POLICY_ID }}
+    action_type: deploy
+    require_trusted: "true"
+```
+
+This package is the npm library + implementation behind that Action. Nested
+example/internal `action.yml` files in the monorepo are not Marketplace listings —
+see [MARKETPLACE.md](./MARKETPLACE.md).
+
+Apply the sample policies:
+
+```bash
+limetry policy apply --file packages/ci/policies/ci-privilege.json
+limetry policy apply --file packages/ci/policies/deploy.json
+```
+
+`LIMETRY_CI_POLICY_ID` for production deploys is the `policy_id` inside `deploy.json`
+(`22222222-2222-4222-8222-222222222222`) unless you apply a new UUID.
+
+## What the policies do
 
 | File | Allow | Deny | Used by |
 | --- | --- | --- | --- |
@@ -41,41 +78,9 @@ starts a Limetry node in the job, applies `ci-privilege.json`, then:
 
 That workflow builds `@limetry/ci` from source. `dist/` is gitignored, so
 `uses: limetry/limetry/packages/ci@main` cannot run `dist/run-action.js` from a raw checkout.
-
-## Install
-
-**Marketplace / end-user Action:** use the dedicated repo (root `action.yml`):
-
-```yaml
-- uses: limetry/limetry-ci@v1
-  with:
-    limetry_api_key: ${{ secrets.LIMETRY_API_KEY }}
-    limetry_base_url: ${{ vars.LIMETRY_BASE_URL }}
-    policy_id: ${{ vars.LIMETRY_CI_POLICY_ID }}
-    action_type: deploy
-    require_trusted: "true"
-```
-
-This package is the npm library + implementation behind that Action. Nested
-example/internal `action.yml` files in the monorepo are not Marketplace listings —
-see [MARKETPLACE.md](./MARKETPLACE.md).
-
 For dogfooding against monorepo source, `uses: limetry/limetry/packages/ci@…`
 still works (`dist/` is gitignored on `main`, so the composite falls back to
-`npx @limetry/ci@1.2.107` unless you override `package`).
-
-## Apply the same rules on your evaluation server
-
-```bash
-limetry setup
-limetry policy apply --file packages/ci/policies/ci-privilege.json
-limetry policy apply --file packages/ci/policies/deploy.json
-```
-
-Then point a workflow at your Limetry node (see `packages/ci/examples/workflow.yml`).
-
-`LIMETRY_CI_POLICY_ID` for production deploys is the `policy_id` inside `deploy.json`
-(`22222222-2222-4222-8222-222222222222`) unless you apply a new UUID.
+`npx @limetry/ci@…` unless you override `package`).
 
 ## Library
 
