@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Collect per-package lcov reports for Codecov under `packages/*/coverage/lcov.info`.
+ * Collect per-package lcov reports for Codecov under packages/<name>/coverage/lcov.info.
  *
  * Disables Vitest coverage thresholds so full-src reports do not fail critical-path
  * gates configured in package vitest.config.ts files.
@@ -25,29 +25,40 @@ const VITEST_PACKAGES = [
   "evaluate",
   "ui",
   "db",
+  // assistant before api — api tests import @limetry/assistant package entry
+  "assistant",
   "api",
   "cloud",
-  "assistant",
+  "mcp",
 ]
 
 /**
- * Runs a command and exits non-zero on failure.
+ * Runs a command and exits non-zero on failure (unless allowFailure).
  *
  * @param {string} command - Executable.
  * @param {string[]} args - Arguments.
- * @param {import("node:child_process").SpawnSyncOptions} [options] - Spawn options.
+ * @param {import("node:child_process").SpawnSyncOptions & { allowFailure?: boolean }} [options]
+ *   Spawn options; set allowFailure to continue after a non-zero exit.
+ * @returns {number} Exit status.
  */
 function run(command, args, options = {}) {
-  console.log(`\n$ ${command} ${args.join(" ")}`)
+  const { allowFailure = false, ...spawnOptions } = options
+  console.log("\n> " + command + " " + args.join(" "))
   const result = spawnSync(command, args, {
     cwd: root,
     stdio: "inherit",
     env: process.env,
-    ...options,
+    ...spawnOptions,
   })
-  if (result.status !== 0) {
-    process.exit(result.status ?? 1)
+  const status = result.status ?? 1
+  if (status !== 0) {
+    if (allowFailure) {
+      console.error(`Continuing after failure (${status}): ${command} ${args.join(" ")}`)
+      return status
+    }
+    process.exit(status)
   }
+  return 0
 }
 
 /**
@@ -75,15 +86,17 @@ function vitestCoverageArgs() {
 }
 
 for (const name of VITEST_PACKAGES) {
-  const workspace = `@limetry/${name}`
+  const workspace = "@limetry/" + name
   if (name === "server") {
-    run("yarn", ["workspace", workspace, "sync:openapi"])
+    run("yarn", ["workspace", workspace, "sync:openapi"], { allowFailure: true })
   }
   const args = ["workspace", workspace, "exec", "vitest", ...vitestCoverageArgs()]
   if (name === "cli") {
     args.push("--passWithNoTests")
   }
-  run("yarn", args)
+  // Soft-fail per package so one broken workspace (e.g. cloud/@pulumi/neon under
+  // coverage remapping) does not block Codecov artifacts for the rest.
+  run("yarn", args, { allowFailure: true })
 }
 
 mkdirSync(join(root, "packages/web/coverage"), { recursive: true })
@@ -98,7 +111,7 @@ run("yarn", [
   "workspace",
   "@limetry/web",
   "test",
-])
+], { allowFailure: true })
 
 mkdirSync(join(root, "packages/sdk-python/coverage"), { recursive: true })
 run("python3", [
@@ -109,7 +122,7 @@ run("python3", [
   "--cov=limetry",
   "--cov-report=lcov:packages/sdk-python/coverage/lcov.info",
   "--cov-report=term-missing:skip-covered",
-])
+], { allowFailure: true })
 
 const reports = [
   ...VITEST_PACKAGES.map((name) => `packages/${name}/coverage/lcov.info`),
@@ -123,5 +136,9 @@ for (const path of found) {
 }
 if (found.length === 0) {
   console.error("No lcov.info files were produced.")
+  process.exit(1)
+}
+if (!existsSync(join(root, "packages/mcp/coverage/lcov.info"))) {
+  console.error("Required packages/mcp/coverage/lcov.info was not produced.")
   process.exit(1)
 }

@@ -250,7 +250,7 @@ export async function askAssistantStream(
       const messageText = error instanceof Error
         ? error.message
         : `Ask Limetry unavailable (${response.status})`
-      throw new Error(messageText)
+      throw new Error(messageText, { cause: error })
     }
   }
 

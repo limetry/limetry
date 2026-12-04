@@ -32,7 +32,7 @@ storage. See [Data minimization](https://limetry.org/docs/server/data-minimizati
 
 ## Quickstart
 
-1. Follow [Quick Start](https://limetry.org/docs/quick-start) (`limetry setup` → `policy apply` →
+1. Follow [Quick Start](https://limetry.org/docs/quick-start) (`limetry setup` → Cloud sign-in → `token create` → `policy apply` →
    `eval` → `audit tail`).
 2. Or configure [`@limetry/mcp`](../packages/mcp) and [`@limetry/sql`](../packages/sql) in Cursor /
    Claude and ask the agent to perform a blocked action.

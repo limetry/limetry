@@ -35,13 +35,17 @@ if (result.decision !== "allow") {
 
 The model never receives AWS keys. GitHub Actions injects secrets only after `allow`.
 
-## Apply the policy
+## Get a Cloud token and apply the policy
 
 ```bash
 limetry setup
+# Cloud (default) → sign in at limetry.com → token on api.limetry.com
+limetry token create --name github-actions --scopes policy:evaluate actions:record
 limetry policy apply --file packages/ci/policies/ci-privilege.json
 limetry policy apply --file packages/ci/policies/deploy.json
 ```
+
+Put the token secret in `secrets.LIMETRY_API_KEY`.
 
 The example policy (`src/policy.ts`) adds `require_approval_action_types: ["deploy"]` so trusted
 main deploys wait for an operator.

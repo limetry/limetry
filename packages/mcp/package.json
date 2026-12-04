@@ -1,15 +1,30 @@
 {
   "name": "@limetry/mcp",
-  "version": "1.2.107",
+  "version": "1.2.110",
   "description": "MCP server for Limetry agent action governance and telemetry",
   "license": "MIT",
   "type": "module",
+  "mcpName": "io.github.limetry/mcp",
   "bin": {
-    "limetry-mcp": "dist/index.js"
+    "limetry-mcp": "dist/index.js",
+    "limetry-mcp-http": "dist/http-server.js"
   },
   "main": "./dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/create-server.d.ts",
+      "import": "./dist/create-server.js",
+      "default": "./dist/create-server.js"
+    },
+    "./http": {
+      "types": "./dist/create-http-app.d.ts",
+      "import": "./dist/create-http-app.js",
+      "default": "./dist/create-http-app.js"
+    }
+  },
   "files": [
-    "dist"
+    "dist",
+    "server.json"
   ],
   "publishConfig": {
     "access": "public",
@@ -22,18 +37,31 @@
   },
   "scripts": {
     "build": "tsc",
+    "build:lambda": "node scripts/build-lambda-bundle.mjs",
     "dev": "tsc --watch",
     "start": "node dist/index.js",
+    "start:http": "node dist/http-server.js",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "vitest run src/create-http-app.test.ts src/oauth/provider.test.ts",
+    "smoke": "node scripts/smoke-remote.mjs",
     "typecheck": "yarn run -T tsgo -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@limetry/sdk": "^1.2.107",
+    "@codegenie/serverless-express": "^4.17.1",
+    "@limetry/sdk": "^1.2.110",
     "@modelcontextprotocol/sdk": "^1.32.0",
+    "express": "^5.1.0",
     "zod": "^4.6.6"
   },
   "devDependencies": {
+    "@types/aws-lambda": "^8.10.163",
+    "@types/express": "^5.0.3",
     "@types/node": "^26.6.11",
-    "typescript": "^5.8.2"
+    "@vitest/coverage-v8": "5.1.2",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.8.2",
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=20"

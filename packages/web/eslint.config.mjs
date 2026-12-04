@@ -7,9 +7,15 @@
  * better-tailwindcss `entryPoint` is relative to this package root when Next/ESLint
  * runs from `packages/web` (the monorepo root config uses `packages/web/...`).
  */
+import { dirname } from "node:path"
+import { fileURLToPath } from "node:url"
+
 import nextPlugin from "@next/eslint-plugin-next"
 
 import rootConfig from "../../eslint.config.mjs"
+
+/** Pin the web package root so typescript-eslint ignores sibling/tmp checkouts. */
+const tsconfigRootDir = dirname(fileURLToPath(import.meta.url))
 
 /**
  * Shared wrapping options — keep in sync with the monorepo root config.
@@ -35,6 +41,11 @@ export default [
       "**/*.ts",
       "**/*.tsx",
     ],
+    languageOptions: {
+      parserOptions: {
+        tsconfigRootDir,
+      },
+    },
     plugins: {
       "@next/next": nextPlugin,
     },

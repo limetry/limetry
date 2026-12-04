@@ -1,0 +1,43 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.limetry/mcp",
+  "title": "Limetry",
+  "description": "Agent action governance: evaluate intents, record outcomes, audit, and policies.",
+  "repository": {
+    "url": "https://github.com/limetry/limetry",
+    "source": "github"
+  },
+  "version": "1.2.109",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@limetry/mcp",
+      "version": "1.2.109",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "LIMETRY_API_KEY",
+          "description": "Limetry API bearer token (or LIMETRY_BEARER_TOKEN)",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "LIMETRY_BASE_URL",
+          "description": "Limetry API origin (defaults to https://api.limetry.org)",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        }
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.limetry.org/mcp"
+    }
+  ]
+}

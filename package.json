@@ -1,6 +1,6 @@
 {
   "name": "limetry",
-  "version": "1.2.108",
+  "version": "1.2.110",
   "private": true,
   "type": "module",
   "packageManager": "yarn@4.13.0",
@@ -72,7 +72,8 @@
     "build:api": "yarn workspace @limetry/api build",
     "build:api:lambda": "yarn workspace @limetry/assistant assistant:ingest && yarn workspace @limetry/api build:lambda",
     "dev:api": "yarn workspace @limetry/api dev",
-    "dev:assistant": "yarn workspace @limetry/api dev"
+    "dev:assistant": "yarn workspace @limetry/api dev",
+    "coverage:collect": "node ./scripts/collect-coverage.mjs"
   },
   "devDependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
@@ -80,8 +81,9 @@
     "@next/eslint-plugin-next": "16.4.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@typescript/native-preview": "^7.0.0-dev.20260707.2",
+    "@vitest/coverage-v8": "5.1.2",
     "bcryptjs": "^3.0.3",
-    "eslint": "^10.16.0",
+    "eslint": "^9.39.5",
     "eslint-plugin-better-tailwindcss": "^4.11.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -95,6 +97,7 @@
     "typedoc-plugin-markdown": "^4.14.1",
     "typescript": "^5.8.2",
     "typescript-eslint": "^8.74.0",
+    "vite": "^6.3.5",
     "vitest": "5.1.2"
   },
   "resolutions": {
@@ -116,6 +119,6 @@
     "minimatch@npm:3.1.5>brace-expansion": "1.1.12",
     "next": "16.3.4",
     "vitest": "5.1.2",
-    "@vitest/coverage-v8": "4.1.11"
+    "@vitest/coverage-v8": "5.1.2"
   }
 }

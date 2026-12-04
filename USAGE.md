@@ -41,8 +41,26 @@ pip install limetry
 ```
 
 Use the package manager you prefer; the equivalent Yarn or pnpm commands work
-the same way. The CLI is ready with `limetry setup`. Python agents use
-`pip install limetry` (also `conda install -c conda-forge limetry`).
+the same way. Python agents use `pip install limetry` (also
+`conda install -c conda-forge limetry`).
+
+## Quickstart (Cloud CLI)
+
+```bash
+npm install -g @limetry/cli
+limetry setup
+# Accept Limetry Cloud → sign in / sign up at limetry.com (api.limetry.com)
+limetry token create --name agent --scopes policy:evaluate actions:record
+limetry policy apply --agent-id demo --allow http_get --deny http_post \
+  --block-resource "https://prod.example.com/*"
+echo '{"intent_id":"...","policy_id":"...","agent_id":"demo","action_type":"http_post","resource":"https://prod.example.com/x","issued_at":"2026-07-21T20:00:00.000Z"}' \
+  | limetry eval
+limetry approvals list
+limetry audit tail -n 20
+```
+
+Put the token secret in `LIMETRY_API_KEY` for agents, GitHub Actions, or MCP.
+Self-host path: [docs/server/self-hosting](https://limetry.org/docs/server/self-hosting).
 
 ## Run from source
 
@@ -66,22 +84,8 @@ yarn dev:server
 The server prints a human-readable preflight banner on boot (secrets masked,
 then Postgres/Redis when those stores are enabled). Production fails fast if
 required checks fail. The marketing site logs the same for public URLs/emails
-only — it does not probe APIs. On Vercel or `next build`, unset `NEXT_PUBLIC_*`
-site URLs resolve from `VERCEL_URL` / canonical hosts (`limetry.com`,
-`app.limetry.com`, `api.limetry.com`) so those vars do not need to be copied
-into each deploy environment.
-
-## Quickstart (CLI)
-
-```bash
-limetry setup
-limetry policy apply --agent-id demo --allow http_get --deny http_post \
-  --block-resource "https://prod.example.com/*"
-echo '{"intent_id":"...","policy_id":"...","agent_id":"demo","action_type":"http_post","resource":"https://prod.example.com/x","issued_at":"2026-07-21T20:00:00.000Z"}' \
-  | limetry eval
-limetry approvals list
-limetry audit tail -n 20
-```
+only — it does not probe APIs. Canonical hosts (`limetry.com`, `app.limetry.com`,
+`api.limetry.com`) cover public URL resolution in static builds.
 
 ## Evaluate from Python
 
