@@ -4,10 +4,12 @@
 
 import { describe, expect, it, vi } from "vitest"
 
+import { MemoryConsumedJtiStore } from "./consumed-jti.js"
 import {
   LimetryMcpClientsStore,
   LimetryMcpOAuthProvider,
 } from "./provider.js"
+import { signToken } from "./signed-token.js"
 
 function mockRedirectResponse() {
   return {
@@ -27,10 +29,15 @@ describe("LimetryMcpOAuthProvider", () => {
     client_name: "Claude",
   }
 
-  it("round-trips auth code → access token with API key claims", async () => {
+  it("round-trips auth code → access token without plaintext API keys in tokens", async () => {
     const store = new LimetryMcpClientsStore([client])
     const provider = new LimetryMcpOAuthProvider(
-      { signingSecret: "test-secret", authCodeTtlSec: 300, accessTokenTtlSec: 3600 },
+      {
+        signingSecret: "test-secret",
+        authCodeTtlSec: 300,
+        accessTokenTtlSec: 3600,
+        consumedJtis: new MemoryConsumedJtiStore(new Map()),
+      },
       store,
     )
     const res = mockRedirectResponse()
@@ -53,6 +60,7 @@ describe("LimetryMcpOAuthProvider", () => {
     expect(redirectUrl.searchParams.get("state")).toBe("xyz")
     const code = redirectUrl.searchParams.get("code")
     expect(code).toBeTruthy()
+    expect(code!).not.toContain("limetry_test_key")
 
     const challenge = await provider.challengeForAuthorizationCode(client, code!)
     expect(challenge).toBe("challenge")
@@ -61,6 +69,7 @@ describe("LimetryMcpOAuthProvider", () => {
     expect(tokens.token_type).toBe("bearer")
     expect(tokens.expires_in).toBe(3600)
     expect(tokens.scope).toBe("mcp:tools")
+    expect(tokens.access_token).not.toContain("limetry_test_key")
 
     const auth = await provider.verifyAccessToken(tokens.access_token)
     expect(auth.token).toBe("limetry_test_key")
@@ -68,9 +77,13 @@ describe("LimetryMcpOAuthProvider", () => {
     expect(auth.scopes).toEqual(["mcp:tools"])
   })
 
-  it("recovers auth codes from signature without in-memory pending map", async () => {
+  it("recovers sealed auth codes on a cold provider and rejects replay", async () => {
     const store = new LimetryMcpClientsStore([client])
-    const issuer = new LimetryMcpOAuthProvider({ signingSecret: "test-secret" }, store)
+    const consumed = new MemoryConsumedJtiStore(new Map())
+    const issuer = new LimetryMcpOAuthProvider(
+      { signingSecret: "test-secret", consumedJtis: consumed },
+      store,
+    )
     const res = mockRedirectResponse()
     await issuer.completeAuthorization(
       client,
@@ -84,11 +97,15 @@ describe("LimetryMcpOAuthProvider", () => {
     )
     const code = new URL(String(res.redirect.mock.calls[0]![0])).searchParams.get("code")!
 
-    // Cold Lambda: fresh provider instance, empty pending map.
-    const cold = new LimetryMcpOAuthProvider({ signingSecret: "test-secret" }, store)
+    const cold = new LimetryMcpOAuthProvider(
+      { signingSecret: "test-secret", consumedJtis: consumed },
+      store,
+    )
     const tokens = await cold.exchangeAuthorizationCode(client, code)
     const auth = await cold.verifyAccessToken(tokens.access_token)
     expect(auth.token).toBe("limetry_key")
+
+    await expect(cold.exchangeAuthorizationCode(client, code)).rejects.toThrow(/already used/i)
   })
 
   it("accepts opaque bearer API keys for static connectors", async () => {
@@ -96,6 +113,22 @@ describe("LimetryMcpOAuthProvider", () => {
     const auth = await provider.verifyAccessToken("limetry_static_key")
     expect(auth.token).toBe("limetry_static_key")
     expect(auth.clientId).toBe("static")
+  })
+
+  it("rejects sealed tokens that fail verification instead of treating them as static keys", async () => {
+    const provider = new LimetryMcpOAuthProvider({ signingSecret: "test-secret" })
+    const expired = signToken(
+      {
+        typ: "access",
+        jti: "x",
+        client_id: "claude",
+        scopes: ["mcp:tools"],
+        limetry_token: "secret",
+        exp: 1,
+      },
+      "test-secret",
+    )
+    await expect(provider.verifyAccessToken(expired)).rejects.toThrow(/Invalid or expired/)
   })
 
   it("rejects unknown redirect_uri", async () => {
@@ -113,19 +146,10 @@ describe("LimetryMcpOAuthProvider", () => {
     ).rejects.toThrow(/redirect_uri/i)
   })
 
-  it("registers dynamic clients and looks them up", async () => {
-    const store = new LimetryMcpClientsStore()
-    const registered = await store.registerClient({
-      redirect_uris: ["https://app.example/cb"],
-      token_endpoint_auth_method: "client_secret_post",
-      grant_types: ["authorization_code"],
-      response_types: ["code"],
-      client_name: "Dyn",
-    })
-    expect(registered.client_id).toBeTruthy()
-    await expect(store.getClient(registered.client_id)).resolves.toMatchObject({
-      client_name: "Dyn",
-    })
+  it("does not expose dynamic client registration on the seed-only store", () => {
+    const store = new LimetryMcpClientsStore([client])
+    expect("registerClient" in store).toBe(false)
+    expect(store.getClient).toBeTypeOf("function")
   })
 
   it("authorize redirects to consent with query params", async () => {

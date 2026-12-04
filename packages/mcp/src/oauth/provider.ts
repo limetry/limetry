@@ -1,7 +1,9 @@
 /**
- * JWT-backed OAuth provider for the remote Limetry MCP (DCR + API-key consent).
+ * Sealed-token OAuth provider for the remote Limetry MCP.
  *
- * Access tokens encode the caller's Limetry API key so Lambda stays stateless.
+ * Authorization codes and access tokens encrypt the Limetry API key (AES-GCM).
+ * Dynamic client registration is disabled — only seeded clients (e.g. Claude)
+ * are supported so Lambda does not rely on process-local DCR state.
  *
  * @packageDocumentation
  */
@@ -22,14 +24,23 @@ import type {
 } from "@modelcontextprotocol/sdk/shared/auth.js"
 import type { Response } from "express"
 
-import { isExpired, signToken, verifyToken } from "./signed-token.js"
+import {
+  MemoryConsumedJtiStore,
+  type ConsumedJtiStore,
+} from "./consumed-jti.js"
+import {
+  isExpired,
+  isSealedTokenShape,
+  signToken,
+  verifyToken,
+} from "./signed-token.js"
 
 /**
  * Options for {@link LimetryMcpOAuthProvider}.
  */
 export type LimetryMcpOAuthProviderOptions = {
   /**
-   * HMAC secret for auth codes and access tokens.
+   * Secret used to seal auth codes and access tokens (AES-GCM key material).
    */
   signingSecret: string
   /**
@@ -37,19 +48,25 @@ export type LimetryMcpOAuthProviderOptions = {
    */
   accessTokenTtlSec?: number
   /**
-   * Auth code lifetime in seconds (default 300).
+   * Auth code lifetime in seconds (default 120).
    */
   authCodeTtlSec?: number
+  /**
+   * Optional one-time JTI store (defaults to process-local memory).
+   */
+  consumedJtis?: ConsumedJtiStore
 }
 
 /**
- * In-memory DCR client store with optional seed clients (Anthropic-held credentials).
+ * Seed-only OAuth client store (no dynamic registration).
+ *
+ * Omitting `registerClient` disables `/register` in `mcpAuthRouter`.
  */
 export class LimetryMcpClientsStore implements OAuthRegisteredClientsStore {
   private readonly clients = new Map<string, OAuthClientInformationFull>()
 
   /**
-   * @param seed - Optional pre-registered clients.
+   * @param seed - Pre-registered clients (e.g. Anthropic-held Claude credentials).
    */
   constructor(seed: OAuthClientInformationFull[] = []) {
     for (const client of seed) {
@@ -66,33 +83,13 @@ export class LimetryMcpClientsStore implements OAuthRegisteredClientsStore {
   async getClient(clientId: string): Promise<OAuthClientInformationFull | undefined> {
     return this.clients.get(clientId)
   }
-
-  /**
-   * Registers a dynamically created client.
-   *
-   * @param client - Client metadata without server-assigned id fields.
-   * @returns The stored client including `client_id`.
-   */
-  async registerClient(
-    client: Omit<OAuthClientInformationFull, "client_id" | "client_id_issued_at">,
-  ): Promise<OAuthClientInformationFull> {
-    // The SDK registration handler may already assign client_id before calling us.
-    const incoming = client as OAuthClientInformationFull
-    const full: OAuthClientInformationFull = {
-      ...client,
-      client_id: incoming.client_id ?? randomUUID(),
-      client_id_issued_at: incoming.client_id_issued_at ?? Math.floor(Date.now() / 1000),
-    }
-    this.clients.set(full.client_id, full)
-    return full
-  }
 }
 
 /**
  * Pending authorization held between `/authorize` HTML POST and token exchange.
- * Kept in-process; auth codes are also signed so a warm Lambda can recover.
  */
 type PendingAuth = {
+  jti: string
   clientId: string
   redirectUri: string
   codeChallenge: string
@@ -103,7 +100,7 @@ type PendingAuth = {
 }
 
 /**
- * OAuth server provider that mints signed tokens carrying a Limetry API key.
+ * OAuth server provider that mints sealed tokens carrying a Limetry API key.
  */
 export class LimetryMcpOAuthProvider implements OAuthServerProvider {
   readonly clientsStore: LimetryMcpClientsStore
@@ -111,9 +108,10 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
   private readonly accessTokenTtlSec: number
   private readonly authCodeTtlSec: number
   private readonly pending = new Map<string, PendingAuth>()
+  private readonly consumedJtis: ConsumedJtiStore
 
   /**
-   * @param options - Signing secret and TTLs.
+   * @param options - Sealing secret and TTLs.
    * @param clientsStore - Optional shared clients store.
    */
   constructor(
@@ -122,8 +120,9 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
   ) {
     this.signingSecret = options.signingSecret
     this.accessTokenTtlSec = options.accessTokenTtlSec ?? 3600
-    this.authCodeTtlSec = options.authCodeTtlSec ?? 300
+    this.authCodeTtlSec = options.authCodeTtlSec ?? 120
     this.clientsStore = clientsStore
+    this.consumedJtis = options.consumedJtis ?? new MemoryConsumedJtiStore()
   }
 
   /**
@@ -178,9 +177,10 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
     }
 
     const now = Math.floor(Date.now() / 1000)
+    const jti = randomUUID()
     const code = signToken({
       typ: "auth_code",
-      jti: randomUUID(),
+      jti,
       client_id: client.client_id,
       redirect_uri: params.redirectUri,
       code_challenge: params.codeChallenge,
@@ -191,6 +191,7 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
     }, this.signingSecret)
 
     this.pending.set(code, {
+      jti,
       clientId: client.client_id,
       redirectUri: params.redirectUri,
       codeChallenge: params.codeChallenge,
@@ -223,7 +224,7 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
   }
 
   /**
-   * Exchanges an authorization code for a signed access token.
+   * Exchanges an authorization code for a sealed access token (single-use JTI).
    */
   async exchangeAuthorizationCode(
     client: OAuthClientInformationFull,
@@ -232,6 +233,9 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
     const pending = this.resolvePending(authorizationCode)
     if (!pending || pending.clientId !== client.client_id) {
       throw new Error("Invalid authorization code")
+    }
+    if (!this.consumedJtis.tryConsume(pending.jti, this.authCodeTtlSec)) {
+      throw new Error("Authorization code already used")
     }
     this.pending.delete(authorizationCode)
 
@@ -262,26 +266,32 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
   }
 
   /**
-   * Verifies a signed access token (or a raw Limetry API key for static header clients).
+   * Verifies a sealed access token (or a raw Limetry API key for static connectors).
    */
   async verifyAccessToken(token: string): Promise<AuthInfo> {
-    const signed = verifyToken(token, this.signingSecret)
-    if (signed && signed.typ === "access" && !isExpired(signed)) {
-      const limetryBearer = typeof signed.limetry_token === "string" ? signed.limetry_token : ""
-      if (!limetryBearer) {
-        throw new Error("Invalid access token")
+    if (isSealedTokenShape(token)) {
+      const signed = verifyToken(token, this.signingSecret)
+      if (signed && signed.typ === "access" && !isExpired(signed)) {
+        const limetryBearer = typeof signed.limetry_token === "string"
+          ? signed.limetry_token
+          : ""
+        if (!limetryBearer) {
+          throw new Error("Invalid access token")
+        }
+        return {
+          token: limetryBearer,
+          clientId: typeof signed.client_id === "string" ? signed.client_id : "limetry",
+          scopes: Array.isArray(signed.scopes)
+            ? signed.scopes.filter((scope): scope is string => typeof scope === "string")
+            : ["mcp:tools"],
+          expiresAt: typeof signed.exp === "number" ? signed.exp : undefined,
+        }
       }
-      return {
-        token: limetryBearer,
-        clientId: typeof signed.client_id === "string" ? signed.client_id : "limetry",
-        scopes: Array.isArray(signed.scopes)
-          ? signed.scopes.filter((scope): scope is string => typeof scope === "string")
-          : ["mcp:tools"],
-        expiresAt: typeof signed.exp === "number" ? signed.exp : undefined,
-      }
+      // Sealed envelope that failed typ/expiry/MAC must not fall through as a static key.
+      throw new Error("Invalid or expired token")
     }
 
-    // Static header / custom connector: treat opaque bearer as the Limetry API key.
+    // Static header / custom connector: opaque Limetry API key (not a sealed OAuth token).
     // requireBearerAuth insists on a numeric expiresAt.
     if (token.length >= 8) {
       return {
@@ -319,7 +329,8 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
       return null
     }
     if (
-      typeof payload.client_id !== "string"
+      typeof payload.jti !== "string"
+      || typeof payload.client_id !== "string"
       || typeof payload.redirect_uri !== "string"
       || typeof payload.code_challenge !== "string"
       || typeof payload.limetry_token !== "string"
@@ -328,6 +339,7 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
       return null
     }
     return {
+      jti: payload.jti,
       clientId: payload.client_id,
       redirectUri: payload.redirect_uri,
       codeChallenge: payload.code_challenge,
