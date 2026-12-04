@@ -27,9 +27,8 @@ import {
 export const CLOUD_LIMETRY_DEPENDENCY_MANIFESTS = [
   "package.json",
   "packages/web/package.json",
-  "packages/portal/package.json",
   "packages/app/package.json",
-  "packages/mobile/package.json",
+  "packages/frontend/package.json",
   "packages/server/package.json",
 ] as const
 
