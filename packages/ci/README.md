@@ -17,9 +17,10 @@ before a workflow uses secrets, OIDC, or production deploy credentials.
 
 ```bash
 npm install -g @limetry/cli
-limetry setup
-# Cloud (default) → sign in / sign up at limetry.com → credential saved locally
+limetry setup --yes
+# Cloud defaults → browser sign-in at limetry.com → credential saved locally
 limetry token create --name github-actions --scopes policy:evaluate actions:record
+# or open https://app.limetry.com/app/tokens after setup
 ```
 
 Put the one-time token in `secrets.LIMETRY_API_KEY`. Cloud API is

@@ -77,3 +77,23 @@ export function defaultCloudPortalUrl(apiUrl: string): string {
   }
   return LIMETRY_CLOUD_APP_ORIGIN
 }
+
+/**
+ * Portal Tokens list URL for operators who prefer the UI over the CLI.
+ *
+ * @param portalUrl - Portal origin.
+ * @returns Absolute Tokens page URL.
+ */
+export function cloudPortalTokensUrl(portalUrl: string): string {
+  return `${portalUrl.replace(/\/$/, "")}/app/tokens`
+}
+
+/**
+ * Portal create-token URL (one-time secret UI).
+ *
+ * @param portalUrl - Portal origin.
+ * @returns Absolute create-token page URL.
+ */
+export function cloudPortalTokensCreateUrl(portalUrl: string): string {
+  return `${portalUrl.replace(/\/$/, "")}/app/tokens/create`
+}

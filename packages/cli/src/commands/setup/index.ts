@@ -5,32 +5,41 @@
  * Self-hosted setups either paste `LIMETRY_BEARER_TOKEN` or, on this machine,
  * confirm in the browser and receive a new token. A pasted token is checked
  * against an authenticated route before it is saved.
+ *
+ * `limetry setup --yes` accepts Limetry Cloud defaults (no Cloud/OSS or URL prompts).
  */
 
 import {
-  DEFAULT_LIMETRY_BASE_URL,
   DEFAULT_LIMETRY_CLOUD_BASE_URL,
-  resolveLimetryCloudBaseUrl,
 } from "@limetry/sdk"
 import chalk from "chalk"
 import { mkdirSync, writeFileSync } from "fs"
 import inquirer from "inquirer"
+import open from "open"
 import { homedir } from "os"
 import { dirname, join } from "path"
 
 import { logError, logInfo, logSuccess } from "../../utils/config.js"
 import { clerkAuthProvider } from "../auth/browser.js"
+import { tokenCreateCommand } from "../token/create.js"
 import { createLocalCliToken } from "./local-token.js"
 import {
   bearerProbeResult,
   classifyHealthBody,
+  cloudPortalTokensCreateUrl,
+  cloudPortalTokensUrl,
   defaultCloudPortalUrl,
   isLoopbackBaseUrl,
 } from "./probe.js"
+import {
+  type SetupCommandOptions,
+  resolveSetupTarget,
+} from "./resolve-target.js"
+
+export type { SetupCommandOptions } from "./resolve-target.js"
 
 const CONFIG_PATH = join(homedir(), ".limetry", "config.json")
 
-type SetupTarget = "oss" | "cloud"
 type OssCredential = "paste" | "browser"
 
 /**
@@ -86,15 +95,79 @@ function writeConfig(baseUrl: string, apiKey: string): void {
 }
 
 /**
+ * After Cloud sign-in: optional agent token mint + portal Tokens deep link.
+ *
+ * Never writes the secret into the shell environment — prints it once only.
+ *
+ * @param portalUrl - Portal origin used for browser sign-in.
+ * @param options - Setup flags (`yes` skips interactive mint).
+ * @returns Nothing.
+ */
+async function afterCloudLogin(
+  portalUrl: string,
+  options: SetupCommandOptions,
+): Promise<void> {
+  const tokensUrl = cloudPortalTokensUrl(portalUrl)
+  const createUrl = cloudPortalTokensCreateUrl(portalUrl)
+
+  printCloudNextSteps(portalUrl)
+
+  if (options.yes) {
+    logInfo(`Portal Tokens (UI fallback): ${createUrl}`)
+    return
+  }
+
+  const { mint } = await inquirer.prompt<{ mint: boolean }>([
+    {
+      type: "confirm",
+      name: "mint",
+      message: "Mint an agent token now? (shown once — use as LIMETRY_API_KEY)",
+      default: true,
+    },
+  ])
+
+  if (mint) {
+    await tokenCreateCommand({
+      name: "agent",
+      scopes: ["policy:evaluate", "actions:record"],
+    })
+  } else {
+    logInfo(`Create one in the portal: ${createUrl}`)
+  }
+
+  const { openPortal } = await inquirer.prompt<{ openPortal: boolean }>([
+    {
+      type: "confirm",
+      name: "openPortal",
+      message: mint
+        ? "Open Tokens in the portal?"
+        : "Open Tokens in the portal instead?",
+      default: !mint,
+    },
+  ])
+
+  if (openPortal) {
+    logInfo(`Opening ${tokensUrl}`)
+    await open(tokensUrl)
+  } else {
+    logInfo(`Portal Tokens: ${tokensUrl}`)
+  }
+}
+
+/**
  * Runs browser sign-in against a Cloud API and portal pair.
  *
  * @param apiUrl - Cloud API origin.
+ * @param options - Setup flags.
  * @returns Nothing.
  */
-async function setupCloud(apiUrl: string): Promise<void> {
+async function setupCloud(apiUrl: string, options: SetupCommandOptions): Promise<void> {
   const portalDefault = defaultCloudPortalUrl(apiUrl)
   let portalUrl = portalDefault
-  if (apiUrl.replace(/\/$/, "") !== DEFAULT_LIMETRY_CLOUD_BASE_URL) {
+  if (
+    !options.yes
+    && apiUrl.replace(/\/$/, "") !== DEFAULT_LIMETRY_CLOUD_BASE_URL
+  ) {
     const answer = await inquirer.prompt<{ portalUrl: string }>([
       {
         type: "input",
@@ -109,60 +182,25 @@ async function setupCloud(apiUrl: string): Promise<void> {
   console.log(chalk.dim(`  Portal: ${portalUrl}`))
   console.log(chalk.dim("  Sign in once in the browser. Limetry creates the CLI credential.\n"))
   await clerkAuthProvider.login(apiUrl, portalUrl)
-  printCloudNextSteps()
+  await afterCloudLogin(portalUrl, options)
 }
 
 /**
  * Runs the interactive setup wizard (`limetry setup`).
  *
+ * @param options - Commander flags (`--yes`).
  * @returns Resolves when setup completes successfully.
  */
-export async function setupCommand(): Promise<void> {
+export async function setupCommand(options: SetupCommandOptions = {}): Promise<void> {
   console.log()
   console.log(chalk.bold("  Limetry — Setup Wizard"))
   console.log(chalk.dim("  Govern sensitive agent tool calls in under 5 minutes.\n"))
 
-  const { target } = await inquirer.prompt<{ target: SetupTarget }>([
-    {
-      type: "select",
-      name: "target",
-      message: "Which API will this CLI use?",
-      choices: [
-        {
-          name: `Limetry Cloud (organization) — ${DEFAULT_LIMETRY_CLOUD_BASE_URL}`,
-          value: "cloud",
-        },
-        {
-          name: `Self-hosted / OSS API — ${DEFAULT_LIMETRY_BASE_URL}`,
-          value: "oss",
-        },
-      ],
-      default: "cloud",
-    },
-  ])
+  const { target, baseUrl } = await resolveSetupTarget(options)
+  if (options.yes) {
+    logInfo(`Using Limetry Cloud defaults (${baseUrl})`)
+  }
 
-  const defaultUrl = target === "cloud"
-    ? resolveLimetryCloudBaseUrl()
-    : DEFAULT_LIMETRY_BASE_URL
-
-  const { url } = await inquirer.prompt<{ url: string }>([
-    {
-      type: "input",
-      name: "url",
-      message: "API base URL:",
-      default: defaultUrl,
-      validate: (input: string) => {
-        try {
-          new URL(input)
-          return true
-        } catch {
-          return `Enter a valid URL (e.g. ${defaultUrl})`
-        }
-      },
-    },
-  ])
-
-  const baseUrl = url.trim().replace(/\/$/, "")
   const kind = await probeApi(baseUrl)
   if (kind === "down") {
     logError(`Could not connect to ${baseUrl}`)
@@ -174,7 +212,7 @@ export async function setupCommand(): Promise<void> {
     if (target === "oss" && kind === "cloud") {
       logInfo("This URL is Limetry Cloud. Browser sign-in creates the CLI credential.")
     }
-    await setupCloud(baseUrl)
+    await setupCloud(baseUrl, options)
     return
   }
 
@@ -245,16 +283,20 @@ export async function setupCommand(): Promise<void> {
 /**
  * Prints Cloud follow-ups after browser sign-in (token for agents / CI).
  *
+ * @param portalUrl - Portal origin for Tokens deep link.
  * @returns Nothing.
  */
-function printCloudNextSteps(): void {
+function printCloudNextSteps(portalUrl: string): void {
+  const tokensUrl = cloudPortalTokensUrl(portalUrl)
   console.log()
   console.log(chalk.bold("  Next steps:\n"))
   console.log(chalk.dim("  1. Mint an agent/CI token (shown once):"))
   console.log(chalk.dim("     limetry token create --name agent --scopes policy:evaluate actions:record"))
+  console.log(chalk.dim(`     or portal: ${cloudPortalTokensCreateUrl(portalUrl)}`))
   console.log(chalk.dim("  2. Store the secret as LIMETRY_API_KEY (GitHub, MCP, SDK)."))
   console.log(chalk.dim("  3. limetry policy apply --allow http_get --deny http_post --block-resource https://prod.example.com/*"))
   console.log(chalk.dim("  4. echo '{...ActionIntent...}' | limetry eval\n"))
+  console.log(chalk.dim(`  Tokens: ${tokensUrl}`))
   console.log(chalk.dim("  Docs: https://limetry.org/docs/quick-start"))
   console.log()
 }

@@ -48,8 +48,8 @@ the same way. Python agents use `pip install limetry` (also
 
 ```bash
 npm install -g @limetry/cli
-limetry setup
-# Accept Limetry Cloud → sign in / sign up at limetry.com (api.limetry.com)
+limetry setup --yes
+# Cloud defaults → sign in / sign up at limetry.com (api.limetry.com)
 limetry token create --name agent --scopes policy:evaluate actions:record
 limetry policy apply --agent-id demo --allow http_get --deny http_post \
   --block-resource "https://prod.example.com/*"

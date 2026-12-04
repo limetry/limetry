@@ -3,9 +3,12 @@ import { describe, expect, it } from "vitest"
 import {
   bearerProbeResult,
   classifyHealthBody,
+  cloudPortalTokensCreateUrl,
+  cloudPortalTokensUrl,
   defaultCloudPortalUrl,
   isLoopbackBaseUrl,
 } from "./probe.js"
+import { resolveSetupTarget } from "./resolve-target.js"
 
 describe("setup probe", () => {
   it("classifies Cloud and OSS health payloads", () => {
@@ -25,5 +28,20 @@ describe("setup probe", () => {
     expect(isLoopbackBaseUrl("http://localhost:3820")).toBe(true)
     expect(defaultCloudPortalUrl("http://localhost:3820")).toBe("http://localhost:3830")
     expect(defaultCloudPortalUrl("https://api.limetry.com")).toBe("https://app.limetry.com")
+  })
+
+  it("builds portal Tokens deep links", () => {
+    expect(cloudPortalTokensUrl("https://app.limetry.com")).toBe("https://app.limetry.com/app/tokens")
+    expect(cloudPortalTokensCreateUrl("https://app.limetry.com/")).toBe(
+      "https://app.limetry.com/app/tokens/create",
+    )
+  })
+})
+
+describe("resolveSetupTarget", () => {
+  it("uses Cloud defaults when --yes is set", async () => {
+    const resolved = await resolveSetupTarget({ yes: true })
+    expect(resolved.target).toBe("cloud")
+    expect(resolved.baseUrl).toMatch(/^https:\/\/api\.(dev\.)?limetry\.com$/)
   })
 })
