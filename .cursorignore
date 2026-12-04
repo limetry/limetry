@@ -1,0 +1,12 @@
+# Nested agent worktrees under this checkout
+limetry-wt-*/
+**/limetry-wt-*/
+
+**/node_modules/
+**/.next/
+**/.source/
+**/dist/
+**/out/
+**/lambda-bundle/
+**/coverage/
+**/.yarn/cache/
