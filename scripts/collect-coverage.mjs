@@ -28,6 +28,7 @@ const VITEST_PACKAGES = [
   "api",
   "cloud",
   "assistant",
+  "mcp",
 ]
 
 /**
@@ -38,7 +39,7 @@ const VITEST_PACKAGES = [
  * @param {import("node:child_process").SpawnSyncOptions} [options] - Spawn options.
  */
 function run(command, args, options = {}) {
-  console.log(`\n$ ${command} ${args.join(" ")}`)
+  console.log("\n> " + command + " " + args.join(" "))
   const result = spawnSync(command, args, {
     cwd: root,
     stdio: "inherit",

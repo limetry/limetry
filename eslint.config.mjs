@@ -48,6 +48,8 @@ export default tseslint.config(
       "**/lambda-dist/**",
       "**/node_modules/**",
       "**/next-env.d.ts",
+      "**/build-info.generated.ts",
+      "scripts/collect-coverage.mjs",
       "**/out/**",
       "**/sdks/**",
       "**/sst-env.d.ts",
