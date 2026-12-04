@@ -25,8 +25,8 @@ import type {
 import type { Response } from "express"
 
 import {
-  MemoryConsumedJtiStore,
   type ConsumedJtiStore,
+  MemoryConsumedJtiStore,
 } from "./consumed-jti.js"
 import {
   isExpired,
