@@ -12,37 +12,38 @@ Command-line tool for Limetry agent action governance: setup, policy apply, eval
 npm install -g @limetry/cli
 ```
 
-This installs the published CLI, so npm, pnpm, or a Yarn Berry one-off via
-`yarn dlx @limetry/cli` are valid choices. If you cloned the repository, use
-the root Yarn Berry instructions instead of installing from the workspace.
+Requires Node.js 20+. Bin name: `limetry`. (`yarn dlx @limetry/cli` / `pnpm dlx`
+also work.)
 
-Requires Node.js 20 or newer. The `limetry` command is the package bin.
-
-## Setup
+## Get started (Cloud)
 
 ```bash
 limetry setup
 limetry doctor
 ```
 
-For Limetry Cloud, `setup` opens the portal in your browser. Sign in or create a
-workspace with Clerk, approve the CLI request, and return to the terminal. The
-CLI stores a short-lived access session and rotating refresh session in
-`~/.limetry/config.json`; bearer tokens are never placed in the browser URL.
+Default target is **Limetry Cloud** (`https://api.limetry.com`). Setup opens
+[limetry.com](https://limetry.com) for sign-in / sign-up; the CLI stores a short-lived
+access session and rotating refresh token in `~/.limetry/config.json`. Bearer
+tokens are never placed in the browser URL.
 
-For a self-hosted OSS server, choose the OSS option and enter its bearer token.
-Published CLI defaults use the unified API at `https://api.limetry.com` for
-both OSS-compatible evaluate operations and Cloud control-plane operations.
+Mint a durable agent or CI token (shown once):
 
-The CLI reads its stored session automatically. To export compatible variables
-for an external SDK or MCP process, use:
+```bash
+limetry token create --name agent --scopes policy:evaluate actions:record
+```
+
+Use that secret as `LIMETRY_API_KEY` in GitHub Actions, MCP hosts, or SDKs.
+For the CLI session itself:
 
 ```bash
 eval "$(limetry auth env)"
+limetry auth status
+limetry auth logout
 ```
 
-Use `limetry auth status` to inspect the session without printing secrets and
-`limetry auth logout` to revoke the Cloud refresh session and remove local credentials.
+Self-hosted / OSS: choose that option in `setup` and paste `LIMETRY_BEARER_TOKEN`
+(or create a loopback browser token when the API is on this machine).
 
 ## Policy, evaluate, approve
 
@@ -54,15 +55,10 @@ limetry approvals approve <approvalId> --reviewer you
 limetry audit tail -n 20
 ```
 
-`eval` prints `allow`, `deny`, or `approval_required` for an ActionIntent JSON file (or stdin). `policy apply` upserts an action policy from that JSON file, or from `--allow`, `--deny`, `--block-resource`, and `--max-cost`.
-
 ## Tokens
 
 ```bash
-limetry auth login
-limetry auth status
-limetry auth logout
-limetry token create --name ci --scopes read:rules
+limetry token create --name ci --scopes policy:evaluate actions:record
 limetry token list
 limetry token revoke <tokenId>
 ```

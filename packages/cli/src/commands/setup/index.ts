@@ -109,6 +109,7 @@ async function setupCloud(apiUrl: string): Promise<void> {
   console.log(chalk.dim(`  Portal: ${portalUrl}`))
   console.log(chalk.dim("  Sign in once in the browser. Limetry creates the CLI credential.\n"))
   await clerkAuthProvider.login(apiUrl, portalUrl)
+  printCloudNextSteps()
 }
 
 /**
@@ -242,6 +243,23 @@ export async function setupCommand(): Promise<void> {
 }
 
 /**
+ * Prints Cloud follow-ups after browser sign-in (token for agents / CI).
+ *
+ * @returns Nothing.
+ */
+function printCloudNextSteps(): void {
+  console.log()
+  console.log(chalk.bold("  Next steps:\n"))
+  console.log(chalk.dim("  1. Mint an agent/CI token (shown once):"))
+  console.log(chalk.dim("     limetry token create --name agent --scopes policy:evaluate actions:record"))
+  console.log(chalk.dim("  2. Store the secret as LIMETRY_API_KEY (GitHub, MCP, SDK)."))
+  console.log(chalk.dim("  3. limetry policy apply --allow http_get --deny http_post --block-resource https://prod.example.com/*"))
+  console.log(chalk.dim("  4. echo '{...ActionIntent...}' | limetry eval\n"))
+  console.log(chalk.dim("  Docs: https://limetry.org/docs/quick-start"))
+  console.log()
+}
+
+/**
  * Prints the quickstart commands after a successful OSS setup.
  *
  * @returns Nothing.
@@ -252,7 +270,7 @@ function printNextSteps(): void {
   console.log(chalk.dim("  1. limetry policy apply --allow http_get --deny http_post --block-resource https://prod.example.com/*"))
   console.log(chalk.dim("  2. echo '{...ActionIntent...}' | limetry eval"))
   console.log(chalk.dim("  3. limetry audit tail"))
-  console.log(chalk.dim("  4. Or add MCP: npx -y @limetry/mcp with LIMETRY_BASE_URL + LIMETRY_API_KEY\n"))
+  console.log(chalk.dim("  4. Or add MCP: npx -y @limetry/mcp with LIMETRY_API_KEY\n"))
   console.log(chalk.dim("  Docs: https://limetry.org/docs/quick-start"))
   console.log()
 }
