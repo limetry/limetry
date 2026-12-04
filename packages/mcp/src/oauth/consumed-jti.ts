@@ -33,7 +33,11 @@ export class MemoryConsumedJtiStore implements ConsumedJtiStore {
   constructor(private readonly store: Map<string, number> = globalConsumed) {}
 
   /**
-   * @inheritdoc
+   * Attempts to mark `jti` as consumed for this process.
+   *
+   * @param jti - Unique authorization-code id.
+   * @param ttlSec - How long to remember the consumption.
+   * @returns `true` when this is the first successful consume.
    */
   tryConsume(jti: string, ttlSec: number): boolean {
     const now = Math.floor(Date.now() / 1000)
