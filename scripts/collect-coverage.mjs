@@ -28,6 +28,7 @@ const VITEST_PACKAGES = [
   "api",
   "cloud",
   "assistant",
+  "mcp",
 ]
 
 /**
