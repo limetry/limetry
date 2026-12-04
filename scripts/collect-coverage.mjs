@@ -25,9 +25,10 @@ const VITEST_PACKAGES = [
   "evaluate",
   "ui",
   "db",
+  // assistant before api — api tests import @limetry/assistant package entry
+  "assistant",
   "api",
   "cloud",
-  "assistant",
   "mcp",
 ]
 

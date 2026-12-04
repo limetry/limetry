@@ -101,7 +101,9 @@ jobs:
       - name: Remove macOS metadata from checkout
         run: find . -name .DS_Store -delete
       - run: yarn install --immutable
-      - run: yarn build:sdk && yarn build:preflight && yarn build:evaluate && yarn build:server
+      - run: >-
+          yarn build:sdk && yarn build:preflight && yarn build:evaluate &&
+          yarn build:assistant && yarn build:api && yarn build:server
       - name: Install Python SDK (coverage)
         run: python -m pip install -e "packages/sdk-python[dev]"
       - name: Run critical-path coverage gates
