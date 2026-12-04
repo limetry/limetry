@@ -234,7 +234,7 @@ export function createLimetryMcpHttpApp(options: CreateLimetryMcpHttpAppOptions)
         "<!doctype html><html><body>",
         "<h1>Limetry MCP</h1>",
         `<p>Streamable HTTP endpoint: <code>${publicBaseUrl}${mcpPath}</code></p>`,
-        "<p>Connect from Claude as a remote MCP connector (OAuth) or with a Bearer API key.</p>",
+        "<p>Connect as a remote MCP connector (OAuth) or with a Bearer API key.</p>",
         `<p><a href="${options.serviceDocumentationUrl ?? "https://limetry.org/docs/mcp"}">Documentation</a></p>`,
         "</body></html>",
       ].join(""),
