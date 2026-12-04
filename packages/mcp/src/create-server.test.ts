@@ -15,7 +15,7 @@ const APPROVAL_ID = "22222222-2222-4222-8222-222222222222"
 function mockClient(): LimetryClient & {
   fetch: ReturnType<typeof vi.fn>
   get: ReturnType<typeof vi.fn>
-} {
+  } {
   return {
     fetch: vi.fn(async () => ({ ok: true })),
     get: vi.fn(async () => ({ items: [] })),
