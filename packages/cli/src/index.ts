@@ -44,8 +44,11 @@ program
 
 program
   .command("setup")
-  .description("Interactive setup — local server or hosted API key")
-  .action(setupCommand)
+  .description("Interactive setup — Limetry Cloud (default) or self-hosted API")
+  .option("-y, --yes", "Use Limetry Cloud defaults without target/URL prompts")
+  .action(async (options: { yes?: boolean }) => {
+    await setupCommand(options)
+  })
 
 program
   .command("doctor")

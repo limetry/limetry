@@ -18,14 +18,19 @@ also work.)
 ## Get started (Cloud)
 
 ```bash
-limetry setup
+limetry setup          # or: limetry setup --yes
 limetry doctor
 ```
 
-Default target is **Limetry Cloud** (`https://api.limetry.com`). Setup opens
-[limetry.com](https://limetry.com) for sign-in / sign-up; the CLI stores a short-lived
-access session and rotating refresh token in `~/.limetry/config.json`. Bearer
-tokens are never placed in the browser URL.
+Default target is **Limetry Cloud** (`https://api.limetry.com`). `setup --yes`
+skips the Cloud/OSS and URL prompts. Setup opens [limetry.com](https://limetry.com)
+for sign-in / sign-up; the CLI stores a short-lived access session and rotating
+refresh token in `~/.limetry/config.json`. Bearer tokens are never placed in the
+browser URL.
+
+After sign-in the CLI offers to mint an agent token (or open
+[app.limetry.com/app/tokens](https://app.limetry.com/app/tokens)). With `--yes`,
+it prints the portal Tokens URL instead of prompting.
 
 Mint a durable agent or CI token (shown once):
 

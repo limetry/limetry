@@ -25,9 +25,12 @@ export const LIMETRY_CLOUD_ORIGINS = {
 } as const
 
 /**
- * Default Limetry evaluate API for OSS npm packages and adapters.
+ * Default Limetry evaluate API (Cloud). Self-hosted nodes set `LIMETRY_BASE_URL`.
+ *
+ * `api.limetry.org` remains in {@link LIMETRY_OSS_ORIGINS} for legacy docs only;
+ * published packages resolve to Cloud when the env override is unset.
  */
-export const DEFAULT_LIMETRY_BASE_URL = LIMETRY_OSS_ORIGINS.api
+export const DEFAULT_LIMETRY_BASE_URL = LIMETRY_CLOUD_ORIGINS.api
 
 /**
  * Default Limetry Cloud BFF for organization workspaces (`app.limetry.com` agents).
@@ -40,7 +43,7 @@ export const DEFAULT_LIMETRY_CLOUD_BASE_URL = LIMETRY_CLOUD_ORIGINS.api
 export const LIMETRY_CLOUD_APP_ORIGIN = LIMETRY_CLOUD_ORIGINS.app
 
 /**
- * Resolves the Limetry API base URL from env or OSS production default.
+ * Resolves the Limetry API base URL from env or Cloud production default.
  *
  * @param source - Environment map; defaults to `process.env`.
  * @param override - Explicit base URL that wins over env.

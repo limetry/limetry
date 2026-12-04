@@ -18,7 +18,7 @@ import { logError, logInfo, logSuccess } from "../../utils/config.js"
 const TOKEN_SCOPE_CHOICES = [
   { name: "policy:evaluate — call evaluate (agents, CI, MCP)", value: "policy:evaluate", checked: true },
   { name: "actions:record — write scrubbed action.recorded events", value: "actions:record", checked: true },
-  { name: "policy:register — upsert ActionPolicy documents", value: "policy:register" },
+  { name: "policies:write — upsert ActionPolicy documents", value: "policies:write" },
   { name: "approvals:read — list pending approvals", value: "approvals:read" },
   { name: "approvals:write — approve or deny", value: "approvals:write" },
 ] as const

@@ -153,8 +153,8 @@ cd packages/cloud && pulumi up
 
 ```bash
 npm install -g @limetry/cli
-limetry setup
-# Cloud (default) → browser sign-in / sign-up at limetry.com → api.limetry.com
+limetry setup --yes
+# Cloud defaults → browser sign-in / sign-up at limetry.com → api.limetry.com
 limetry token create --name agent --scopes policy:evaluate actions:record
 limetry policy apply --agent-id demo --allow http_get --deny http_post \
   --block-resource "https://prod.example.com/*"

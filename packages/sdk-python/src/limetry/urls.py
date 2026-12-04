@@ -18,7 +18,7 @@ LIMETRY_CLOUD_ORIGINS = {
     "ossApi": "https://api.limetry.com",
 }
 
-DEFAULT_LIMETRY_BASE_URL = LIMETRY_OSS_ORIGINS["api"]
+DEFAULT_LIMETRY_BASE_URL = LIMETRY_CLOUD_ORIGINS["api"]
 DEFAULT_LIMETRY_CLOUD_BASE_URL = LIMETRY_CLOUD_ORIGINS["api"]
 LIMETRY_CLOUD_APP_ORIGIN = LIMETRY_CLOUD_ORIGINS["app"]
 
@@ -27,7 +27,7 @@ def resolve_limetry_base_url(
     source: Mapping[str, str] | None = None,
     override: str | None = None,
 ) -> str:
-    """Resolve the Limetry API base URL from env or OSS production default."""
+    """Resolve the Limetry API base URL from env or Cloud production default."""
     env = source if source is not None else os.environ
     trimmed_override = override.strip() if override else ""
     trimmed_env = (env.get("LIMETRY_BASE_URL") or "").strip()
