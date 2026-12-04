@@ -8,9 +8,8 @@
  */
 
 import { createServer } from "node:http"
-import { pathToFileURL } from "node:url"
 import { dirname, join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const remoteUrl = (process.env.LIMETRY_MCP_SMOKE_URL ?? "https://mcp.limetry.org").replace(/\/$/, "")
