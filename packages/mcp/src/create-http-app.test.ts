@@ -71,4 +71,90 @@ describe("createLimetryMcpHttpApp", () => {
     expect(html).toContain("Connect Limetry")
     expect(html).toContain('name="limetry_token"')
   })
+
+  it("serves index documentation landing", async () => {
+    const res = await fetch(`${baseUrl}/`)
+    expect(res.status).toBe(200)
+    const html = await res.text()
+    expect(html).toContain("Limetry MCP")
+    expect(html).toContain("/mcp")
+  })
+
+  it("rejects consent for unknown clients", async () => {
+    const body = new URLSearchParams({
+      client_id: "missing",
+      redirect_uri: "https://claude.ai/api/mcp/auth_callback",
+      code_challenge: "abc",
+      limetry_token: "limetry_test",
+    })
+    const res = await fetch(`${baseUrl}/authorize/consent`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body,
+    })
+    expect(res.status).toBe(400)
+    await expect(res.text()).resolves.toContain("Unknown OAuth client")
+  })
+
+  it("completes consent and redirects with auth code", async () => {
+    const body = new URLSearchParams({
+      client_id: "anthropic-client",
+      redirect_uri: "https://claude.ai/api/mcp/auth_callback",
+      code_challenge: "challenge",
+      state: "s1",
+      limetry_token: "limetry_live_key",
+    })
+    const res = await fetch(`${baseUrl}/authorize/consent`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body,
+      redirect: "manual",
+    })
+    expect([302, 303]).toContain(res.status)
+    const location = res.headers.get("location")
+    expect(location).toBeTruthy()
+    const redirect = new URL(location!)
+    expect(redirect.origin + redirect.pathname).toBe(
+      "https://claude.ai/api/mcp/auth_callback",
+    )
+    expect(redirect.searchParams.get("code")).toBeTruthy()
+    expect(redirect.searchParams.get("state")).toBe("s1")
+  })
+
+  it("returns 401 for GET /mcp without auth", async () => {
+    const res = await fetch(`${baseUrl}/mcp`, { method: "GET" })
+    expect(res.status).toBe(401)
+  })
+
+  it("returns 405 for authenticated GET/DELETE /mcp", async () => {
+    const headers = { Authorization: "Bearer limetry_static_smoke_key" }
+    const getRes = await fetch(`${baseUrl}/mcp`, { method: "GET", headers })
+    expect(getRes.status).toBe(405)
+    const delRes = await fetch(`${baseUrl}/mcp`, { method: "DELETE", headers })
+    expect(delRes.status).toBe(405)
+  })
+
+  it("accepts authenticated initialize POST on /mcp", async () => {
+    const res = await fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer limetry_static_smoke_key",
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: {
+          protocolVersion: "2024-11-05",
+          capabilities: {},
+          clientInfo: { name: "smoke", version: "0.0.0" },
+        },
+      }),
+    })
+    // Streamable HTTP may respond 200 or 202; must not be unauthorized.
+    expect(res.status).not.toBe(401)
+    expect(res.status).toBeLessThan(500)
+  })
 })

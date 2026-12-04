@@ -112,4 +112,67 @@ describe("LimetryMcpOAuthProvider", () => {
       ),
     ).rejects.toThrow(/redirect_uri/i)
   })
+
+  it("registers dynamic clients and looks them up", async () => {
+    const store = new LimetryMcpClientsStore()
+    const registered = await store.registerClient({
+      redirect_uris: ["https://app.example/cb"],
+      token_endpoint_auth_method: "client_secret_post",
+      grant_types: ["authorization_code"],
+      response_types: ["code"],
+      client_name: "Dyn",
+    })
+    expect(registered.client_id).toBeTruthy()
+    await expect(store.getClient(registered.client_id)).resolves.toMatchObject({
+      client_name: "Dyn",
+    })
+  })
+
+  it("authorize redirects to consent with query params", async () => {
+    const provider = new LimetryMcpOAuthProvider({ signingSecret: "test-secret" })
+    const res = mockRedirectResponse()
+    await provider.authorize(
+      client,
+      {
+        redirectUri: client.redirect_uris[0]!,
+        codeChallenge: "chal",
+        state: "st",
+        scopes: ["mcp:tools"],
+        resource: new URL("https://mcp.example/mcp"),
+      },
+      res as never,
+    )
+    expect(res.redirect).toHaveBeenCalledOnce()
+    const target = String(res.redirect.mock.calls[0]![0])
+    expect(target).toContain("/authorize/consent?")
+    expect(target).toContain("client_id=claude")
+    expect(target).toContain("state=st")
+    expect(target).toContain("scope=mcp%3Atools")
+  })
+
+  it("rejects empty API keys and refresh tokens", async () => {
+    const provider = new LimetryMcpOAuthProvider({ signingSecret: "test-secret" })
+    await expect(
+      provider.completeAuthorization(
+        client,
+        { redirectUri: client.redirect_uris[0]!, codeChallenge: "x" },
+        "   ",
+        mockRedirectResponse() as never,
+      ),
+    ).rejects.toThrow(/API key/i)
+    await expect(provider.exchangeRefreshToken()).rejects.toThrow(/Refresh/)
+    await expect(provider.revokeToken(client, { token: "x" })).resolves.toBeUndefined()
+    await expect(provider.verifyAccessToken("short")).rejects.toThrow(/Invalid/)
+  })
+
+  it("rejects invalid authorization codes", async () => {
+    const store = new LimetryMcpClientsStore([client])
+    const provider = new LimetryMcpOAuthProvider({ signingSecret: "test-secret" }, store)
+    await expect(
+      provider.challengeForAuthorizationCode(client, "not-a-code"),
+    ).rejects.toThrow(/Invalid authorization code/)
+    await expect(
+      provider.exchangeAuthorizationCode(client, "not-a-code"),
+    ).rejects.toThrow(/Invalid authorization code/)
+  })
 })
