@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Collect per-package lcov reports for Codecov under `packages/*/coverage/lcov.info`.
+ * Collect per-package lcov reports for Codecov under packages/<name>/coverage/lcov.info.
  *
  * Disables Vitest coverage thresholds so full-src reports do not fail critical-path
  * gates configured in package vitest.config.ts files.
