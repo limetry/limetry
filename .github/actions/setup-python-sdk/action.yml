@@ -1,0 +1,38 @@
+name: Setup Python SDK
+description: Configure Python and optionally install the limetry sdk-python package.
+inputs:
+  python-version:
+    description: Python version
+    required: false
+    default: "3.12"
+  install-dev:
+    description: Install packages/sdk-python[dev] editable
+    required: false
+    default: "true"
+  embed-build-info:
+    description: Run embed_build_info.py before install
+    required: false
+    default: "true"
+  cache-dependency-path:
+    description: Pip cache dependency path(s)
+    required: false
+    default: packages/sdk-python/pyproject.toml
+runs:
+  using: composite
+  steps:
+    - name: Setup Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: ${{ inputs.python-version }}
+        cache: pip
+        cache-dependency-path: ${{ inputs.cache-dependency-path }}
+
+    - name: Embed build info
+      if: inputs.embed-build-info == 'true'
+      shell: bash
+      run: python packages/sdk-python/scripts/embed_build_info.py
+
+    - name: Install Python SDK
+      if: inputs.install-dev == 'true'
+      shell: bash
+      run: python -m pip install -e "packages/sdk-python[dev]"

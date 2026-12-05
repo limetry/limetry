@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  PYTHON_VERSION: "3.12"
+
 jobs:
   verify:
     name: Build and test Python SDK
@@ -16,17 +19,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
+      - name: Setup Python SDK
+        uses: ./.github/actions/setup-python-sdk
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: packages/sdk-python/pyproject.toml
-
-      - name: Embed build info
-        run: python packages/sdk-python/scripts/embed_build_info.py
-
-      - name: Install SDK
-        run: python -m pip install -e "packages/sdk-python[dev]"
+          python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Test SDK
         run: python -m pytest packages/sdk-python/tests -q
@@ -55,12 +51,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
+      - name: Setup Python SDK
+        uses: ./.github/actions/setup-python-sdk
         with:
-          python-version: "3.12"
-
-      - name: Embed build info
-        run: python packages/sdk-python/scripts/embed_build_info.py
+          python-version: ${{ env.PYTHON_VERSION }}
+          install-dev: "false"
 
       - name: Read package version
         id: version

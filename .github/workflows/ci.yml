@@ -10,21 +10,22 @@ on:
 permissions:
   contents: read
 
+env:
+  NODE_VERSION: "22"
+  PYTHON_VERSION: "3.12"
+  DATABASE_URL: postgresql://limetry:limetry@localhost:5432/limetry
+  REDIS_URL: redis://localhost:6379
+
 jobs:
   node:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Enable Corepack
-        run: corepack enable
-      - uses: actions/setup-node@v7
+      - name: Setup Node + Yarn
+        uses: ./.github/actions/setup-node-yarn
         with:
-          node-version: "22"
-          cache: yarn
-      - name: Remove macOS metadata from checkout
-        run: find . -name .DS_Store -delete
-      - name: Install dependencies
-        run: yarn install --immutable
+          node-version: ${{ env.NODE_VERSION }}
+          remove-ds-store: "true"
       - name: Lint
         run: yarn lint
       - name: Build packages needed for typecheck
@@ -90,37 +91,24 @@ jobs:
           --health-retries 5
     steps:
       - uses: actions/checkout@v7
-      - name: Enable Corepack
-        run: corepack enable
-      - uses: actions/setup-node@v7
+      - name: Setup Node + Yarn
+        uses: ./.github/actions/setup-node-yarn
         with:
-          node-version: "22"
-          cache: yarn
-      - uses: actions/setup-python@v5
+          node-version: ${{ env.NODE_VERSION }}
+          remove-ds-store: "true"
+      - name: Setup Python SDK
+        uses: ./.github/actions/setup-python-sdk
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: packages/sdk-python/pyproject.toml
-      - name: Remove macOS metadata from checkout
-        run: find . -name .DS_Store -delete
-      - run: yarn install --immutable
+          python-version: ${{ env.PYTHON_VERSION }}
       - run: >-
           yarn build:sdk && yarn build:preflight && yarn build:evaluate &&
           yarn build:assistant && yarn build:api && yarn build:server
-      - name: Install Python SDK (coverage)
-        run: python -m pip install -e "packages/sdk-python[dev]"
       - name: Run critical-path coverage gates
-        env:
-          DATABASE_URL: postgresql://limetry:limetry@localhost:5432/limetry
-          REDIS_URL: redis://localhost:6379
         run: yarn workspace @limetry/sdk test:critical-coverage && yarn workspace @limetry/server test:critical-coverage
       - name: Collect package coverage reports
-        env:
-          DATABASE_URL: postgresql://limetry:limetry@localhost:5432/limetry
-          REDIS_URL: redis://localhost:6379
         run: yarn coverage:collect
       - name: Upload coverage artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-lcov
           path: packages/**/coverage/lcov.info
@@ -170,13 +158,13 @@ jobs:
           - package: web
             file: packages/web/coverage/lcov.info
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Download coverage artifact
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: coverage-lcov
       - name: Upload ${{ matrix.package }} coverage to Codecov
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           use_oidc: true
           files: ${{ matrix.file }}
@@ -189,17 +177,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - name: Setup Python SDK
+        uses: ./.github/actions/setup-python-sdk
         with:
-          python-version: "3.12"
-          cache: pip
+          python-version: ${{ env.PYTHON_VERSION }}
           cache-dependency-path: |
             packages/sdk-python/pyproject.toml
             examples/**/requirements.txt
-      - name: Embed build info
-        run: python packages/sdk-python/scripts/embed_build_info.py
-      - name: Install Python SDK
-        run: python -m pip install -e "packages/sdk-python[dev]"
       - name: Test Python SDK
         # Invoke pytest directly — this job does not install Yarn/node_modules.
         run: python -m pytest packages/sdk-python/tests -q
@@ -225,13 +209,10 @@ jobs:
     needs: node
     steps:
       - uses: actions/checkout@v7
-      - name: Enable Corepack
-        run: corepack enable
-      - uses: actions/setup-node@v7
+      - name: Setup Node + Yarn
+        uses: ./.github/actions/setup-node-yarn
         with:
-          node-version: "22"
-          cache: yarn
-      - run: yarn install --immutable
+          node-version: ${{ env.NODE_VERSION }}
       - name: Build MCP package for local smoke helpers
         run: yarn workspace @limetry/mcp build
       - name: Smoke deployed MCP

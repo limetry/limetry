@@ -17,20 +17,22 @@ concurrency:
   group: publish-typedoc
   cancel-in-progress: true
 
+env:
+  NODE_VERSION: "22"
+
 jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Enable Corepack
-        run: corepack enable
-      - uses: actions/setup-node@v7
+
+      - name: Setup Node + Yarn
+        uses: ./.github/actions/setup-node-yarn
         with:
-          node-version: "22"
-          cache: yarn
-      - name: Install publish workspace dependencies
-        run: bash scripts/yarn-focus-publish.sh
+          node-version: ${{ env.NODE_VERSION }}
+          focus-publish: "true"
+
       - name: Build workspace packages for TypeDoc resolution
         run: >
           yarn build:sdk
@@ -42,8 +44,10 @@ jobs:
           && yarn build:shopify
           && yarn workspace @limetry/mcp build
           && yarn workspace @limetry/ui build
+
       - name: Generate TypeDoc
         run: yarn docs:api
+
       - name: Publish docs/api to docs branch
         uses: peaceiris/actions-gh-pages@v4
         with:

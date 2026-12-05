@@ -1,0 +1,51 @@
+name: Setup Node + Yarn
+description: Enable Corepack, configure Node with Yarn cache, optionally install.
+inputs:
+  node-version:
+    description: Node.js version
+    required: false
+    default: "22"
+  install:
+    description: Run yarn install --immutable after setup
+    required: false
+    default: "true"
+  remove-ds-store:
+    description: Delete .DS_Store files from the checkout (macOS metadata)
+    required: false
+    default: "false"
+  focus-publish:
+    description: Use scripts/yarn-focus-publish.sh instead of full install
+    required: false
+    default: "false"
+  cache-dependency-path:
+    description: yarn.lock path(s) for cache keying
+    required: false
+    default: yarn.lock
+runs:
+  using: composite
+  steps:
+    - name: Enable Corepack
+      shell: bash
+      run: corepack enable
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: yarn
+        cache-dependency-path: ${{ inputs.cache-dependency-path }}
+
+    - name: Remove macOS metadata from checkout
+      if: inputs.remove-ds-store == 'true'
+      shell: bash
+      run: find . -name .DS_Store -delete
+
+    - name: Install dependencies
+      if: inputs.install == 'true' && inputs.focus-publish != 'true'
+      shell: bash
+      run: yarn install --immutable
+
+    - name: Install publish workspace dependencies
+      if: inputs.install == 'true' && inputs.focus-publish == 'true'
+      shell: bash
+      run: bash scripts/yarn-focus-publish.sh
