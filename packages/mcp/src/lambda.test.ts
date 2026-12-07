@@ -11,7 +11,6 @@ describe("lambda handler", () => {
   })
 
   afterEach(() => {
-    vi.doUnmock("@codegenie/serverless-express")
     vi.unstubAllEnvs()
   })
 
@@ -24,7 +23,7 @@ describe("lambda handler", () => {
     ).rejects.toThrow(/LIMETRY_MCP_PUBLIC_URL/)
   })
 
-  it("builds serverless express once and reuses the cached handler", async () => {
+  it("builds the Hono handler once and reuses the cached app", async () => {
     vi.stubEnv("LIMETRY_MCP_PUBLIC_URL", "https://mcp.example.test")
     vi.stubEnv("LIMETRY_MCP_OAUTH_SIGNING_SECRET", "signing-secret")
     vi.stubEnv("LIMETRY_BASE_URL", "https://api.example.test")
@@ -32,28 +31,42 @@ describe("lambda handler", () => {
     vi.stubEnv("LIMETRY_MCP_ANTHROPIC_CLIENT_SECRET", "csecret")
     vi.stubEnv("LIMETRY_MCP_DOCS_URL", "https://limetry.org/docs/mcp")
 
-    const proxy = vi.fn(async () => ({ statusCode: 200, body: "ok" }))
-    const configure = vi.fn(() => proxy)
-    vi.doMock("@codegenie/serverless-express", () => ({
-      configure,
-      default: configure,
-    }))
-
     const mod = await import("./lambda.js")
-    const event = { rawPath: "/health" } as never
+    const event = {
+      version: "2.0",
+      routeKey: "GET /health",
+      rawPath: "/health",
+      rawQueryString: "",
+      headers: {
+        host: "mcp.example.test",
+      },
+      requestContext: {
+        accountId: "123",
+        apiId: "api",
+        domainName: "mcp.example.test",
+        domainPrefix: "mcp",
+        http: {
+          method: "GET",
+          path: "/health",
+          protocol: "HTTP/1.1",
+          sourceIp: "127.0.0.1",
+          userAgent: "vitest",
+        },
+        requestId: "req",
+        routeKey: "GET /health",
+        stage: "$default",
+        time: "now",
+        timeEpoch: Date.now(),
+      },
+      isBase64Encoded: false,
+    } as never
     const context = {} as never
 
-    await expect(mod.handler(event, context)).resolves.toEqual({
-      statusCode: 200,
-      body: "ok",
-    })
-    await expect(mod.handler(event, context)).resolves.toEqual({
-      statusCode: 200,
-      body: "ok",
-    })
+    const first = await mod.handler(event, context)
+    const second = await mod.handler(event, context)
 
-    expect(configure).toHaveBeenCalledOnce()
-    expect(proxy).toHaveBeenCalledTimes(2)
+    expect(first.statusCode).toBe(200)
+    expect(second.statusCode).toBe(200)
     expect(mod.getCachedMcpApp()).toBeTruthy()
   })
 })

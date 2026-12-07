@@ -12,6 +12,8 @@
  * @packageDocumentation
  */
 
+import { serve } from "@hono/node-server"
+
 import { createLimetryMcpHttpApp } from "./create-http-app.js"
 
 const publicBaseUrl = process.env.LIMETRY_MCP_PUBLIC_URL?.trim()
@@ -40,6 +42,10 @@ const app = createLimetryMcpHttpApp({
   serviceDocumentationUrl: process.env.LIMETRY_MCP_DOCS_URL,
 })
 
-app.listen(port, "0.0.0.0", () => {
+serve({
+  fetch: app.fetch,
+  port,
+  hostname: "0.0.0.0",
+}, () => {
   process.stdout.write(`Limetry MCP listening on :${port} (${publicBaseUrl}/mcp)\n`)
 })

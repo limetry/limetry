@@ -12,7 +12,7 @@
  */
 
 import { resolveLimetryBaseUrl } from "@limetry/sdk"
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
+import { serveStdio } from "@modelcontextprotocol/server/stdio"
 
 import { createLimetryMcpServer } from "./create-server.js"
 
@@ -29,10 +29,7 @@ if (!API_KEY) {
   process.exit(1)
 }
 
-const server = createLimetryMcpServer({
+await serveStdio(() => createLimetryMcpServer({
   apiKey: API_KEY,
   baseUrl: resolveLimetryBaseUrl(),
-})
-
-const transport = new StdioServerTransport()
-await server.connect(transport)
+}))

@@ -39,12 +39,17 @@ Public endpoint:
 - Production: `https://mcp.limetry.org/mcp`
 - Development: `https://mcp.dev.limetry.org/mcp`
 
+The host root (`https://mcp.limetry.org/`) serves a Limetry-branded landing page with connect
+instructions and a browser MCP playground (Bearer token → `tools/list` / `tools/call`).
+
 Auth:
 
 1. **OAuth (directory / Claude)** — Claude opens a consent page; paste a Limetry API token.
 2. **Bearer API key** — custom connectors can send `Authorization: Bearer <LIMETRY_API_KEY>`.
 
 Submit at [claude.ai/directory/manage](https://claude.ai/directory/manage) as an **MCP connector** once DNS is live.
+
+Stack: Hono + `@modelcontextprotocol/server` v2 + `@modelcontextprotocol/hono` (Streamable HTTP).
 
 ### Local remote server
 

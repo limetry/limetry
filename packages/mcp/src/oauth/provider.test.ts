@@ -2,7 +2,7 @@
  * Unit tests for the Lambda-friendly OAuth provider.
  */
 
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 
 import { MemoryConsumedJtiStore } from "./consumed-jti.js"
 import {
@@ -10,12 +10,6 @@ import {
   LimetryMcpOAuthProvider,
 } from "./provider.js"
 import { signToken } from "./signed-token.js"
-
-function mockRedirectResponse() {
-  return {
-    redirect: vi.fn(),
-  }
-}
 
 describe("LimetryMcpOAuthProvider", () => {
   const client = {
@@ -40,9 +34,8 @@ describe("LimetryMcpOAuthProvider", () => {
       },
       store,
     )
-    const res = mockRedirectResponse()
 
-    await provider.completeAuthorization(
+    const redirect = await provider.completeAuthorization(
       client,
       {
         redirectUri: client.redirect_uris[0]!,
@@ -51,11 +44,9 @@ describe("LimetryMcpOAuthProvider", () => {
         state: "xyz",
       },
       " limetry_test_key ",
-      res as never,
     )
 
-    expect(res.redirect).toHaveBeenCalledOnce()
-    const redirectUrl = new URL(String(res.redirect.mock.calls[0]![0]))
+    const redirectUrl = new URL(redirect)
     expect(redirectUrl.origin + redirectUrl.pathname).toBe(client.redirect_uris[0])
     expect(redirectUrl.searchParams.get("state")).toBe("xyz")
     const code = redirectUrl.searchParams.get("code")
@@ -84,8 +75,7 @@ describe("LimetryMcpOAuthProvider", () => {
       { signingSecret: "test-secret", consumedJtis: consumed },
       store,
     )
-    const res = mockRedirectResponse()
-    await issuer.completeAuthorization(
+    const redirect = await issuer.completeAuthorization(
       client,
       {
         redirectUri: client.redirect_uris[0]!,
@@ -93,9 +83,8 @@ describe("LimetryMcpOAuthProvider", () => {
         scopes: ["mcp:tools"],
       },
       "limetry_key",
-      res as never,
     )
-    const code = new URL(String(res.redirect.mock.calls[0]![0])).searchParams.get("code")!
+    const code = new URL(redirect).searchParams.get("code")!
 
     const cold = new LimetryMcpOAuthProvider(
       { signingSecret: "test-secret", consumedJtis: consumed },
@@ -141,7 +130,6 @@ describe("LimetryMcpOAuthProvider", () => {
           codeChallenge: "x",
         },
         "key",
-        mockRedirectResponse() as never,
       ),
     ).rejects.toThrow(/redirect_uri/i)
   })
@@ -154,8 +142,7 @@ describe("LimetryMcpOAuthProvider", () => {
 
   it("authorize redirects to consent with query params", async () => {
     const provider = new LimetryMcpOAuthProvider({ signingSecret: "test-secret" })
-    const res = mockRedirectResponse()
-    await provider.authorize(
+    const target = await provider.authorize(
       client,
       {
         redirectUri: client.redirect_uris[0]!,
@@ -164,10 +151,7 @@ describe("LimetryMcpOAuthProvider", () => {
         scopes: ["mcp:tools"],
         resource: new URL("https://mcp.example/mcp"),
       },
-      res as never,
     )
-    expect(res.redirect).toHaveBeenCalledOnce()
-    const target = String(res.redirect.mock.calls[0]![0])
     expect(target).toContain("/authorize/consent?")
     expect(target).toContain("client_id=claude")
     expect(target).toContain("state=st")
@@ -181,7 +165,6 @@ describe("LimetryMcpOAuthProvider", () => {
         client,
         { redirectUri: client.redirect_uris[0]!, codeChallenge: "x" },
         "   ",
-        mockRedirectResponse() as never,
       ),
     ).rejects.toThrow(/API key/i)
     await expect(provider.exchangeRefreshToken()).rejects.toThrow(/Refresh/)

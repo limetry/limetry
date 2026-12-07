@@ -10,19 +10,13 @@
 
 import { randomUUID } from "node:crypto"
 
-import type { OAuthRegisteredClientsStore } from "@modelcontextprotocol/sdk/server/auth/clients.js"
-import { InvalidRequestError } from "@modelcontextprotocol/sdk/server/auth/errors.js"
 import type {
-  AuthorizationParams,
-  OAuthServerProvider,
-} from "@modelcontextprotocol/sdk/server/auth/provider.js"
-import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js"
-import type {
+  AuthInfo,
   OAuthClientInformationFull,
   OAuthTokenRevocationRequest,
   OAuthTokens,
-} from "@modelcontextprotocol/sdk/shared/auth.js"
-import type { Response } from "express"
+} from "@modelcontextprotocol/server"
+import { OAuthError, OAuthErrorCode } from "@modelcontextprotocol/server"
 
 import {
   type ConsumedJtiStore,
@@ -58,11 +52,20 @@ export type LimetryMcpOAuthProviderOptions = {
 }
 
 /**
- * Seed-only OAuth client store (no dynamic registration).
- *
- * Omitting `registerClient` disables `/register` in `mcpAuthRouter`.
+ * Authorization request parameters for consent / code issuance.
  */
-export class LimetryMcpClientsStore implements OAuthRegisteredClientsStore {
+export type AuthorizationParams = {
+  state?: string
+  scopes?: string[]
+  codeChallenge: string
+  redirectUri: string
+  resource?: URL
+}
+
+/**
+ * Seed-only OAuth client store (no dynamic registration).
+ */
+export class LimetryMcpClientsStore {
   private readonly clients = new Map<string, OAuthClientInformationFull>()
 
   /**
@@ -102,7 +105,7 @@ type PendingAuth = {
 /**
  * OAuth server provider that mints sealed tokens carrying a Limetry API key.
  */
-export class LimetryMcpOAuthProvider implements OAuthServerProvider {
+export class LimetryMcpOAuthProvider {
   readonly clientsStore: LimetryMcpClientsStore
   private readonly signingSecret: string
   private readonly accessTokenTtlSec: number
@@ -126,15 +129,18 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
   }
 
   /**
-   * Starts authorization by sending the user to the Limetry API-key consent form.
+   * Starts authorization by returning the Limetry API-key consent path.
+   *
+   * @param client - Registered OAuth client.
+   * @param params - Authorization request params.
+   * @returns Relative consent URL including query string.
    */
   async authorize(
     client: OAuthClientInformationFull,
     params: AuthorizationParams,
-    res: Response,
-  ): Promise<void> {
+  ): Promise<string> {
     if (!client.redirect_uris.includes(params.redirectUri)) {
-      throw new InvalidRequestError("Unregistered redirect_uri")
+      throw new OAuthError(OAuthErrorCode.InvalidRequest, "Unregistered redirect_uri")
     }
     const search = new URLSearchParams()
     search.set("client_id", client.client_id)
@@ -150,7 +156,7 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
     if (params.resource) {
       search.set("resource", params.resource.toString())
     }
-    res.redirect(`/authorize/consent?${search.toString()}`)
+    return `/authorize/consent?${search.toString()}`
   }
 
   /**
@@ -159,21 +165,19 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
    * @param client - Registered OAuth client.
    * @param params - Authorization request params (PKCE, redirect, state).
    * @param limetryBearer - Limetry bearer / org API token.
-   * @param res - Express response used for the redirect.
-   * @returns Nothing.
+   * @returns Absolute redirect URL for the OAuth client.
    */
   async completeAuthorization(
     client: OAuthClientInformationFull,
     params: AuthorizationParams,
     limetryBearer: string,
-    res: Response,
-  ): Promise<void> {
+  ): Promise<string> {
     if (!client.redirect_uris.includes(params.redirectUri)) {
-      throw new InvalidRequestError("Unregistered redirect_uri")
+      throw new OAuthError(OAuthErrorCode.InvalidRequest, "Unregistered redirect_uri")
     }
     const trimmed = limetryBearer.trim()
     if (!trimmed) {
-      throw new InvalidRequestError("API key is required")
+      throw new OAuthError(OAuthErrorCode.InvalidRequest, "API key is required")
     }
 
     const now = Math.floor(Date.now() / 1000)
@@ -206,11 +210,15 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
     if (params.state !== undefined) {
       targetUrl.searchParams.set("state", params.state)
     }
-    res.redirect(targetUrl.toString())
+    return targetUrl.toString()
   }
 
   /**
    * Returns the PKCE challenge stored with the authorization code.
+   *
+   * @param client - Registered OAuth client.
+   * @param authorizationCode - Issued authorization code.
+   * @returns Stored S256 code challenge.
    */
   async challengeForAuthorizationCode(
     client: OAuthClientInformationFull,
@@ -218,13 +226,17 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
   ): Promise<string> {
     const pending = this.resolvePending(authorizationCode)
     if (!pending || pending.clientId !== client.client_id) {
-      throw new Error("Invalid authorization code")
+      throw new OAuthError(OAuthErrorCode.InvalidGrant, "Invalid authorization code")
     }
     return pending.codeChallenge
   }
 
   /**
    * Exchanges an authorization code for a sealed access token (single-use JTI).
+   *
+   * @param client - Registered OAuth client.
+   * @param authorizationCode - Issued authorization code.
+   * @returns Bearer token response.
    */
   async exchangeAuthorizationCode(
     client: OAuthClientInformationFull,
@@ -232,10 +244,10 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
   ): Promise<OAuthTokens> {
     const pending = this.resolvePending(authorizationCode)
     if (!pending || pending.clientId !== client.client_id) {
-      throw new Error("Invalid authorization code")
+      throw new OAuthError(OAuthErrorCode.InvalidGrant, "Invalid authorization code")
     }
     if (!this.consumedJtis.tryConsume(pending.jti, this.authCodeTtlSec)) {
-      throw new Error("Authorization code already used")
+      throw new OAuthError(OAuthErrorCode.InvalidGrant, "Authorization code already used")
     }
     this.pending.delete(authorizationCode)
 
@@ -262,11 +274,14 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
    * Refresh is not supported in the first remote MCP release.
    */
   async exchangeRefreshToken(): Promise<OAuthTokens> {
-    throw new Error("Refresh tokens are not supported")
+    throw new OAuthError(OAuthErrorCode.UnsupportedGrantType, "Refresh tokens are not supported")
   }
 
   /**
    * Verifies a sealed access token (or a raw Limetry API key for static connectors).
+   *
+   * @param token - Bearer credential from the Authorization header.
+   * @returns Auth info whose `token` is the Limetry API key.
    */
   async verifyAccessToken(token: string): Promise<AuthInfo> {
     if (isSealedTokenShape(token)) {
@@ -276,7 +291,7 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
           ? signed.limetry_token
           : ""
         if (!limetryBearer) {
-          throw new Error("Invalid access token")
+          throw new OAuthError(OAuthErrorCode.InvalidToken, "Invalid access token")
         }
         return {
           token: limetryBearer,
@@ -287,12 +302,9 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
           expiresAt: typeof signed.exp === "number" ? signed.exp : undefined,
         }
       }
-      // Sealed envelope that failed typ/expiry/MAC must not fall through as a static key.
-      throw new Error("Invalid or expired token")
+      throw new OAuthError(OAuthErrorCode.InvalidToken, "Invalid or expired token")
     }
 
-    // Static header / custom connector: opaque Limetry API key (not a sealed OAuth token).
-    // requireBearerAuth insists on a numeric expiresAt.
     if (token.length >= 8) {
       return {
         token,
@@ -301,7 +313,7 @@ export class LimetryMcpOAuthProvider implements OAuthServerProvider {
         expiresAt: Math.floor(Date.now() / 1000) + 3600,
       }
     }
-    throw new Error("Invalid or expired token")
+    throw new OAuthError(OAuthErrorCode.InvalidToken, "Invalid or expired token")
   }
 
   /**

@@ -2,8 +2,7 @@
  * Unit tests for Limetry MCP tool registration against a mocked API client.
  */
 
-import { Client } from "@modelcontextprotocol/sdk/client/index.js"
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { createLimetryMcpServer } from "./create-server.js"

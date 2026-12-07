@@ -7,7 +7,7 @@
 import { randomUUID } from "node:crypto"
 
 import { AppVersion, redactDetails } from "@limetry/sdk"
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
+import { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
 
 import { createLimetryClient, type LimetryClient } from "./limetry-client.js"
@@ -80,11 +80,11 @@ export function registerLimetryTools(server: McpServer, client: LimetryClient): 
         + "Returns allow, deny, or approval_required, reasons, a signed decision receipt, and writes an audit event. "
         + "Call this before irreversible or expensive tool calls (HTTP POST, deploy, delete, email, SQL write). "
         + "Send only fields needed for policy — avoid embedding API keys or chat transcripts in metadata.",
-      inputSchema: {
+      inputSchema: z.object({
         tenant_id: z.string().default("default"),
         policy_id: z.string().uuid().optional().describe("Overrides intent.policy_id when set"),
         intent: actionIntentSchema,
-      },
+      }),
       annotations: {
         title: "Evaluate action intent",
         readOnlyHint: false,
@@ -119,13 +119,13 @@ export function registerLimetryTools(server: McpServer, client: LimetryClient): 
         + "Writes a structured action.recorded audit/telemetry event. "
         + "Do not put secrets, tokens, or full chat transcripts in details — the server redacts known "
         + "secret keys, and default audit_mode=minimal drops the details bag from storage.",
-      inputSchema: {
+      inputSchema: z.object({
         tenant_id: z.string().default("default"),
         intent: actionIntentSchema,
         decision_id: z.string().optional().describe("Decision id from limetry_evaluate"),
         outcome: z.enum(["executed", "skipped", "blocked"]),
         details: z.record(z.string(), z.unknown()).optional(),
-      },
+      }),
       annotations: {
         title: "Record action outcome",
         readOnlyHint: false,
@@ -156,12 +156,12 @@ export function registerLimetryTools(server: McpServer, client: LimetryClient): 
       title: "List audit events",
       description:
         "List recent Limetry audit/telemetry events (policy evaluations and recorded actions).",
-      inputSchema: {
+      inputSchema: z.object({
         limit: z.number().int().positive().max(200).default(50),
         event_type: z.string().optional().describe("e.g. policy.evaluated, action.recorded"),
         agent_id: z.string().optional(),
         cursor: z.string().optional(),
-      },
+      }),
       annotations: {
         title: "List audit events",
         readOnlyHint: true,
@@ -187,7 +187,7 @@ export function registerLimetryTools(server: McpServer, client: LimetryClient): 
       title: "Create or update policy",
       description:
         "Create or update an ActionPolicy (allowed/denied action types, resource patterns, optional cost cap).",
-      inputSchema: {
+      inputSchema: z.object({
         tenant_id: z.string().default("default"),
         agent_id: z.string().describe("Agent id bound to the policy, or * for any"),
         allowed_action_types: z.array(z.string()).describe("Allowlist of action types"),
@@ -197,7 +197,7 @@ export function registerLimetryTools(server: McpServer, client: LimetryClient): 
         max_cost_minor: z.number().int().nonnegative().optional().describe("Max cost in minor units"),
         currency: z.string().default("USD"),
         policy_id: z.string().uuid().optional(),
-      },
+      }),
       annotations: {
         title: "Create or update policy",
         readOnlyHint: false,
@@ -235,9 +235,9 @@ export function registerLimetryTools(server: McpServer, client: LimetryClient): 
     {
       title: "List approvals",
       description: "List pending (or filtered) Limetry approvals that require a human reviewer.",
-      inputSchema: {
+      inputSchema: z.object({
         status: z.enum(["pending", "approved", "denied", "all"]).default("pending"),
-      },
+      }),
       annotations: {
         title: "List approvals",
         readOnlyHint: true,
@@ -259,13 +259,13 @@ export function registerLimetryTools(server: McpServer, client: LimetryClient): 
       description:
         "Approve or deny a pending approval. When approving, pass the exact ActionIntent so the "
         + "server can verify the payload hash before marking the approval approved.",
-      inputSchema: {
+      inputSchema: z.object({
         approval_id: z.string().uuid(),
         decision: z.enum(["approve", "deny"]),
         reviewer: z.string().default("mcp-operator"),
         intent: actionIntentSchema.optional()
           .describe("Required for approve when payload-hash binding is enforced"),
-      },
+      }),
       annotations: {
         title: "Approve or deny",
         readOnlyHint: false,

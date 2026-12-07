@@ -9,7 +9,8 @@ import type {
   APIGatewayProxyStructuredResultV2,
   Context,
 } from "aws-lambda"
-import type { Express } from "express"
+import type { Hono } from "hono"
+import { handle } from "hono/aws-lambda"
 
 import { createLimetryMcpHttpApp } from "./create-http-app.js"
 
@@ -21,7 +22,7 @@ type ProxyHandler = (
   context: Context,
 ) => Promise<APIGatewayProxyStructuredResultV2>
 
-let cachedApp: Express | undefined
+let cachedApp: Hono<{ Variables: { parsedBody?: unknown } }> | undefined
 let cachedHandler: ProxyHandler | undefined
 
 /**
@@ -52,20 +53,17 @@ function resolveAppOptions(): Parameters<typeof createLimetryMcpHttpApp>[0] {
 }
 
 /**
- * Lazily builds and caches the Express → API Gateway proxy handler.
+ * Lazily builds and caches the Hono → API Gateway proxy handler.
  *
- * @returns Configured serverless Express handler.
+ * @returns Configured Lambda handler.
  */
-async function resolveHandler(): Promise<ProxyHandler> {
+function resolveHandler(): ProxyHandler {
   if (cachedHandler) {
     return cachedHandler
   }
-  const serverlessExpress = await import("@codegenie/serverless-express")
-  const configure = serverlessExpress.configure ?? serverlessExpress.default
   const app = createLimetryMcpHttpApp(resolveAppOptions())
   cachedApp = app
-  const proxy = configure({ app }) as unknown as ProxyHandler
-  cachedHandler = proxy
+  cachedHandler = handle(app) as unknown as ProxyHandler
   return cachedHandler
 }
 
@@ -80,15 +78,15 @@ export async function handler(
   event: APIGatewayProxyEventV2,
   context: Context,
 ): Promise<APIGatewayProxyStructuredResultV2> {
-  const resolved = await resolveHandler()
+  const resolved = resolveHandler()
   return resolved(event, context)
 }
 
 /**
- * Test helper: returns the warm Express app when the Lambda handler has run.
+ * Test helper: returns the warm Hono app when the Lambda handler has run.
  *
  * @returns Cached app or undefined.
  */
-export function getCachedMcpApp(): Express | undefined {
+export function getCachedMcpApp(): Hono<{ Variables: { parsedBody?: unknown } }> | undefined {
   return cachedApp
 }
