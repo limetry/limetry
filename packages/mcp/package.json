@@ -43,7 +43,7 @@
     "start:http": "node dist/http-server.js",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "vitest run src/create-http-app.test.ts src/oauth/provider.test.ts",
+    "test:e2e": "vitest run src/create-http-app.test.ts src/oauth/provider.test.ts src/oauth/routes.test.ts src/pages/landing.test.ts",
     "smoke": "node scripts/smoke-remote.mjs",
     "typecheck": "yarn run -T tsgo -p tsconfig.json --noEmit"
   },

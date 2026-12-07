@@ -13,11 +13,14 @@ export default defineConfig({
         "src/lambda.ts",
         "src/schemas.ts",
         "src/oauth/**/*.ts",
+        "src/pages/**/*.{ts,tsx}",
       ],
       exclude: [
         "src/**/*.test.ts",
         "src/index.ts",
         "src/http-server.ts",
+        "src/pages/playground-script.ts",
+        "src/pages/styles.ts",
       ],
       thresholds: {
         lines: 80,

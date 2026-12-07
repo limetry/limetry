@@ -60,6 +60,8 @@ writeFileSync(
     "# Limetry MCP Lambda bundle",
     "",
     "Built by `yarn workspace @limetry/mcp build:lambda`.",
+    "Runtime: Hono (`hono/aws-lambda`) + `@modelcontextprotocol/server` v2 Streamable HTTP.",
+    "Handler export: `lambda.handler` (API Gateway HTTP API payload 2.0).",
     "Deployed as `mcp.limetry.org` (and `mcp.dev.limetry.org`) by limetry-enterprise core infra.",
     "",
   ].join("\n"),

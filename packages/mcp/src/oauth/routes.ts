@@ -15,8 +15,8 @@ import { renderToString } from "hono/jsx/dom/server"
 import { verifyChallenge } from "pkce-challenge"
 import { z } from "zod"
 
-import type { LimetryMcpOAuthProvider } from "./provider.js"
 import { ConsentPage } from "../pages/consent.js"
+import type { LimetryMcpOAuthProvider } from "./provider.js"
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"])
 
