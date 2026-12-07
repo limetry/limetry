@@ -1,1 +1,1 @@
-/Users/jeremy/dev/config-resources/agents/AGENTS.md
+/Users/jeremy/dev/config-resources/agents/CLAUDE.project.md
