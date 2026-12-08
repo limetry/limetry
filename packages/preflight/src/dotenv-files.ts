@@ -15,14 +15,15 @@ import { join, relative, resolve } from "node:path"
  * Order matches dotenvx `helpers/conventions.js` for `nextjs` (most specific
  * first). Discovery only reports files that exist.
  *
- * @param nodeEnv - `NODE_ENV` / `DOTENV_ENV` value; defaults to `development`.
+ * @param nodeEnv - Canonical env name. Defaults to ambient
+ *   `DOTENV_ENV || NODE_ENV` only when the caller omits the argument; the body
+ *   never re-reads `process.env`.
  * @returns Candidate dotenv filenames for that environment.
  */
 export function nextjsDotenvFilenames(
-  nodeEnv: string | undefined = process.env.NODE_ENV,
+  nodeEnv: string | undefined = process.env.DOTENV_ENV || process.env.NODE_ENV,
 ): string[] {
-  const canonicalEnv = (process.env.DOTENV_ENV || nodeEnv || "development").trim()
-    || "development"
+  const canonicalEnv = (nodeEnv || "development").trim() || "development"
   const names = [
     `.env.${canonicalEnv}.local`,
   ]

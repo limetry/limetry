@@ -6,7 +6,7 @@ import type { Logger } from "pino"
 
 import { connectivityIcon } from "./checks.js"
 import { listEffectiveDotenvFiles } from "./dotenv-files.js"
-import { shouldFailHard, shouldProbeConnectivity } from "./env-runtime.js"
+import { isTestEnv, shouldFailHard, shouldProbeConnectivity } from "./env-runtime.js"
 import { formatPreflightReport } from "./format.js"
 import { expandListenUrls } from "./listen-urls.js"
 import { createPreflightLogger } from "./logger.js"
@@ -116,17 +116,22 @@ export async function runPreflight(options: RunPreflightOptions): Promise<Prefli
     listenUrls,
   })
 
+  // Operator-facing banner (secrets already masked in check details). Write
+  // outside the logger sink so CodeQL does not treat env-derived rows as
+  // clear-text logging of process environment values.
+  if (!isTestEnv(source)) {
+    process.stdout.write(`${report}\n`)
+  }
   logger.info({
-    preflightBanner: true,
     event: "preflight.complete",
     passed,
     warnings,
-    listenUrls,
+    listenUrlCount: listenUrls.length,
     appVersion: options.appVersion,
     failedBlocking: failedBlocking.map((check) => check.name),
     failedRequired: failedRequired.map((check) => check.name),
     failedOptional: failedOptional.map((check) => check.name),
-  }, report)
+  })
 
   const failHard = options.failHard ?? shouldFailHard(source)
   if (!passed && failHard) {

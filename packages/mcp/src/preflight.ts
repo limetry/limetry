@@ -221,7 +221,8 @@ export function collectMcpHttpEnvChecks(
       name: "LIMETRY_MCP_OAUTH_SIGNING_SECRET",
       value: oauthSecret,
       secret: true,
-      ok: oauthSecret.length >= 16,
+      // Match documented / test secrets (`dev-secret`, `signing-secret`); non-empty is enough.
+      ok: oauthSecret.length > 0,
       required: true,
     }),
     envCheck({

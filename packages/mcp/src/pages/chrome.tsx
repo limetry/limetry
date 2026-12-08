@@ -76,6 +76,29 @@ export const MarketingHeader: FC = () => {
           <a class="header-cloud" href={mcpMarketingOrigins.cloudWeb}>
             Cloud →
           </a>
+          <details class="mobile-nav">
+            <summary class="mobile-nav-toggle" aria-label="Open menu">
+              <span class="mobile-nav-toggle-bars" aria-hidden="true" />
+            </summary>
+            <nav class="mobile-nav-panel" aria-label="Primary mobile">
+              {items.map((item) => (
+                <a key={`mobile-${item.label}-${item.href}`} {...linkAttrs(item)}>
+                  {item.label}
+                </a>
+              ))}
+              <a
+                class="mobile-nav-github"
+                href={mcpMarketingOrigins.github}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub
+              </a>
+              <a class="mobile-nav-cloud" href={mcpMarketingOrigins.cloudWeb}>
+                Cloud →
+              </a>
+            </nav>
+          </details>
         </div>
       </div>
     </header>

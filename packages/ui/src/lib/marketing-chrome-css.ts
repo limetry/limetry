@@ -192,6 +192,116 @@ a:hover { text-decoration: underline; }
   flex-shrink: 0;
 }
 
+/* ── Mobile nav (details/summary; no JS) ─────────────────────────────────── */
+.mobile-nav {
+  position: relative;
+  display: block;
+}
+
+@media (min-width: 900px) {
+  .mobile-nav { display: none; }
+}
+
+.mobile-nav > summary {
+  list-style: none;
+}
+
+.mobile-nav > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mobile-nav-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  border: 1px solid hsl(var(--border));
+  background: transparent;
+  color: hsl(var(--foreground));
+  cursor: pointer;
+}
+
+.mobile-nav-toggle:hover {
+  background: hsl(var(--muted));
+}
+
+.mobile-nav-toggle-bars,
+.mobile-nav-toggle-bars::before,
+.mobile-nav-toggle-bars::after {
+  display: block;
+  width: 1rem;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+  content: "";
+}
+
+.mobile-nav-toggle-bars {
+  position: relative;
+}
+
+.mobile-nav-toggle-bars::before {
+  position: absolute;
+  top: -5px;
+  left: 0;
+}
+
+.mobile-nav-toggle-bars::after {
+  position: absolute;
+  top: 5px;
+  left: 0;
+}
+
+.mobile-nav-panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 50;
+  display: grid;
+  gap: 0.15rem;
+  min-width: 14rem;
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.mobile-nav-panel a {
+  display: block;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.5rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.mobile-nav-panel a:hover {
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+  text-decoration: none;
+}
+
+.mobile-nav-cloud {
+  margin-top: 0.25rem;
+  background: linear-gradient(90deg, #10b981, #06b6d4);
+  color: #fff !important;
+  font-weight: 600 !important;
+  text-align: center;
+}
+
+.mobile-nav-cloud:hover {
+  background: linear-gradient(90deg, #34d399, #22d3ee) !important;
+  color: #fff !important;
+}
+
+@media (max-width: 899px) {
+  .header-ghost span { display: none; }
+}
+
 /* ── Hero ───────────────────────────────────────────────────────────────── */
 .gradient-mesh {
   position: relative;

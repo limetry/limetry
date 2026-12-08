@@ -20,6 +20,8 @@ describe("MCP HTML pages", () => {
     expect(html).toContain("https://limetry.org/blog")
     expect(html).toContain("https://limetry.org/docs/introduction")
     expect(html).toContain("Cloud →")
+    expect(html).toContain("mobile-nav")
+    expect(html).toContain('aria-label="Primary mobile"')
     expect(html).toContain("Evaluate · deny · audit before irreversible tools run")
     expect(html).toContain("Stop irreversible agent")
     expect(html).toContain("Open playground")
