@@ -328,7 +328,7 @@ function stdioConfigurationLines(
   const limetryBaseUrl = trimOrigin(input.limetryBaseUrl ?? resolveLimetryBaseUrl(source))
   return [
     `NODE_ENV: ${source.NODE_ENV ?? process.env.NODE_ENV ?? "development"}`,
-    `Transport: stdio`,
+    "Transport: stdio",
     `Upstream API: ${annotated("LIMETRY_BASE_URL", limetryBaseUrl, source)}`,
   ]
 }
@@ -362,9 +362,11 @@ export async function runMcpHttpPreflight(
     }),
   ]
 
-  const listenUrl = input.listenPort !== undefined
-    ? resolvePublicListenUrl(`http://localhost:${input.listenPort}`, source)
-    : resolvePublicListenUrl(trimOrigin(input.publicBaseUrl), source)
+  const publicBaseUrl = trimOrigin(input.publicBaseUrl)
+  const localListen = input.listenPort !== undefined
+    ? `http://localhost:${input.listenPort}/mcp`
+    : `${publicBaseUrl}/mcp`
+  const listenUrl = resolvePublicListenUrl(localListen, source)
 
   return runPreflight({
     product: "Limetry MCP",
@@ -414,6 +416,8 @@ export async function runMcpStdioPreflight(
     envChecks: [...collectMcpStdioEnvChecks(input, source), ...telemetry.envChecks],
     configuration: [...stdioConfigurationLines(input, source), ...telemetry.configuration],
     probes,
+    // Stdio has no HTTP listen port; conclude with the upstream API the tools call.
+    listenUrl: limetryBaseUrl,
     logger: createStdioSafePreflightLogger("Limetry MCP", source),
     // Stdio without an API key cannot call Limetry.
     failHard: true,

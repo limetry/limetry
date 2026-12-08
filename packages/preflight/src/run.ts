@@ -68,7 +68,8 @@ export type RunPreflightOptions = {
  * Runs env checks + optional connectivity probes, prints the banner, and throws
  * when blocking required checks fail under `failHard`.
  *
- * Side effects: writes structured preflight logs (banner + `preflight.complete`).
+ * Side effects: writes one structured preflight banner log whose closing block
+ * includes listen URLs and `preflight.complete`.
  *
  * @param options - Product name, checks, probes, and runtime policy overrides.
  * @returns All env and connectivity {@link PreflightCheck} rows evaluated.
@@ -117,12 +118,6 @@ export async function runPreflight(options: RunPreflightOptions): Promise<Prefli
 
   logger.info({
     preflightBanner: true,
-    passed,
-    warnings,
-    listenUrls,
-    appVersion: options.appVersion,
-  }, report)
-  logger.info({
     event: "preflight.complete",
     passed,
     warnings,
@@ -131,7 +126,7 @@ export async function runPreflight(options: RunPreflightOptions): Promise<Prefli
     failedBlocking: failedBlocking.map((check) => check.name),
     failedRequired: failedRequired.map((check) => check.name),
     failedOptional: failedOptional.map((check) => check.name),
-  }, "preflight.complete")
+  }, report)
 
   const failHard = options.failHard ?? shouldFailHard(source)
   if (!passed && failHard) {

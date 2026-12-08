@@ -67,6 +67,7 @@ describe("Limetry server preflight", () => {
     expect(report).toContain("  • JWT_SECRET: ••••••••••")
     expect(report).toContain("✅ Database connected successfully (114ms).")
     expect(report).toContain("✨ Preflight Check Passed!")
+    expect(report).toContain("preflight.complete")
     expect(report).not.toContain("preflight.ready")
   })
 })

@@ -28,7 +28,14 @@ describe("formatPreflightReport", () => {
     expect(report).toContain("✅ Database connected successfully (114ms).")
     expect(report).toContain("✨ Preflight Check Passed!")
     expect(report).toContain("🚀 http://localhost:3810")
+    expect(report).toContain("preflight.complete")
     expect(report).toContain(PREFLIGHT_SEPARATOR)
+    expect(report.indexOf("✨ Preflight Check Passed!")).toBeLessThan(
+      report.indexOf("🚀 http://localhost:3810"),
+    )
+    expect(report.indexOf("🚀 http://localhost:3810")).toBeLessThan(
+      report.indexOf("preflight.complete"),
+    )
     expect(report).not.toContain("preflight.ready")
   })
 
