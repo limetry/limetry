@@ -21,7 +21,12 @@
 
 export { connectivityIcon, envCheck } from "./checks.js"
 export { countCommitsSincePush, seedDevVersionEnv } from "./dev-version.js"
-export { annotated, listEffectiveDotenvFiles } from "./dotenv-files.js"
+export {
+  annotated,
+  listEffectiveDotenvFiles,
+  nextjsDotenvFilenames,
+} from "./dotenv-files.js"
+export { loadMonorepoDotenv, type LoadMonorepoDotenvOptions } from "./load-dotenv.js"
 export {
   isNextBuildPhase,
   isProductionRuntime,

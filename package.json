@@ -11,6 +11,8 @@
     "examples/*"
   ],
   "scripts": {
+    "postinstall": "node scripts/ensure-workspace-dists.mjs",
+    "ensure:dists": "node scripts/ensure-workspace-dists.mjs",
     "build:ci": "yarn workspace @limetry/ci build",
     "build:cli": "yarn workspace @limetry/cli build",
     "build:db": "yarn workspace @limetry/db build",
@@ -28,10 +30,11 @@
     "db:setup": "yarn workspace @limetry/db db:setup",
     "build": "yarn build:sdk && yarn build:db && yarn build:preflight && yarn build:server && yarn build:cli && yarn build:ci && yarn build:sql && yarn build:shopify && yarn build:web",
     "dev:cli": "yarn workspace @limetry/cli dev",
-    "dev:mcp": "yarn workspace @limetry/mcp build && node packages/mcp/dist/index.js",
-    "dev:server": "yarn workspace @limetry/server dev",
-    "dev:web": "node scripts/dev-web.mjs",
-    "dev:web:only": "yarn workspace @limetry/web dev",
+    "dev:mcp": "node scripts/ensure-workspace-dists.mjs && yarn workspace @limetry/mcp dev",
+    "dev:mcp:stdio": "node scripts/ensure-workspace-dists.mjs && yarn workspace @limetry/mcp dev:stdio",
+    "dev:server": "node scripts/ensure-workspace-dists.mjs && yarn workspace @limetry/server dev",
+    "dev:web": "node scripts/ensure-workspace-dists.mjs && node scripts/dev-web.mjs",
+    "dev:web:only": "node scripts/ensure-workspace-dists.mjs && yarn workspace @limetry/web dev",
     "dev": "yarn dev:web",
     "docs:api:watch": "typedoc --options typedoc.json --watch",
     "docs:api": "typedoc --options typedoc.json",
@@ -71,8 +74,8 @@
     "build:assistant": "yarn workspace @limetry/assistant build",
     "build:api": "yarn workspace @limetry/api build",
     "build:api:lambda": "yarn workspace @limetry/assistant assistant:ingest && yarn workspace @limetry/api build:lambda",
-    "dev:api": "yarn workspace @limetry/api dev",
-    "dev:assistant": "yarn workspace @limetry/api dev",
+    "dev:api": "node scripts/ensure-workspace-dists.mjs && yarn workspace @limetry/api dev",
+    "dev:assistant": "yarn dev:api",
     "coverage:collect": "node ./scripts/collect-coverage.mjs"
   },
   "devDependencies": {

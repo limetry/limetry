@@ -14,7 +14,7 @@ import { homedir } from "node:os"
 import { dirname, isAbsolute, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
-import dotenvx from "@dotenvx/dotenvx"
+import { loadMonorepoDotenv } from "@limetry/preflight"
 import { Client } from "pg"
 
 import {
@@ -157,11 +157,7 @@ function destroySqlite(): void {
  */
 async function main(): Promise<void> {
   const command = process.argv[2]
-  dotenvx.config({
-    path: repoRoot,
-    convention: "nextjs",
-    quiet: true,
-  })
+  loadMonorepoDotenv({ path: repoRoot })
 
   const dialect = resolveDatabaseDialect()
   const schema = readDatabaseSchemaName()

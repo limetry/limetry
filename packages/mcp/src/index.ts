@@ -7,6 +7,7 @@
  * defaults via {@link resolveLimetryBaseUrl}.
  *
  * For the hosted remote endpoint see `http-server.ts` / `lambda.ts`.
+ * Local HTTP: `yarn dev:mcp` / `limetry-mcp-http`.
  *
  * @packageDocumentation
  */
@@ -15,7 +16,10 @@ import { resolveLimetryBaseUrl } from "@limetry/sdk"
 import { serveStdio } from "@modelcontextprotocol/server/stdio"
 
 import { createLimetryMcpServer } from "./create-server.js"
+import { loadDotenv } from "./load-dotenv.js"
 import { runMcpStdioPreflight } from "./preflight.js"
+
+loadDotenv()
 
 /**
  * Bearer token used for all Limetry API calls.

@@ -1,24 +1,44 @@
 /**
  * Dotenv file discovery and default-value annotation for preflight context lines.
+ *
+ * Listing matches `@dotenvx/dotenvx` `convention: "nextjs"` so development
+ * never claims `.env.production` is effective, and production never claims
+ * `.env.development`.
  */
 
 import { existsSync } from "node:fs"
 import { join, relative, resolve } from "node:path"
 
-const DOTENV_NAMES = [
-  ".env",
-  ".env.local",
-  ".env.development",
-  ".env.development.local",
-  ".env.production",
-  ".env.production.local",
-]
+/**
+ * Dotenv basenames dotenvx loads for Next.js convention at a given `NODE_ENV`.
+ *
+ * Order matches dotenvx `helpers/conventions.js` for `nextjs` (most specific
+ * first). Discovery only reports files that exist.
+ *
+ * @param nodeEnv - `NODE_ENV` / `DOTENV_ENV` value; defaults to `development`.
+ * @returns Candidate dotenv filenames for that environment.
+ */
+export function nextjsDotenvFilenames(
+  nodeEnv: string | undefined = process.env.NODE_ENV,
+): string[] {
+  const canonicalEnv = (process.env.DOTENV_ENV || nodeEnv || "development").trim()
+    || "development"
+  const names = [
+    `.env.${canonicalEnv}.local`,
+  ]
+  if (canonicalEnv !== "test") {
+    names.push(".env.local")
+  }
+  names.push(`.env.${canonicalEnv}`, ".env")
+  return names
+}
 
 /**
- * Human-readable list of dotenv files that dotenvx would load from `cwd` upward,
- * or a Vercel note when `source.VERCEL` is set.
+ * Human-readable list of dotenv files that dotenvx would load from `cwd` upward
+ * for the current Next.js convention env, or a Vercel note when `source.VERCEL`
+ * is set.
  *
- * @param source - Injected env bag (checks `VERCEL`); defaults to `process.env` at call site.
+ * @param source - Injected env bag (`VERCEL`, `NODE_ENV`, `DOTENV_ENV`).
  * @param cwd - Starting directory for upward dotenv discovery; defaults to `process.cwd()`.
  * @returns Comma-separated relative paths, a Vercel note, or `"none (process.env only)"`.
  */
@@ -29,11 +49,12 @@ export function listEffectiveDotenvFiles(
   if (source.VERCEL) {
     return "Vercel project environment (dotenvx skipped)"
   }
+  const names = nextjsDotenvFilenames(source.DOTENV_ENV || source.NODE_ENV)
   const roots = [cwd, join(cwd, ".."), join(cwd, "../..")]
   const found: string[] = []
   const seen = new Set<string>()
   for (const root of roots) {
-    for (const name of DOTENV_NAMES) {
+    for (const name of names) {
       const absolute = resolve(root, name)
       if (!existsSync(absolute) || seen.has(absolute)) {
         continue

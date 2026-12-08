@@ -7,7 +7,7 @@ import { EventEmitter } from "node:events"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 
-import dotenvx from "@dotenvx/dotenvx"
+import { loadMonorepoDotenv } from "@limetry/preflight"
 import { withSentryConfig } from "@sentry/nextjs/config"
 import { createMDX } from "fumadocs-mdx/next"
 import type { NextConfig } from "next"
@@ -17,9 +17,7 @@ EventEmitter.defaultMaxListeners = 30
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(dirname, "../..")
 
-if (!process.env.VERCEL) {
-  dotenvx.config({ path: repoRoot, convention: "nextjs", quiet: true })
-}
+loadMonorepoDotenv({ path: repoRoot })
 
 /**
  * Static/prod builds often load the local `.env` (localhost Cloud URL). Never

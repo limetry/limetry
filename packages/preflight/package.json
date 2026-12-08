@@ -47,10 +47,14 @@
     "pino": "^10.4.0"
   },
   "peerDependencies": {
+    "@dotenvx/dotenvx": ">=1.0.0",
     "ioredis": "^5.0.0",
     "pg": "^8.0.0"
   },
   "peerDependenciesMeta": {
+    "@dotenvx/dotenvx": {
+      "optional": true
+    },
     "ioredis": {
       "optional": true
     },
@@ -59,6 +63,7 @@
     }
   },
   "devDependencies": {
+    "@dotenvx/dotenvx": "^2.38.2",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "5.1.2",
