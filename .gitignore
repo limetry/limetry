@@ -1,4 +1,5 @@
 target/
+limetry-wt-*/
 /.yarn/*
 !/.yarn/releases
 !/.yarn/releases/**

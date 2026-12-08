@@ -46,7 +46,7 @@ export const ConsentPage: FC<ConsentPageProps> = ({ query }) => {
               if (!value) {
                 return null
               }
-              return <input type="hidden" name={name} value={value} />
+              return <input key={name} type="hidden" name={name} value={value} />
             })}
             <div class="field">
               <label for="limetry_token">Limetry API token</label>

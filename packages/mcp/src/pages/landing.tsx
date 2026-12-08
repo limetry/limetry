@@ -137,7 +137,7 @@ export const LandingPage: FC<LandingPageProps> = ({
               </thead>
               <tbody>
                 {TOOLS.map((tool) => (
-                  <tr>
+                  <tr key={tool.name}>
                     <td><code class="mono">{tool.name}</code></td>
                     <td>{tool.purpose}</td>
                     <td><span class="pill">{tool.kind}</span></td>

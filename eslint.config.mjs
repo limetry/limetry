@@ -64,6 +64,7 @@ export default tseslint.config(
       "packages/cloud/**",
       "packages/pulumi-neon/**",
       "target/**",
+      "limetry-wt-*/**",
     ],
   },
   {
@@ -176,6 +177,25 @@ export default tseslint.config(
     files: ["**/*.mjs", "packages/limetry-skill/**"],
     rules: {
       "tsdoc/syntax": "off",
+    },
+  },
+  {
+    files: [
+      "packages/mcp/**/*.ts",
+      "packages/mcp/**/*.tsx",
+    ],
+    rules: {
+      /**
+       * Hono JSX emits HTML attribute names (`class`, `for`, `autocomplete`),
+       * not React DOM props. Keep `jsx-key`; drop React property remapping.
+       */
+      "react/no-unknown-property": "off",
+      ...Object.fromEntries(
+        Object.keys(betterTailwind.configs["stylistic-error"].rules).map((rule) => [
+          rule,
+          "off",
+        ]),
+      ),
     },
   },
   {
