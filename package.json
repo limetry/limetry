@@ -11,7 +11,7 @@
     "examples/*"
   ],
   "scripts": {
-    "prepare": "yarn build:sdk && yarn build:evaluate && yarn build:preflight && yarn build:assistant && yarn build:api && yarn workspace @limetry/ui build",
+    "postinstall": "yarn build:sdk && yarn build:evaluate && yarn build:preflight && yarn build:assistant && yarn build:api && yarn workspace @limetry/ui build",
     "build:ci": "yarn workspace @limetry/ci build",
     "build:cli": "yarn workspace @limetry/cli build",
     "build:db": "yarn workspace @limetry/db build",
