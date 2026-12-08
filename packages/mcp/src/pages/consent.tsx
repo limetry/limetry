@@ -6,6 +6,7 @@
 
 import type { FC } from "hono/jsx"
 
+import { BrandMark } from "./chrome.js"
 import { DocumentShell } from "./layout.js"
 
 export type ConsentPageProps = {
@@ -32,12 +33,11 @@ export const ConsentPage: FC<ConsentPageProps> = ({ query }) => {
     <DocumentShell title="Connect Limetry" description="Authorize a Claude or MCP client with your Limetry API token.">
       <div class="consent-shell">
         <main class="card consent-card">
-          <a class="brand" href="/" style={{ marginBottom: "1rem" }}>
-            <span class="brand-mark" aria-hidden="true">L</span>
-            <span>Limetry</span>
-          </a>
+          <div style={{ marginBottom: "1rem" }}>
+            <BrandMark href="/" />
+          </div>
           <h1 style={{ fontSize: "1.35rem", marginBottom: "0.5rem" }}>Connect Limetry</h1>
-          <p class="lede" style={{ fontSize: "0.95rem", marginBottom: "1rem" }}>
+          <p class="section-lede" style={{ marginBottom: "1rem" }}>
             Paste a Limetry API token from your Cloud portal or OSS server. Claude will use it only for this connection.
           </p>
           <form method="post" action="/authorize/consent">

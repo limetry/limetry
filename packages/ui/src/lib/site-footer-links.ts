@@ -5,7 +5,7 @@
  * resolve to the OSS web origin. OpenAPI points at the caller's API surface.
  */
 
-import { isAbsoluteHttpHref, isLimetryFamilyHref } from "./link-href"
+import { isAbsoluteHttpHref, isLimetryFamilyHref } from "./link-href.js"
 
 /**
  * One footer destination.

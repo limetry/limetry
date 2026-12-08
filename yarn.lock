@@ -3084,6 +3084,7 @@ __metadata:
   dependencies:
     "@hono/node-server": "npm:^1.19.17"
     "@limetry/sdk": "npm:^1.2.112"
+    "@limetry/ui": "npm:^1.2.112"
     "@modelcontextprotocol/client": "npm:^2.4.0"
     "@modelcontextprotocol/hono": "npm:^2.0.2"
     "@modelcontextprotocol/server": "npm:^2.4.0"

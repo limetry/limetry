@@ -2,6 +2,11 @@
  * Marketing hero with rotating blurb, CTAs, and outcome stats.
  */
 
+import {
+  SITE_HERO_BADGE,
+  SITE_HERO_FOOTNOTE,
+  SITE_HERO_STATS,
+} from "@limetry/ui/site-hero-copy"
 import Link from "next/link"
 
 import { IconAccent } from "@/components/brand"
@@ -40,7 +45,7 @@ export function Hero(): React.JSX.Element {
             px-4 py-1.5 text-sm font-medium text-primary
           ">
             <span className="size-1.5 animate-pulse rounded-full bg-primary" />
-            Evaluate · deny · audit before irreversible tools run
+            {SITE_HERO_BADGE}
           </div>
 
           <RotatingHeroBlurb />
@@ -88,12 +93,7 @@ export function Hero(): React.JSX.Element {
           <div className="
             mt-14 flex flex-wrap items-center justify-center gap-8 text-sm text-muted-foreground
           ">
-            {[
-              { label: "in the agent loop", value: "Evaluate" },
-              { label: "with reasons + receipts", value: "Deny" },
-              { label: "privacy-safe records", value: "Audit" },
-              { label: "allow · deny · wait", value: "Outcomes" },
-            ].map((stat) => (
+            {SITE_HERO_STATS.map((stat) => (
               <div key={stat.label} className="flex flex-col items-center gap-0.5">
                 <span className="text-2xl font-black text-foreground">{stat.value}</span>
                 <span>{stat.label}</span>
@@ -102,9 +102,7 @@ export function Hero(): React.JSX.Element {
           </div>
 
           <p className="mx-auto mt-10 max-w-xl text-center text-xs/relaxed text-muted-foreground">
-            Open-source MCP, CLI, and Limetry SDKs for TypeScript (`@limetry/sdk`) and
-            Python (`limetry`). Policy checks run on the self-run server. Audit stores
-            privacy-safe records by default — see data minimization docs.
+            {SITE_HERO_FOOTNOTE}
           </p>
         </div>
       </div>

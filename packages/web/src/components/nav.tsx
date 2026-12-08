@@ -6,6 +6,7 @@
 
 import type { NavItem } from "@limetry/ui/drawer"
 import { SiteHeader, type SiteHeaderLinkProps } from "@limetry/ui/site-header"
+import { buildSiteNavLinks } from "@limetry/ui/site-nav-links"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
@@ -34,19 +35,15 @@ type NavProps = {
  * @returns Flat top-level nav items.
  */
 function buildNavItems(docsChildren: NavItem[]): NavItem[] {
-  return [
-    { href: "/", label: "Home" },
-    { href: `${siteUrls.api}`, label: "API" },
-    { href: "/blog", label: "Blog" },
-    { href: "/community", label: "Community" },
-    {
-      href: "/docs/introduction",
-      label: "Docs",
-      children: docsChildren.length > 0 ? docsChildren : undefined,
-    },
-    { href: "/examples", label: "Examples" },
-    // { href: "/signup", label: "Get started" },
-  ]
+  return buildSiteNavLinks({
+    ossWebOrigin: siteUrls.web,
+    apiOrigin: siteUrls.api,
+    ossLinksRelative: true,
+  }).map((item) => (
+    item.label === "Docs" && docsChildren.length > 0
+      ? { ...item, children: docsChildren }
+      : item
+  ))
 }
 
 /**

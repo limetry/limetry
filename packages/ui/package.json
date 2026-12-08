@@ -47,6 +47,21 @@
       "import": "./src/lib/site-footer-links.ts",
       "default": "./src/lib/site-footer-links.ts"
     },
+    "./site-nav-links": {
+      "types": "./dist/lib/site-nav-links.d.ts",
+      "import": "./src/lib/site-nav-links.ts",
+      "default": "./src/lib/site-nav-links.ts"
+    },
+    "./site-hero-copy": {
+      "types": "./dist/lib/site-hero-copy.d.ts",
+      "import": "./src/lib/site-hero-copy.ts",
+      "default": "./src/lib/site-hero-copy.ts"
+    },
+    "./marketing-chrome-css": {
+      "types": "./dist/lib/marketing-chrome-css.d.ts",
+      "import": "./src/lib/marketing-chrome-css.ts",
+      "default": "./src/lib/marketing-chrome-css.ts"
+    },
     "./link-href": {
       "types": "./dist/lib/link-href.d.ts",
       "import": "./src/lib/link-href.ts",
