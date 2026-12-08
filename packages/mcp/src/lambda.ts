@@ -13,6 +13,7 @@ import type { Hono } from "hono"
 import { handle } from "hono/aws-lambda"
 
 import { createLimetryMcpHttpApp } from "./create-http-app.js"
+import { runMcpHttpPreflight } from "./preflight.js"
 
 /**
  * Promise-only Lambda handler (Node.js 24+ rejects callback-style handlers).
@@ -24,6 +25,7 @@ type ProxyHandler = (
 
 let cachedApp: Hono<{ Variables: { parsedBody?: unknown } }> | undefined
 let cachedHandler: ProxyHandler | undefined
+let initPromise: Promise<ProxyHandler> | undefined
 
 /**
  * Resolves env for the MCP HTTP app.
@@ -53,18 +55,25 @@ function resolveAppOptions(): Parameters<typeof createLimetryMcpHttpApp>[0] {
 }
 
 /**
- * Lazily builds and caches the Hono → API Gateway proxy handler.
+ * Lazily builds and caches the Hono → API Gateway proxy handler after preflight.
  *
  * @returns Configured Lambda handler.
  */
-function resolveHandler(): ProxyHandler {
+async function resolveHandler(): Promise<ProxyHandler> {
   if (cachedHandler) {
     return cachedHandler
   }
-  const app = createLimetryMcpHttpApp(resolveAppOptions())
-  cachedApp = app
-  cachedHandler = handle(app) as unknown as ProxyHandler
-  return cachedHandler
+  if (!initPromise) {
+    initPromise = (async () => {
+      const options = resolveAppOptions()
+      await runMcpHttpPreflight(options)
+      const app = createLimetryMcpHttpApp(options)
+      cachedApp = app
+      cachedHandler = handle(app) as unknown as ProxyHandler
+      return cachedHandler
+    })()
+  }
+  return initPromise
 }
 
 /**
@@ -78,7 +87,7 @@ export async function handler(
   event: APIGatewayProxyEventV2,
   context: Context,
 ): Promise<APIGatewayProxyStructuredResultV2> {
-  const resolved = resolveHandler()
+  const resolved = await resolveHandler()
   return resolved(event, context)
 }
 

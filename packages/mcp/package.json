@@ -49,11 +49,13 @@
   },
   "dependencies": {
     "@hono/node-server": "^1.19.17",
+    "@limetry/preflight": "^1.2.112",
     "@limetry/sdk": "^1.2.112",
     "@limetry/ui": "^1.2.112",
     "@modelcontextprotocol/hono": "^2.0.2",
     "@modelcontextprotocol/server": "^2.4.0",
     "hono": "^4.13.23",
+    "pino": "^10.4.0",
     "pkce-challenge": "^5.0.0",
     "zod": "^4.6.7"
   },
