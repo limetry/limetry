@@ -2,7 +2,10 @@
  * HTTP smoke tests for remote MCP discovery + health.
  */
 
-import { describe, expect, it } from "vitest"
+import { createServer } from "node:http"
+
+import { getRequestListener } from "@hono/node-server"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 import { createLimetryMcpHttpApp } from "./create-http-app.js"
 
@@ -55,6 +58,39 @@ describe("createLimetryMcpHttpApp", () => {
       body: JSON.stringify({ jsonrpc: "2.0", method: "initialize", id: 1, params: {} }),
     })
     expect(res.status).toBe(401)
+  })
+
+  describe("node-server listener", () => {
+    let base = ""
+    let server: ReturnType<typeof createServer>
+
+    beforeAll(async () => {
+      server = createServer(getRequestListener(app.fetch))
+      await new Promise<void>((resolve) => {
+        server.listen(0, "127.0.0.1", () => resolve())
+      })
+      const address = server.address()
+      if (!address || typeof address === "string") {
+        throw new Error("failed to bind node-server test listener")
+      }
+      base = `http://127.0.0.1:${address.port}`
+    })
+
+    afterAll(async () => {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()))
+      })
+    })
+
+    it("returns 401 for unauthorized /mcp through getRequestListener", async () => {
+      const res = await fetch(`${base}/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", method: "initialize", id: 1, params: {} }),
+      })
+      expect(res.status).toBe(401)
+      expect(res.headers.get("www-authenticate")).toMatch(/Bearer/i)
+    })
   })
 
   it("renders consent page", async () => {

@@ -11,6 +11,8 @@ import { createServer } from "node:http"
 import { dirname, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
+import { getRequestListener } from "@hono/node-server"
+
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const remoteUrl = (process.env.LIMETRY_MCP_SMOKE_URL ?? "https://mcp.limetry.org").replace(/\/$/, "")
 const skipRemote = process.env.LIMETRY_MCP_SMOKE_SKIP_REMOTE === "1"
@@ -98,7 +100,7 @@ async function runLocal() {
     limetryBaseUrl: "https://api.smoke.local",
   })
 
-  const server = createServer(app)
+  const server = createServer(getRequestListener(app.fetch))
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve))
   const address = server.address()
   if (!address || typeof address === "string") {
@@ -108,12 +110,18 @@ async function runLocal() {
   try {
     await smokeAgainstBase(base)
     await check(`${base} index`, async () => {
-      const res = await fetch(`${base}/`)
+      const res = await fetch(`${base}/`, {
+        headers: { host: "127.0.0.1" },
+        signal: AbortSignal.timeout(8_000),
+      })
       if (res.status !== 200) throw new Error(`status ${res.status}`)
       const html = await res.text()
       if (!html.includes("Limetry MCP")) throw new Error("missing index title")
     })
   } finally {
+    if (typeof server.closeAllConnections === "function") {
+      server.closeAllConnections()
+    }
     await new Promise((resolve, reject) => {
       server.close((error) => (error ? reject(error) : resolve()))
     })

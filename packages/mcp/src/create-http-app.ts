@@ -28,6 +28,23 @@ type McpHonoEnv = {
   }
 }
 
+type BearerAuthInfo = {
+  token: string
+}
+
+/**
+ * Narrows requireBearerAuth success values without `instanceof Response`.
+ * Node's fetch realm and `@hono/node-server` do not share one Response constructor.
+ */
+function isBearerAuthInfo(value: unknown): value is BearerAuthInfo {
+  return (
+    typeof value === "object"
+    && value !== null
+    && "token" in value
+    && typeof (value as BearerAuthInfo).token === "string"
+  )
+}
+
 /**
  * Options for {@link createLimetryMcpHttpApp}.
  */
@@ -136,7 +153,7 @@ export function createLimetryMcpHttpApp(options: CreateLimetryMcpHttpAppOptions)
 
   app.all(mcpPath, async (c) => {
     const auth = await authGate(c.req.raw)
-    if (auth instanceof Response) {
+    if (!isBearerAuthInfo(auth)) {
       return auth
     }
     return mcpHandler.fetch(c.req.raw, {
