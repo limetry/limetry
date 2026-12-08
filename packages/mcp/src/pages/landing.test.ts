@@ -5,8 +5,8 @@
 import { renderToString } from "hono/jsx/dom/server"
 import { describe, expect, it } from "vitest"
 
-import { LandingPage } from "./landing.js"
 import { ConsentPage } from "./consent.js"
+import { LandingPage } from "./landing.js"
 
 describe("MCP HTML pages", () => {
   it("renders branded landing with playground hooks", async () => {
