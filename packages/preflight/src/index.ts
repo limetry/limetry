@@ -26,7 +26,6 @@ export {
   listEffectiveDotenvFiles,
   nextjsDotenvFilenames,
 } from "./dotenv-files.js"
-export { loadMonorepoDotenv, type LoadMonorepoDotenvOptions } from "./load-dotenv.js"
 export {
   isNextBuildPhase,
   isProductionRuntime,
@@ -41,6 +40,7 @@ export {
   lanIPv4Addresses,
   resolvePublicListenUrl,
 } from "./listen-urls.js"
+export { loadMonorepoDotenv, type LoadMonorepoDotenvOptions } from "./load-dotenv.js"
 export { createPreflightLogger, type Logger } from "./logger.js"
 export { maskSecret, redactDatabaseUrl } from "./mask.js"
 export {
