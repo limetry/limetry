@@ -17,7 +17,11 @@ EventEmitter.defaultMaxListeners = 30
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(dirname, "../..")
 
+const buildNodeEnv = process.env.NODE_ENV
 loadMonorepoDotenv({ path: repoRoot })
+if (buildNodeEnv !== undefined) {
+  Object.assign(process.env, { NODE_ENV: buildNodeEnv })
+}
 
 /**
  * Static/prod builds often load the local `.env` (localhost Cloud URL). Never
