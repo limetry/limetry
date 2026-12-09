@@ -122,6 +122,7 @@ export function formatPreflightReport(input: {
     PREFLIGHT_SEPARATOR,
     outcome,
     ...listenLines,
+    "preflight.complete",
     PREFLIGHT_SEPARATOR,
   ].join("\n")
 }

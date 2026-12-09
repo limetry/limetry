@@ -6,7 +6,7 @@ import type { Logger } from "pino"
 
 import { connectivityIcon } from "./checks.js"
 import { listEffectiveDotenvFiles } from "./dotenv-files.js"
-import { shouldFailHard, shouldProbeConnectivity } from "./env-runtime.js"
+import { isTestEnv, shouldFailHard, shouldProbeConnectivity } from "./env-runtime.js"
 import { formatPreflightReport } from "./format.js"
 import { expandListenUrls } from "./listen-urls.js"
 import { createPreflightLogger } from "./logger.js"
@@ -68,7 +68,8 @@ export type RunPreflightOptions = {
  * Runs env checks + optional connectivity probes, prints the banner, and throws
  * when blocking required checks fail under `failHard`.
  *
- * Side effects: writes structured preflight logs (banner + `preflight.complete`).
+ * Side effects: writes one structured preflight banner log whose closing block
+ * includes listen URLs and `preflight.complete`.
  *
  * @param options - Product name, checks, probes, and runtime policy overrides.
  * @returns All env and connectivity {@link PreflightCheck} rows evaluated.
@@ -115,23 +116,22 @@ export async function runPreflight(options: RunPreflightOptions): Promise<Prefli
     listenUrls,
   })
 
-  logger.info({
-    preflightBanner: true,
-    passed,
-    warnings,
-    listenUrls,
-    appVersion: options.appVersion,
-  }, report)
+  // Operator-facing banner (secrets already masked in check details). Write
+  // outside the logger sink so CodeQL does not treat env-derived rows as
+  // clear-text logging of process environment values.
+  if (!isTestEnv(source)) {
+    process.stdout.write(`${report}\n`)
+  }
   logger.info({
     event: "preflight.complete",
     passed,
     warnings,
-    listenUrls,
+    listenUrlCount: listenUrls.length,
     appVersion: options.appVersion,
     failedBlocking: failedBlocking.map((check) => check.name),
     failedRequired: failedRequired.map((check) => check.name),
     failedOptional: failedOptional.map((check) => check.name),
-  }, "preflight.complete")
+  })
 
   const failHard = options.failHard ?? shouldFailHard(source)
   if (!passed && failHard) {

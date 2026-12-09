@@ -11,6 +11,7 @@ export default defineConfig({
         "src/create-http-app.ts",
         "src/limetry-client.ts",
         "src/lambda.ts",
+        "src/preflight.ts",
         "src/schemas.ts",
         "src/oauth/**/*.ts",
         "src/pages/**/*.{ts,tsx}",

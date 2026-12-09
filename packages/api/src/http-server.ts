@@ -6,12 +6,14 @@ import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import { loadAssistantEnv } from "@limetry/assistant"
-import { seedDevVersionEnv } from "@limetry/preflight"
+import { loadMonorepoDotenv, seedDevVersionEnv } from "@limetry/preflight"
 import { AppVersion } from "@limetry/sdk"
 
 import { createApiApp } from "./create-app.js"
 
-seedDevVersionEnv(resolve(dirname(fileURLToPath(import.meta.url)), "../../.."))
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..")
+loadMonorepoDotenv({ path: repoRoot, overload: true })
+seedDevVersionEnv(repoRoot)
 
 const env = loadAssistantEnv()
 const app = await createApiApp(env)

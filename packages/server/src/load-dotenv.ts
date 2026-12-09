@@ -5,7 +5,7 @@
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
-import dotenvx from "@dotenvx/dotenvx"
+import { loadMonorepoDotenv } from "@limetry/preflight"
 
 /**
  * Absolute path to the limetry monorepo root (three levels above this file).
@@ -15,15 +15,11 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../../..")
 /**
  * Loads the monorepo root `.env` via `@dotenvx/dotenvx` without logging.
  *
- * Uses `overload: true` so repo `.env` wins over stale debugger / shell exports.
+ * Uses Next.js convention so development does not load `.env.production`, and
+ * `overload: true` so repo `.env` wins over stale debugger / shell exports.
  *
  * @returns Nothing.
  */
 export function loadDotenv(): void {
-  dotenvx.config({
-    path: repoRoot,
-    convention: "nextjs",
-    quiet: true,
-    overload: true,
-  })
+  loadMonorepoDotenv({ path: repoRoot, overload: true })
 }

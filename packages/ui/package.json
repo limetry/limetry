@@ -44,11 +44,31 @@
     },
     "./site-footer-links": {
       "types": "./dist/lib/site-footer-links.d.ts",
+      "node": "./dist/lib/site-footer-links.js",
       "import": "./src/lib/site-footer-links.ts",
       "default": "./src/lib/site-footer-links.ts"
     },
+    "./site-nav-links": {
+      "types": "./dist/lib/site-nav-links.d.ts",
+      "node": "./dist/lib/site-nav-links.js",
+      "import": "./src/lib/site-nav-links.ts",
+      "default": "./src/lib/site-nav-links.ts"
+    },
+    "./site-hero-copy": {
+      "types": "./dist/lib/site-hero-copy.d.ts",
+      "node": "./dist/lib/site-hero-copy.js",
+      "import": "./src/lib/site-hero-copy.ts",
+      "default": "./src/lib/site-hero-copy.ts"
+    },
+    "./marketing-chrome-css": {
+      "types": "./dist/lib/marketing-chrome-css.d.ts",
+      "node": "./dist/lib/marketing-chrome-css.js",
+      "import": "./src/lib/marketing-chrome-css.ts",
+      "default": "./src/lib/marketing-chrome-css.ts"
+    },
     "./link-href": {
       "types": "./dist/lib/link-href.d.ts",
+      "node": "./dist/lib/link-href.js",
       "import": "./src/lib/link-href.ts",
       "default": "./src/lib/link-href.ts"
     },
@@ -75,7 +95,7 @@
     "tailwind.config.ts"
   ],
   "scripts": {
-    "build": "tsup src/index.ts --format esm,cjs --clean --out-dir dist && yarn run -T tsgo -p tsconfig.build.json",
+    "build": "tsup src/index.ts --format esm,cjs --clean --out-dir dist && tsup src/lib/link-href.ts src/lib/site-footer-links.ts src/lib/site-nav-links.ts src/lib/site-hero-copy.ts src/lib/marketing-chrome-css.ts --format esm --out-dir dist/lib && yarn run -T tsgo -p tsconfig.build.json",
     "typecheck": "yarn run -T tsgo -p tsconfig.json --noEmit",
     "test": "vitest run"
   },

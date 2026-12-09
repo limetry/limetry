@@ -22,37 +22,15 @@ export const DocumentShell: FC<DocumentShellProps> = ({
   children,
   description = "Limetry MCP — agent action governance over Model Context Protocol.",
 }) => (
-  <html lang="en">
+  <html lang="en" class="dark">
     <head>
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="description" content={description} />
       <title>{title}</title>
+      <link rel="icon" href="https://limetry.org/favicon.ico" />
       <style>{brandStyles}</style>
     </head>
     <body>{children}</body>
   </html>
-)
-
-export type SiteHeaderProps = {
-  mcpPath: string
-  docsUrl: string
-}
-
-/**
- * Top navigation for the MCP landing surfaces.
- */
-export const SiteHeader: FC<SiteHeaderProps> = ({ mcpPath, docsUrl }) => (
-  <header class="topbar">
-    <a class="brand" href="/">
-      <span class="brand-mark" aria-hidden="true">L</span>
-      <span>Limetry MCP</span>
-    </a>
-    <nav class="nav">
-      <a href="#connect">Connect</a>
-      <a href="#playground">Playground</a>
-      <a href={mcpPath}>Endpoint</a>
-      <a href={docsUrl} rel="noreferrer" target="_blank">Docs</a>
-    </nav>
-  </header>
 )

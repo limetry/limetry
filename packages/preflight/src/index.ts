@@ -8,17 +8,24 @@
  * the **call site only**). Helpers that already receive `source` must not read
  * ambient `process.env` again — that breaks tests and hides missing keys.
  *
- * Product adapters (web, servers) should:
+ * Product adapters (web, servers, MCP) should:
  * 1. Parse a typed env object (Zod) for owned secrets/settings.
  * 2. Pass the same `source` bag into `runPreflight` / probes for deployment
  *    flags (`NODE_ENV`, `VERCEL_*`, `NEXT_PHASE`) and shared origin resolvers.
+ * 3. Always pass `listenUrl` (public / local listen origin, or upstream for
+ *    stdio transports) so the closing banner block ends with the ready URL and
+ *    `preflight.complete`.
  *
  * @packageDocumentation
  */
 
 export { connectivityIcon, envCheck } from "./checks.js"
 export { countCommitsSincePush, seedDevVersionEnv } from "./dev-version.js"
-export { annotated, listEffectiveDotenvFiles } from "./dotenv-files.js"
+export {
+  annotated,
+  listEffectiveDotenvFiles,
+  nextjsDotenvFilenames,
+} from "./dotenv-files.js"
 export {
   isNextBuildPhase,
   isProductionRuntime,
@@ -33,6 +40,7 @@ export {
   lanIPv4Addresses,
   resolvePublicListenUrl,
 } from "./listen-urls.js"
+export { loadMonorepoDotenv, type LoadMonorepoDotenvOptions } from "./load-dotenv.js"
 export { createPreflightLogger, type Logger } from "./logger.js"
 export { maskSecret, redactDatabaseUrl } from "./mask.js"
 export {

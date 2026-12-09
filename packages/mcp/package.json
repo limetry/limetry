@@ -38,7 +38,8 @@
   "scripts": {
     "build": "tsc",
     "build:lambda": "node scripts/build-lambda-bundle.mjs",
-    "dev": "tsc --watch",
+    "dev": "tsx watch src/http-server.ts",
+    "dev:stdio": "tsx watch src/index.ts",
     "start": "node dist/index.js",
     "start:http": "node dist/http-server.js",
     "test": "vitest run",
@@ -48,11 +49,15 @@
     "typecheck": "yarn run -T tsgo -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@dotenvx/dotenvx": "^2.38.2",
     "@hono/node-server": "^1.19.17",
+    "@limetry/preflight": "^1.2.112",
     "@limetry/sdk": "^1.2.112",
+    "@limetry/ui": "^1.2.112",
     "@modelcontextprotocol/hono": "^2.0.2",
     "@modelcontextprotocol/server": "^2.4.0",
     "hono": "^4.13.23",
+    "pino": "^10.4.0",
     "pkce-challenge": "^5.0.0",
     "zod": "^4.6.7"
   },
@@ -62,6 +67,7 @@
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "5.1.2",
     "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
     "typescript": "^5.8.2",
     "vitest": "5.1.2"
   },

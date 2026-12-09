@@ -32,7 +32,8 @@ jobs:
         run: >-
           yarn build:sdk && yarn build:evaluate && yarn build:preflight &&
           yarn build:assistant && yarn build:api &&
-          yarn build:sql && yarn build:shopify && yarn build:ci
+          yarn build:sql && yarn build:shopify && yarn build:ci &&
+          yarn workspace @limetry/ui build
       - name: Typecheck TypeScript packages
         run: yarn typecheck
       - name: Build TypeScript packages

@@ -7,6 +7,7 @@
  * defaults via {@link resolveLimetryBaseUrl}.
  *
  * For the hosted remote endpoint see `http-server.ts` / `lambda.ts`.
+ * Local HTTP: `yarn dev:mcp` / `limetry-mcp-http`.
  *
  * @packageDocumentation
  */
@@ -15,15 +16,26 @@ import { resolveLimetryBaseUrl } from "@limetry/sdk"
 import { serveStdio } from "@modelcontextprotocol/server/stdio"
 
 import { createLimetryMcpServer } from "./create-server.js"
+import { loadDotenv } from "./load-dotenv.js"
+import { runMcpStdioPreflight } from "./preflight.js"
+
+loadDotenv()
 
 /**
  * Bearer token used for all Limetry API calls.
  */
 const API_KEY = process.env.LIMETRY_API_KEY ?? process.env.LIMETRY_BEARER_TOKEN ?? ""
+const baseUrl = resolveLimetryBaseUrl()
 
-if (!API_KEY) {
+try {
+  await runMcpStdioPreflight({
+    apiKey: API_KEY,
+    limetryBaseUrl: baseUrl,
+  })
+} catch (error: unknown) {
+  const message = error instanceof Error ? error.message : String(error)
   process.stderr.write(
-    "Error: LIMETRY_API_KEY environment variable is required.\n"
+    `Error: ${message}\n`
     + "Run `limetry setup` or set LIMETRY_API_KEY / LIMETRY_BEARER_TOKEN in your MCP config.\n",
   )
   process.exit(1)
@@ -31,5 +43,5 @@ if (!API_KEY) {
 
 await serveStdio(() => createLimetryMcpServer({
   apiKey: API_KEY,
-  baseUrl: resolveLimetryBaseUrl(),
+  baseUrl,
 }))

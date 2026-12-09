@@ -32,6 +32,7 @@
   },
   "dependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
+    "@limetry/preflight": "^1.2.112",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.2",
     "pg": "^8.23.1"
