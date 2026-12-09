@@ -5,7 +5,7 @@
  * surfaces (MCP, API landing, Cloud) so the header chrome matches everywhere.
  */
 
-import { isAbsoluteHttpHref, isLimetryFamilyHref } from "./link-href.js"
+import { isAbsoluteHttpHref, isLimetryFamilyHref } from "./link-href"
 
 /**
  * One top-level site navigation destination.
