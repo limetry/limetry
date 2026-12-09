@@ -193,80 +193,80 @@ a:hover { text-decoration: underline; }
 }
 
 /* ── Mobile nav (details/summary; no JS) ─────────────────────────────────── */
-.mobile-nav {
+.site-header-shell {
   position: relative;
-  display: block;
+  z-index: 40;
 }
 
-@media (min-width: 900px) {
-  .mobile-nav { display: none; }
-}
-
-.mobile-nav > summary {
-  list-style: none;
-}
-
-.mobile-nav > summary::-webkit-details-marker {
-  display: none;
+.mobile-nav-checkbox {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .mobile-nav-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  padding: 0.5rem;
   border-radius: 0.5rem;
-  border: 1px solid hsl(var(--border));
+  border: none;
   background: transparent;
-  color: hsl(var(--foreground));
+  color: hsl(var(--muted-foreground));
   cursor: pointer;
+}
+
+@media (min-width: 900px) {
+  .mobile-nav-toggle { display: none; }
+  .mobile-nav-panel { display: none !important; }
 }
 
 .mobile-nav-toggle:hover {
   background: hsl(var(--muted));
+  color: hsl(var(--foreground));
 }
 
-.mobile-nav-toggle-bars,
-.mobile-nav-toggle-bars::before,
-.mobile-nav-toggle-bars::after {
+.mobile-nav-icon {
   display: block;
-  width: 1rem;
-  height: 2px;
-  border-radius: 999px;
-  background: currentColor;
-  content: "";
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
-.mobile-nav-toggle-bars {
-  position: relative;
+.mobile-nav-checkbox:checked ~ .site-header .mobile-nav-icon-menu {
+  display: none;
 }
 
-.mobile-nav-toggle-bars::before {
-  position: absolute;
-  top: -5px;
-  left: 0;
-}
-
-.mobile-nav-toggle-bars::after {
-  position: absolute;
-  top: 5px;
-  left: 0;
+.mobile-nav-checkbox:not(:checked) ~ .site-header .mobile-nav-icon-close {
+  display: none;
 }
 
 .mobile-nav-panel {
-  position: absolute;
-  top: calc(100% + 0.5rem);
+  position: fixed;
+  top: 3.8125rem;
   right: 0;
+  bottom: 0;
   z-index: 50;
-  display: grid;
-  gap: 0.15rem;
-  min-width: 14rem;
-  padding: 0.5rem;
-  border-radius: 0.75rem;
-  border: 1px solid hsl(var(--border));
+  display: none;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 18rem;
+  max-width: 85vw;
+  padding: 1rem;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  border-left: 1px solid hsl(var(--border));
   background: hsl(var(--card));
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.35);
+}
+
+.mobile-nav-checkbox:checked ~ .mobile-nav-panel {
+  display: flex;
 }
 
 .mobile-nav-panel a {
