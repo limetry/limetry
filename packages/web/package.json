@@ -1,6 +1,6 @@
 {
   "name": "@limetry/web",
-  "version": "1.2.114",
+  "version": "1.2.115",
   "private": true,
   "packageManager": "yarn@4.13.0",
   "type": "module",
@@ -15,10 +15,10 @@
   },
   "dependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
-    "@limetry/api": "^1.2.114",
-    "@limetry/preflight": "^1.2.114",
-    "@limetry/sdk": "^1.2.114",
-    "@limetry/ui": "^1.2.114",
+    "@limetry/api": "^1.2.115",
+    "@limetry/preflight": "^1.2.115",
+    "@limetry/sdk": "^1.2.115",
+    "@limetry/ui": "^1.2.115",
     "@sentry/nextjs": "^11",
     "framer-motion": "^14.14.0",
     "fumadocs-core": "^16.15.7",
