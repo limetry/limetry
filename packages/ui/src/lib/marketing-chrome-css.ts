@@ -192,26 +192,15 @@ a:hover { text-decoration: underline; }
   flex-shrink: 0;
 }
 
-/* ── Mobile nav (details/summary; no JS) ─────────────────────────────────── */
+/* ── Mobile nav (Popover API; no JS) ─────────────────────────────────────── */
 .site-header-shell {
   position: relative;
   z-index: 40;
 }
 
-.mobile-nav-checkbox {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 .mobile-nav-toggle {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   padding: 0.5rem;
@@ -234,38 +223,45 @@ a:hover { text-decoration: underline; }
 
 .mobile-nav-icon {
   display: block;
+  flex: none;
   width: 1.25rem;
   height: 1.25rem;
 }
 
-.mobile-nav-checkbox:checked ~ .site-header .mobile-nav-icon-menu {
+.mobile-nav-icon-close {
   display: none;
 }
 
-.mobile-nav-checkbox:not(:checked) ~ .site-header .mobile-nav-icon-close {
+.site-header-shell:has(.mobile-nav-panel:popover-open) .mobile-nav-icon-menu {
   display: none;
+}
+
+.site-header-shell:has(.mobile-nav-panel:popover-open) .mobile-nav-icon-close {
+  display: block;
 }
 
 .mobile-nav-panel {
-  position: fixed;
-  top: 3.8125rem;
-  right: 0;
-  bottom: 0;
+  inset: 3.8125rem 0 0 auto;
   z-index: 50;
   display: none;
   flex-direction: column;
   gap: 0.25rem;
   width: 18rem;
   max-width: 85vw;
+  height: auto;
+  max-height: none;
+  margin: 0;
   padding: 1rem;
   overflow-y: auto;
   overscroll-behavior-y: contain;
+  border: none;
   border-left: 1px solid hsl(var(--border));
   background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
   box-shadow: -12px 0 32px rgba(0, 0, 0, 0.35);
 }
 
-.mobile-nav-checkbox:checked ~ .mobile-nav-panel {
+.mobile-nav-panel:popover-open {
   display: flex;
 }
 

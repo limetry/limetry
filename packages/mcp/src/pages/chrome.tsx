@@ -57,13 +57,6 @@ export const MarketingHeader: FC = () => {
 
   return (
     <div class="site-header-shell">
-      <input
-        type="checkbox"
-        id={MOBILE_NAV_ID}
-        class="mobile-nav-checkbox"
-        aria-hidden="true"
-        tabindex={-1}
-      />
       <header class="site-header">
         <div class="site-header-inner">
           <BrandMark />
@@ -89,10 +82,12 @@ export const MarketingHeader: FC = () => {
             <a class="header-cloud" href={mcpMarketingOrigins.cloudWeb}>
               Cloud →
             </a>
-            <label
+            <button
+              type="button"
               class="mobile-nav-toggle"
-              for={MOBILE_NAV_ID}
-              aria-label="Open navigation"
+              popovertarget={MOBILE_NAV_ID}
+              aria-label="Toggle navigation"
+              aria-controls={MOBILE_NAV_ID}
             >
               <svg
                 class="mobile-nav-icon mobile-nav-icon-menu"
@@ -122,11 +117,11 @@ export const MarketingHeader: FC = () => {
                   d="M6 18L18 6M6 6l12 12"
                 />
               </svg>
-            </label>
+            </button>
           </div>
         </div>
       </header>
-      <nav class="mobile-nav-panel" aria-label="Primary mobile">
+      <nav id={MOBILE_NAV_ID} popover="auto" class="mobile-nav-panel" aria-label="Primary mobile">
         {items.map((item) => (
           <a key={`mobile-${item.label}-${item.href}`} {...linkAttrs(item)}>
             {item.label}
