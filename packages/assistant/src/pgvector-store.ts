@@ -82,6 +82,22 @@ export async function upsertAssistantChunks(pool: Pool, chunks: AssistantChunk[]
 }
 
 /**
+ * Throws when stored vectors and the query embedding differ in size, because a
+ * cosine search across mismatched dimensions is meaningless.
+ *
+ * @param storedDim - Dimension of stored vectors (0 when the table is empty).
+ * @param queryDim - Dimension of the query embedding.
+ */
+export function assertEmbeddingDimensions(storedDim: number, queryDim: number): void {
+  if (storedDim > 0 && storedDim !== queryDim) {
+    throw new Error(
+      `pgvector embedding dimension mismatch: stored ${storedDim}, query ${queryDim}. ` +
+        "Ingest and query with the same embedder.",
+    )
+  }
+}
+
+/**
  * Similarity search via pgvector (`<=>` cosine distance).
  *
  * @param env - Assistant env with DATABASE_URL.
@@ -96,18 +112,15 @@ export async function retrievePgvector(
   try {
     await ensureAssistantSchema(pool)
     const embedding = await embedQuery(env, query)
-    // Local hash embeddings are 256-d; OpenAI/Bedrock dims differ — when dims
-    // mismatch, fall back to a sequential scan using stored vectors only if
-    // dimensions match; otherwise return empty and let caller use memory.
+    // Local hash embeddings are 256-d; OpenAI/Bedrock dims differ. A mismatch
+    // throws so retrieveSources falls back to the memory corpus.
     const dimCheck = await pool.query<{ dim: number }>(
       `SELECT COALESCE(vector_dims(embedding), 0)::int AS dim
        FROM limetry_assistant_chunks
        LIMIT 1`,
     )
     const storedDim = dimCheck.rows[0]?.dim ?? 0
-    if (storedDim > 0 && storedDim !== embedding.length) {
-      return []
-    }
+    assertEmbeddingDimensions(storedDim, embedding.length)
     const literal = `[${embedding.join(",")}]`
     const result = await pool.query<{
       id: string
