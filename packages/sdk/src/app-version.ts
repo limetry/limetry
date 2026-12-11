@@ -104,10 +104,12 @@ function isDevChannel(env: NodeJS.ProcessEnv): boolean {
   if (env.LIMETRY_ENV === "production" || env.LIMETRY_STATIC_EXPORT === "1") {
     return false
   }
-  // Direct `process.env.NODE_ENV` so bundlers can inline; bag lookup alone is
-  // empty in many browser builds.
-  const nodeEnv = env.NODE_ENV
-    || (typeof process !== "undefined" ? process.env?.NODE_ENV : undefined)
+  // Default call sites pass `process.env`; read the literal so bundlers can
+  // inline. An explicit bag (including `{}` for published CLIs) must not inherit
+  // the host process NODE_ENV — unset means release.
+  const nodeEnv = typeof process !== "undefined" && Object.is(env, process.env)
+    ? process.env.NODE_ENV
+    : env.NODE_ENV
   if (nodeEnv === "production" || nodeEnv === "test") {
     return false
   }
