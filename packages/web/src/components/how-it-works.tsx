@@ -97,7 +97,7 @@ const VERTICALS: VerticalExample[] = [
   {
     id: "ci",
     label: "CI/CD",
-    agent: "Github Actions & Copilot",
+    agent: "Agent with CI/CD",
     href: "/examples/ci",
     cases: [
       {
@@ -120,7 +120,7 @@ const VERTICALS: VerticalExample[] = [
   {
     id: "shopify",
     label: "Shopify",
-    agent: "Support / ops agent",
+    agent: "Shopify support / ops agent",
     href: "/examples/shopify",
     cases: [
       {
@@ -143,7 +143,7 @@ const VERTICALS: VerticalExample[] = [
   {
     id: "sql",
     label: "SQL",
-    agent: "Cursor / Claude / etc.",
+    agent: "Agent with DB client",
     href: "/examples/sql",
     cases: [
       {
