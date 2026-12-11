@@ -1036,4 +1036,916 @@ Ticket traffic moves from "run this SQL" to "approve this evaluated intent." Aud
 Incident that made read-only the default: [Deny sql.write before the database sees a mass DELETE](/blog/2026-09-delete-erased-accounts). Origin: [Gate SQL writes so agents never hold DATABASE_URL](/blog/2026-08-sql-write-gate).
 `,
   },
+  {
+    slug: "2026-10-npm-trusted-publishing",
+    title: "Publish eight npm packages without an npm token",
+    date: "October 6, 2026",
+    dateRaw: "2026-10-06",
+    description:
+      "One build, one artifact, eight publish jobs, and no NPM_TOKEN. How the @limetry packages ship with npm trusted publishing.",
+    readTime: "4 min read",
+    tags: ["Engineering",  "Release"],
+    content: `
+# Publish eight npm packages without an npm token
+
+Limetry ships eight npm packages from one repository: \`@limetry/sdk\`, \`cli\`, \`mcp\`, \`ci\`, \`preflight\`, \`shopify\`, \`sql\`, and \`ui\`. Until October, each package had its own workflow file, its own release tag, and the same long-lived \`NPM_TOKEN\` secret. Every workflow built its own copy of the code it published.
+
+The new workflow has no npm token. It builds and tests everything once, then publishes exactly those bytes.
+
+## Build once, publish the tested artifact
+
+The workflow has two jobs. \`verify\` builds all eight packages, runs every test suite (including the SDK's critical-path coverage gate), smoke-tests the CLI with \`limetry --help\`, and uploads every \`dist/\` folder as one artifact.
+
+\`publish\` is a matrix with one job per package. Each job downloads that artifact and publishes it. It does not rebuild.
+
+\`\`\`yaml
+publish:
+  needs: verify
+  if: github.ref == 'refs/heads/main'
+  permissions:
+    contents: read
+    id-token: write
+  strategy:
+    fail-fast: false
+    matrix:
+      package: [sdk, ci, cli, mcp, preflight, shopify, sql, ui]
+\`\`\`
+
+\`fail-fast: false\` keeps one bad package from cancelling the other seven. A failed job can be re-run alone.
+
+Getting "does not rebuild" to hold took one more fix. Two packages had \`prepack\` and \`prepublishOnly\` hooks that ran \`yarn build\`, so \`npm publish\` quietly rebuilt in a job that never installed dependencies. We removed the build from those hooks, and the publish step now fails fast if the downloaded \`dist/\` is missing:
+
+\`\`\`bash
+dist_dir="packages/$package/dist"
+if [ ! -d "$dist_dir" ]; then
+  echo "Missing $dist_dir: verify job must upload built artifacts before publish."
+  exit 1
+fi
+\`\`\`
+
+The \`prepack\` hook still does one job: it rewrites \`workspace:*\` dependency ranges into real semver ranges, so the published manifest never contains a Yarn-only protocol.
+
+## OIDC replaces the npm token
+
+\`id-token: write\` lets each job request a short-lived OIDC token from GitHub. npm exchanges it for publish rights on packages that name this repository and workflow as a trusted publisher. There is no secret to leak or rotate, and npm records provenance that links each version to the workflow run that built it.
+
+Trusted publishing needs a recent npm CLI. The publish jobs run on Node 24 and install \`npm@11.21.0\` explicitly, instead of trusting whatever the runner image ships.
+
+## Safe to re-run
+
+Each job first asks the registry whether this exact version exists:
+
+\`\`\`bash
+if npm view "$name@$version" version >/dev/null 2>&1; then
+  echo "$name@$version is already published; skipping it."
+  exit 0
+fi
+\`\`\`
+
+Re-running the workflow publishes only what is missing. A push that doesn't bump a package's version is a no-op for that package.
+
+## Parallel jobs, ordered dependencies
+
+Matrix jobs run in parallel, but the packages depend on each other. \`@limetry/cli\` depends on \`@limetry/sdk\`. If the CLI job finishes first, its manifest points at an SDK version the registry doesn't have yet, and anyone installing in that window gets a resolution error.
+
+Before publishing, each job runs \`scripts/wait-for-npm-dependencies.mjs\`. It reads the package's \`@limetry/*\` ranges and polls the registry until each exact version is visible: up to 60 attempts, 10 seconds apart.
+
+The cost is a runner that can sit idle for a few minutes. We took that over a hand-written job graph that would need editing every time a dependency edge changes.
+
+## Prereleases never become latest
+
+A version with a prerelease suffix gets a dist-tag:
+
+- \`-beta.N\` versions publish with \`--tag beta\`.
+- Any other suffix, such as a branch build, publishes with \`--tag next\`.
+
+\`npm install @limetry/sdk\` always resolves to a stable release.
+
+## What changes for you
+
+Nothing in how you install:
+
+\`\`\`bash
+npm install @limetry/sdk
+npm install -g @limetry/cli
+\`\`\`
+
+What changed is what you can check. Each version on npm points to the workflow run that produced it, and that run points to the commit whose tests passed.
+`,
+  },
+  {
+    slug: "2026-10-cli-browser-sign-in",
+    title: "Sign the CLI in to Limetry Cloud through your browser",
+    date: "October 14, 2026",
+    dateRaw: "2026-10-14",
+    description:
+      "PKCE, a loopback listener, single-use codes, and rotating refresh tokens: how limetry setup signs in without a token in a URL.",
+    readTime: "4 min read",
+    tags: ["Engineering",  "Security",  "CLI"],
+    content: `
+# Sign the CLI in to Limetry Cloud through your browser
+
+The first version of \`limetry setup\` for Cloud asked you to paste an API key. That meant opening the web app, creating a token, and copying a secret into a terminal prompt. As of October, \`limetry setup\` opens your browser instead. You sign in or sign up there, and the CLI receives a session without a bearer token ever appearing in a URL.
+
+\`\`\`bash
+npm install -g @limetry/cli
+limetry setup
+\`\`\`
+
+This post walks through the flow, because a CLI login is easy to get subtly wrong.
+
+## The flow in six steps
+
+1. The CLI generates a random 32-byte \`code_verifier\` and its SHA-256 \`code_challenge\` (PKCE, method \`S256\`), plus a random \`state\`.
+2. It starts an HTTP listener on \`127.0.0.1\` on a port the operating system picks.
+3. It opens \`/cli/authorize\` in the web app with the challenge, the state, the requested scopes, and a redirect to \`http://127.0.0.1:<port>/oauth/callback\`. The URL is also printed, in case no browser opens.
+4. You sign in. Email verification for a new account finishes the flow too; you don't have to sign in a second time.
+5. The web app redirects to the loopback listener with a one-time \`code\` and the original \`state\`.
+6. The CLI checks \`state\`, then posts the \`code\` and the original \`code_verifier\` to \`/v1/auth/cli/token\`. The server checks that the verifier hashes to the stored challenge and returns a session.
+
+The listener gives up after five minutes and closes on every path, success or failure.
+
+## Why each piece is there
+
+**PKCE.** The code passes through the browser, so something else on the machine could see it. Without the verifier, which never left the CLI process, a stolen code is useless.
+
+**State.** The listener rejects any callback whose \`state\` doesn't match. A page you happen to visit can't push its own code into your login.
+
+**Loopback only.** The server accepts exactly one redirect shape: \`http\`, host \`127.0.0.1\`, an explicit port, path \`/oauth/callback\`. Not \`localhost\`, which can resolve somewhere else, and not any other path or host. A code can only be delivered to a process on your own machine.
+
+**Short, single-use codes.** Authorization codes are stored as hashes, expire after 60 seconds, and are marked used inside the same database transaction that redeems them. A replayed code fails.
+
+## What lands on disk
+
+The CLI writes \`~/.limetry/config.json\` with:
+
+- An access token valid for one hour.
+- A refresh token valid for 30 days.
+- Your email and tenant id, for \`limetry auth status\`.
+
+When the access token expires, the CLI refreshes it before the next command. Refresh tokens rotate: redeeming one revokes it and issues a new pair in one transaction. If an old refresh token turns up later, it is already dead. \`limetry auth logout\` revokes the refresh session on the server and clears the local file.
+
+Use the session in the current shell with:
+
+\`\`\`bash
+eval "$(limetry auth env)"
+limetry auth status
+\`\`\`
+
+## Sessions are for people. Tokens are for agents
+
+The browser session belongs to you, at a terminal. It requests broad scopes (\`tokens:manage\`, \`approvals:manage\`, \`policies:write\`, and others) because you are the operator.
+
+Agents, CI jobs, and MCP hosts should get their own narrow token, minted once and shown once:
+
+\`\`\`bash
+limetry token create --name github-actions --scopes policy:evaluate actions:record
+\`\`\`
+
+Store that secret as \`LIMETRY_API_KEY\` in the place that needs it. An agent that can evaluate and record has no reason to hold a credential that can also write policy.
+
+## Self-hosted nodes
+
+Choose the self-hosted option during \`limetry setup\` and paste your node's \`LIMETRY_BEARER_TOKEN\`. When the API is on your own machine, setup can create a token through the same loopback browser pattern instead.
+`,
+  },
+  {
+    slug: "2026-10-startup-preflight",
+    title: "Decide what should stop a service from booting",
+    date: "October 21, 2026",
+    dateRaw: "2026-10-21",
+    description:
+      "A three-level severity model, masked secrets, and the health-check trap. Startup checks for any Node service with @limetry/preflight.",
+    readTime: "4 min read",
+    tags: ["Engineering",  "Operations"],
+    content: `
+# Decide what should stop a service from booting
+
+A missing environment variable is cheap to catch at boot and expensive to catch in production at 2 a.m. The opposite mistake is just as real. A service that refuses to start because an optional analytics key is unset turns a cosmetic gap into an outage.
+
+Limetry runs as an API server, a CLI, an MCP server, and several web apps. Each had startup checks written a little differently. We pulled them into one package, \`@limetry/preflight\`. It is on npm and has no Limetry-specific logic, so it works for any Node service.
+
+\`\`\`bash
+npm install @limetry/preflight
+# optional, for the Postgres and Redis probes
+npm install pg ioredis
+\`\`\`
+
+## Three kinds of check
+
+Every env check and connectivity probe falls into one of three kinds:
+
+| Kind | \`required\` | \`critical\` | At startup |
+| --- | --- | --- | --- |
+| Optional | \`false\` | ignored | Warn, continue |
+| Required, degraded | \`true\` | \`false\` | Warn, continue |
+| Required, blocking | \`true\` | \`true\` (default) | Throw |
+
+Blocking failures throw in production, or anywhere you set \`failHard\`. Everything else warns and lets the process start.
+
+Most of the work is deciding which kind a dependency is. Our rule: block only when the process cannot do its main job safely. A wrong auth secret blocks. A missing primary database blocks an API that is backed by it. A missing billing webhook secret degrades: billing routes return 503 while evaluate, health, and docs keep serving.
+
+## What it looks like in code
+
+\`\`\`typescript
+import { createPostgresProbe, envCheck, runPreflight } from "@limetry/preflight"
+
+const production = process.env.NODE_ENV === "production"
+
+await runPreflight({
+  product: "Billing API",
+  envChecks: [
+    envCheck({
+      name: "DATABASE_URL",
+      value: process.env.DATABASE_URL,
+      secret: true,
+      ok: Boolean(process.env.DATABASE_URL),
+      required: production,
+    }),
+    envCheck({
+      name: "STRIPE_WEBHOOK_SECRET",
+      value: process.env.STRIPE_WEBHOOK_SECRET,
+      secret: true,
+      ok: Boolean(process.env.STRIPE_WEBHOOK_SECRET),
+      required: true,
+      critical: false,
+    }),
+  ],
+  configuration: [\`NODE_ENV: \${process.env.NODE_ENV ?? "development"}\`],
+  probes: [
+    createPostgresProbe({ url: process.env.DATABASE_URL, required: production }),
+  ],
+  listenUrl: \`http://localhost:\${process.env.PORT ?? "3000"}\`,
+})
+\`\`\`
+
+The banner splits required from optional checks, prints \`configuration\` lines as context, and ends with a single listen URL. Loopback addresses collapse to one \`localhost\` line instead of listing every network interface on the machine.
+
+## Secrets never reach the log
+
+Values marked \`secret: true\` are masked before anything is formatted. Known prefixes survive, so you can still tell a test key from a live one: \`sk_live_••••••••••\`, \`pk_test_••••••••••\`, \`whsec_••••••••••\`. Anything else becomes ten bullets, and unset values print as \`(unset)\`. Database URLs are reduced to host and database name; the username and password are dropped.
+
+This was the strongest reason to centralize. Every hand-written startup banner was one \`console.log\` away from writing a credential into a log aggregator.
+
+## Health checks are not readiness checks
+
+The guidance we most wanted written down is about load balancers. If your orchestrator restarts tasks that fail a health check, and that health check depends on a non-critical dependency, a payment provider outage becomes a restart loop across your fleet.
+
+- Tie \`/health\` (or \`/live\`) to blocking dependencies only.
+- Report degraded state somewhere richer: a \`/ready\` endpoint, a status page, an alarm.
+- Emit one structured \`preflight.complete\` event with \`failedBlocking\`, \`failedRequired\`, and \`failedOptional\`, and alert on the counts.
+
+The same split applies on serverless. On Lambda, abort cold start only for things that would make every invocation fail, such as auth secrets or the primary datastore. Return 503 from the routes that need a missing secondary dependency, and keep the rest up.
+
+## Small rules that held up
+
+- **Inject the environment.** Helpers take a \`source\` object, usually \`process.env\` at the call site, and never read ambient \`process.env\` once they have it. Tests pass a fixture without touching global state, and a missing key can't hide behind a stray global read.
+- **Skip the network in tests.** Connectivity probes don't run in test environments unless you set \`skipConnectivity: false\`.
+- **Log for the reader.** Output goes through pino. It is structured JSON in production when stdout is not a terminal, and readable lines everywhere else.
+- **Telemetry is optional by definition.** When Sentry or PostHog keys are present, preflight adds probes for them, and those probes can never block startup.
+`,
+  },
+  {
+    slug: "2026-10-self-host-any-cloud",
+    title: "Self-host Limetry on AWS, Google Cloud, or Azure",
+    date: "October 28, 2026",
+    dateRaw: "2026-10-28",
+    description:
+      "Durable SQLite for a single node, and one Pulumi program for Lambda, Cloud Run, or Azure Container Apps backed by Neon, SQLite, or RDS.",
+    readTime: "4 min read",
+    tags: ["Self-hosting",  "Infrastructure"],
+    content: `
+# Self-host Limetry on AWS, Google Cloud, or Azure
+
+Until October, the self-hosted Limetry server had two storage modes: Postgres, or in-memory state that vanished on restart. The in-memory mode was fine for a demo and wrong for anything else. Policies, approvals, and audit rows disappeared whenever the process stopped. Deploying it to a cloud meant writing your own infrastructure around the Docker image.
+
+Two changes fix that. The server now has a durable SQLite store, and a new Pulumi program (\`packages/cloud\`) deploys the API to AWS Lambda, Google Cloud Run, or Azure Container Apps.
+
+## SQLite is now the default store
+
+With \`USE_POSTGRES_STORE=false\` (the default), the server opens a SQLite file at \`~/.limetry/limetry.sqlite\`. Set \`SQLITE_DATABASE_PATH\` to put it somewhere else. Policies, governance state, users, audit events, and pending approvals all live in that one file.
+
+\`\`\`bash
+git clone https://github.com/limetry/limetry.git
+cd limetry
+corepack enable
+yarn install
+yarn build:sdk && yarn build:server
+cp .env.example .env    # set LIMETRY_BEARER_TOKEN, JWT_SECRET, DECISION_HMAC_SECRET
+yarn dev:server         # http://localhost:3810
+\`\`\`
+
+Stop the server, start it again, and your policies and pending approvals are still there. For one machine or one container with a persistent volume, that is all the database you need.
+
+Set \`USE_POSTGRES_STORE=true\` and \`DATABASE_URL\` when several instances must share state. The server runs its migrations at boot.
+
+One gap to plan around: in Postgres mode, approvals still use an in-memory store per process. Today the SQLite file is the only store where pending approvals persist across restarts. If you run several Postgres-backed instances and depend on approvals, route approval traffic to one instance or expect a restart to drop pending approvals.
+
+## One program, three clouds
+
+\`packages/cloud\` picks its targets from three settings:
+
+| Layer | Options | Notes |
+| --- | --- | --- |
+| Compute | \`aws\`, \`gcp\`, \`azure\` | Lambda with an API Gateway HTTP API, Cloud Run, or Container Apps |
+| Database | \`neon\`, \`sqlite\`, \`rds\` | \`rds\` provisions Aurora Serverless v2 and requires \`aws\` |
+| DNS | native, \`cloudflare\`, manual | Native means Route 53, Cloud DNS, or Azure DNS |
+
+Initialize a stack through the package wrapper. It sets compute, location, storage, scaling, and manual-DNS defaults, and leaves domains and secrets for you to set explicitly:
+
+\`\`\`bash
+cd packages/cloud
+yarn init:stack dev aws us-east-1
+# or: yarn init:stack dev gcp us-central1
+# or: yarn init:stack dev azure westus2
+pulumi config set apiDomain api.dev.example.com
+pulumi config set apiDomainZone example.com
+pulumi preview
+pulumi up
+\`\`\`
+
+On AWS, Pulumi builds the Lambda bundle before hashing the archive. On Google Cloud and Azure, it builds the API container from \`packages/server/Dockerfile\` and pushes it during evaluation. The same server image runs in all three places.
+
+## SQLite on serverless is a demo, not a database
+
+A freshly initialized stack uses SQLite so the first \`pulumi preview\` needs no database credentials. On serverless compute, that file lives in \`/tmp\`. It is local to one instance and disappears when the instance is recycled. If the platform scales to two instances, they hold two different sets of policies and audit rows.
+
+Use that mode to check that a stack deploys. For shared, durable state, set \`databaseProvider=neon\` (managed Postgres outside your compute provider, over a pooled connection) or, on AWS, \`databaseProvider=rds\` for Aurora inside the default VPC. Aurora starts at 0.5 ACU and bills even when traffic is idle. Check current pricing before you turn it on, and note that \`pulumi destroy\` doesn't remove retained snapshots.
+
+## Production secrets stay production-strength
+
+Serverless deploys set a \`serverless\` runtime marker. It allows SQLite at startup so the demo mode boots, and it keeps the production requirements for the bearer token, the JWT secret, and the decision HMAC secret. A stack can't ship with a placeholder signing secret just because it is running on \`/tmp\` storage.
+
+## Which one to pick
+
+- **One machine or container with a disk:** SQLite, no extra services.
+- **Several instances, any cloud:** Neon Postgres.
+- **Already on AWS and want the database in your VPC:** RDS.
+
+Full environment reference: [self-hosting guide](/docs/server/self-hosting). Operations and retention: [production operations](/docs/server/operations).
+`,
+  },
+  {
+    slug: "2026-11-shared-evaluation-kernel",
+    title: "One evaluation kernel for self-hosted and Cloud",
+    date: "November 4, 2026",
+    dateRaw: "2026-11-04",
+    description:
+      "Self-hosted and Cloud now evaluate with the same @limetry/evaluate package. How deny outranks approval, what wildcards match, and how receipts are signed.",
+    readTime: "5 min read",
+    tags: ["Engineering",  "Policy"],
+    content: `
+# One evaluation kernel for self-hosted and Cloud
+
+Limetry answers one question: should this agent action run? A self-hosted node and Limetry Cloud must give the same answer to the same intent and policy. If they drift, a policy you tested on your laptop behaves differently in production, and nobody notices until it matters.
+
+Until November, Cloud kept them identical the blunt way: it didn't evaluate anything itself. Its API forwarded each evaluate request over the network to an open-source Limetry server and relayed the answer. Decisions matched, at the cost of an extra network hop on every evaluate and one more service to keep healthy.
+
+In early November we moved the decision logic out of the open-source server into its own package, \`@limetry/evaluate\`. Both servers now import it and evaluate in-process, and Cloud's proxy to the open-source API is gone. This post covers what the kernel decides and the few behaviors worth knowing when you write policy.
+
+## What is in the kernel, and what is not
+
+The kernel is pure decision logic, about 140 lines for the evaluator itself:
+
+- \`evaluateActionIntent(intent, policy)\` returns \`allow\`, \`deny\`, or \`approval_required\` with reasons and a fresh \`decision_id\`.
+- \`createDecisionReceipt\` and \`verifyDecisionReceipt\` sign and check outcomes.
+- \`matchesResourcePattern\` implements resource globbing.
+- Zod schemas for intents, policies, and request bodies.
+
+Storage is not in the kernel. It defines ports (\`PolicyRegistry\`, \`AuditStore\`, and the approval record shape), and each server supplies its own implementation: SQLite or Postgres for self-hosted nodes, Cloud's own stores for Cloud. Same decisions, different persistence.
+
+## Deny beats approval
+
+The evaluator does not stop at the first rule that fails. It checks every rule and collects reasons into two lists, deny and approval. Then:
+
+1. Any deny reason → \`deny\`.
+2. Otherwise, any approval reason → \`approval_required\`.
+3. Otherwise → \`allow\`.
+
+A human can never approve their way past a hard deny. Take this policy:
+
+\`\`\`json
+{
+  "agent_id": "*",
+  "allowed_action_types": ["refund", "http_post"],
+  "require_approval_action_types": ["refund"],
+  "max_cost_minor": 50000,
+  "approval_cost_minor": 2500,
+  "status": "active"
+}
+\`\`\`
+
+A refund of 60,000 minor units collects two approval reasons (refunds always need approval, and the cost is over \`approval_cost_minor\`) and one deny reason (over \`max_cost_minor\`). The answer is \`deny\`, and the response carries only the deny reasons. Approval reasons are dropped because no approval could change the outcome.
+
+When several deny rules fail, you get all of them in one response. An operator fixing a policy sees every problem at once instead of clearing one rule only to hit the next.
+
+## Rules the evaluator checks
+
+For an action policy, in order:
+
+- The policy is \`active\` and inside its effective window.
+- \`action_type\` is not in \`denied_action_types\`, and is in \`allowed_action_types\` when that list is non-empty.
+- \`agent_id\` matches, unless the policy uses \`*\`.
+- \`resource\` doesn't match a \`blocked_resource_patterns\` entry, and does match an \`allowed_resource_patterns\` entry when that list is non-empty.
+- \`cost.amount_minor\` is at or below \`max_cost_minor\`.
+- Approval when \`action_type\` is in \`require_approval_action_types\`, \`resource\` matches \`require_approval_resource_patterns\`, or cost meets \`approval_cost_minor\`.
+
+Note the boundary difference. \`max_cost_minor\` denies above the limit. \`approval_cost_minor\` parks at or above it. A cost exactly equal to \`max_cost_minor\` is allowed; a cost exactly equal to \`approval_cost_minor\` waits for a human.
+
+## Know what your wildcard matches
+
+Resource patterns support one wildcard rule: everything before the first \`*\` must be a prefix of the resource. Anything after the first \`*\` is ignored.
+
+| Pattern | Resource | Match |
+| --- | --- | --- |
+| \`s3://prod/*\` | \`s3://prod/exports/a.csv\` | yes |
+| \`s3://prod/*\` | \`s3://production/a.csv\` | no |
+| \`repo/*/main\` | \`repo/api/feature-x\` | yes |
+| \`repo/api/main\` | \`repo/api/main\` | yes, exact |
+
+The third row surprises people. \`repo/*/main\` reads like "any repository's main branch", but it matches everything under \`repo/\`. We kept this behavior during the extraction on purpose, because changing it would change decisions for existing policies. If you need a suffix match, use exact resources or end your patterns at the first \`*\`.
+
+## Signed receipts
+
+Middleware that receives an \`allow\` needs to know it wasn't forged or swapped. A decision receipt binds the decision id, the decision, a digest of the evaluated intent, an expiry, and the reasons, signed with HMAC-SHA256 under the server's \`DECISION_HMAC_SECRET\`. Receipts expire after 300 seconds by default. Verification uses a constant-time comparison, so response timing doesn't leak how much of a guessed signature was right.
+
+If middleware gets an \`allow\` whose receipt doesn't verify, or whose digest doesn't match the intent it is about to execute, it should treat the result as a deny.
+
+## Why a package, not a shared folder
+
+Publishing the kernel as a workspace package made the boundary enforceable. Its only dependencies are \`@limetry/sdk\` (for types) and Zod, plus Node's \`crypto\`. It can't reach a database, read the environment, or log. The tests that pin the decision rules run once, against the code both servers use.
+`,
+  },
+  {
+    slug: "2026-11-ask-limetry",
+    title: "How Ask Limetry answers from our docs",
+    date: "November 19, 2026",
+    dateRaw: "2026-11-19",
+    description:
+      "Three retrieval backends, docs normalized into prose, hash embeddings that need no model, and a prompt that refuses to invent commands.",
+    readTime: "4 min read",
+    tags: ["Engineering",  "AI"],
+    content: `
+# How Ask Limetry answers from our docs
+
+limetry.org now has an assistant, Ask Limetry, in the lower-right corner of every page. Ask it how to gate a deploy or what \`audit_mode=minimal\` stores, and it answers from the Limetry docs with numbered citations. The code is open source in \`packages/assistant\`. This post covers how it is built, the choices we made, and the one rule we care about most: it must not invent commands, endpoints, or prices.
+
+## Retrieval runs on three backends
+
+The assistant retrieves from one of three backends, picked by \`LIMETRY_ASSISTANT_BACKEND\`:
+
+| Backend | Storage | When to use it |
+| --- | --- | --- |
+| \`memory\` (default) | A JSON corpus file loaded at startup | Local development, small doc sets, zero infrastructure |
+| \`pgvector\` | A Postgres table with a \`vector\` column | Larger corpora, shared across instances |
+| \`bedrock-kb\` | An Amazon Bedrock Knowledge Base | Teams already managing a Bedrock KB |
+
+The default needs no database, no vector service, and no API key. That matters for an open-source project: anyone who clones the repository can run the assistant against the docs.
+
+## Turn docs into prose before chunking
+
+\`yarn workspace @limetry/assistant assistant:ingest\` reads the markdown and MDX sources and writes \`docs/assistant/corpus/assistant-corpus.json\`. Before chunking, it normalizes each file into text an embedding can use:
+
+- Frontmatter, \`import\` lines, and \`export\` blocks are removed.
+- JSX tags are stripped; their text content stays.
+- Code fences lose their markers, and the code stays.
+- Markdown tables become sentences: each row's cells are joined into one line.
+- GitHub callouts (\`> [!NOTE]\`) keep their body and lose the marker.
+
+Tables were the reason this step exists. Our docs lean on tables for env vars and policy fields, and a raw table chunk is mostly pipes and dashes. Flattened, a row of an env var table becomes one line of text naming the variable, its default, and what it does,, and it retrieves for questions about replay windows.
+
+Text is then split into 1,200-character chunks with 200 characters of overlap. Boundaries snap to the nearest word or newline, so a chunk never starts mid-token.
+
+## Embeddings without a model
+
+The memory backend embeds with a local hash, not a model. Each token is hashed with SHA-256; two bytes pick one of 256 dimensions and one bit picks the sign. The vector is L2-normalized and compared by cosine similarity.
+
+This is a bag of words with a fixed size. It has no notion that "deny" and "block" are related. For a narrow corpus where users ask with the same nouns the docs use (\`ActionPolicy\`, \`approval_cost_minor\`, \`limetry setup\`), it retrieves well enough, and it costs nothing per query.
+
+With \`pgvector\`, queries embed with OpenAI or Amazon Titan when those are configured, and with the local hash otherwise. Use the same embedder at ingest and at query time. Vectors of different sizes can't be compared, and a mismatch returns no sources.
+
+## Generation is grounded, then cited
+
+Retrieved chunks go to the model as numbered sources: title, product, section, URL, and snippet. On limetry.org, generation uses Claude on Amazon Bedrock through the Converse API. Self-hosted, you can point it at an Anthropic or OpenAI key instead.
+
+The system prompt is short and strict. The rules that do the most work:
+
+- Never invent install commands, secrets, endpoints, APIs, pricing, or architecture details.
+- If the sources are not enough, say so and suggest where to look.
+- Cite with \`[1]\`, \`[2]\` matching the numbered sources, and prefer human doc titles over file paths.
+- Don't mention chunks, embeddings, or retrieval.
+
+The first rule is the important one for a security product. A plausible but wrong \`limetry policy apply\` flag is worse than "the docs don't cover that."
+
+When no model is configured, or a model call fails, the assistant doesn't paste raw snippets as an answer. Truncated markdown reads badly and can cut a command in half. It returns a short message that says it couldn't put an answer together, and suggests what to ask instead.
+
+## Checking quality
+
+\`assistant:eval\` sends a fixed set of questions to a running assistant and checks each answer for citations and a conversational shape. It is a smoke test, not a benchmark. It catches regressions such as a prompt change that drops citations or a corpus build that silently loses a docs folder.
+
+## What we would change next
+
+The hash embedding is the obvious limit. A question phrased in words the docs don't use, such as "stop my bot from spending money", retrieves less well than "cost limit". A small hosted embedding model on ingest and query would fix that at a per-query cost, and the \`pgvector\` path already supports it.
+`,
+  },
+  {
+    slug: "2026-11-python-sdk",
+    title: "Govern Python agents with the limetry SDK",
+    date: "November 24, 2026",
+    dateRaw: "2026-11-24",
+    description:
+      "pip install limetry: evaluate before the tool runs, fail closed on errors, record outcomes, and examples for the major Python agent frameworks.",
+    readTime: "4 min read",
+    tags: ["Launch",  "Python"],
+    content: `
+# Govern Python agents with the limetry SDK
+
+Most agent frameworks are Python: LangGraph, CrewAI, LlamaIndex, AutoGen, and the Anthropic and OpenAI SDKs. Until this week, using Limetry from Python meant writing your own HTTP calls against the evaluate API. The \`limetry\` package on PyPI replaces that.
+
+\`\`\`bash
+pip install limetry
+\`\`\`
+
+It needs Python 3.11 or newer and uses \`httpx\` for transport. The TypeScript equivalent is \`@limetry/sdk\`; the two share policy and intent shapes, so a policy written for one works with the other.
+
+## Evaluate before the tool runs
+
+\`\`\`python
+import uuid
+from datetime import datetime, timezone
+
+from limetry import create_remote_engine, create_slim_action_policy
+
+policy = create_slim_action_policy(
+    agent_id="support-agent",
+    allowed_action_types=["search", "refund"],
+    denied_action_types=["shell", "deploy"],
+    require_approval_action_types=["refund"],
+    max_cost_minor=50_000,
+    audit_mode="minimal",
+)
+
+engine = create_remote_engine()
+engine.upsert_policy(policy)
+
+intent = {
+    "intent_id": str(uuid.uuid4()),
+    "policy_id": policy["policy_id"],
+    "agent_id": "support-agent",
+    "action_type": "refund",
+    "resource": "orders/5839201741",
+    "cost": {"amount_minor": 4_200, "currency": "USD"},
+    "issued_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+}
+
+result = engine.evaluate_action(intent)
+print(result["decision"], result.get("reasons"))
+\`\`\`
+
+\`create_remote_engine()\` reads \`LIMETRY_API_KEY\` (or \`LIMETRY_BEARER_TOKEN\`) and \`LIMETRY_BASE_URL\` from the environment. Without a base URL it calls Limetry Cloud at \`https://api.limetry.com\`. For a self-hosted node, set \`LIMETRY_BASE_URL\`.
+
+In this example the refund is allowed by type and under the cost cap, but refunds require approval, so \`decision\` is \`approval_required\`. A \`shell\` action would be \`deny\`.
+
+## Fail closed on errors
+
+\`evaluate_action\` raises \`EngineLoadError\` for any HTTP status of 400 or above, including a network path that returns 5xx. Treat that exception as a deny. An agent loop that catches the error and runs the tool anyway has turned an outage into an open door.
+
+\`\`\`python
+from limetry import EngineLoadError
+
+try:
+    result = engine.evaluate_action(intent)
+    decision = result["decision"]
+except EngineLoadError:
+    decision = "deny"
+
+if decision == "allow":
+    run_refund(intent)
+\`\`\`
+
+## Record what happened
+
+Evaluation says what may happen. Recording says what did. After the tool runs, or is skipped or blocked, record the outcome against the decision:
+
+\`\`\`python
+engine.record_action(
+    intent,
+    decision_id=result["decision_id"],
+    outcome="executed",  # or "skipped", "blocked"
+)
+\`\`\`
+
+The audit trail then links each decision to what happened next.
+
+## Keep secrets out of intents
+
+Evaluation uses the full intent. Storage keeps a minimized projection: in the default \`minimal\` audit mode, \`metadata\` is omitted entirely. Even so, the safest secret is the one never sent. Don't put API keys, passwords, or chat transcripts in \`metadata\`. Before writing an intent to your own logs, run it through \`redact_action_intent\`. \`redact_details\` and \`project_intent_for_audit\` cover the same need for audit details and for building your own stored records.
+
+## Async agents
+
+For asyncio code, use \`create_async_remote_engine()\`, which returns an \`AsyncRemotePolicyEngine\` with the same methods as coroutines. Both engines work as context managers and close their HTTP client on exit.
+
+## Examples for the frameworks you use
+
+The repository's \`examples/\` folder now has Python projects for each of these, each with its own tests:
+
+- Anthropic Claude \`tool_use\` blocks
+- Amazon Bedrock Converse tool calls
+- LangChain and LangGraph agents
+- CrewAI multi-agent approvals
+- LlamaIndex tool firewall
+- AutoGen broker with nonce deduplication
+- A FastAPI dependency that gates mutating routes
+- Stripe payment authorization
+
+The Claude example shows the shape most of them share: map the tool call to an intent, evaluate, and execute only on \`allow\`.
+
+\`\`\`python
+def govern_tool_use(tool_name, tool_input, *, engine, execute):
+    intent = tool_use_to_intent(tool_name, tool_input)
+    result = engine.evaluate_action(intent)
+    payload = {
+        "decision": result["decision"],
+        "reasons": result.get("reasons") or [],
+        "decision_id": result.get("decision_id"),
+        "intent": redact_action_intent(intent),
+    }
+    if payload["decision"] == "allow":
+        payload["result"] = execute(tool_name, tool_input)
+    return payload
+\`\`\`
+
+Return the payload to the model as the tool result. On a deny, the model sees the reasons and can explain them or pick another approach.
+
+## How it ships
+
+The package is built and tested in the same CI run as the TypeScript packages, and published to PyPI with trusted publishing: the workflow exchanges a GitHub OIDC token for upload rights, so there is no PyPI API token in repository secrets.
+
+Reference: [Python SDK docs](/docs/sdk/python).
+`,
+  },
+  {
+    slug: "2026-11-audit-retention-archive",
+    title: "Archive audit rows before retention deletes them",
+    date: "November 30, 2026",
+    dateRaw: "2026-11-30",
+    description:
+      "Limetry Cloud now archives expired audit rows to compressed, partitioned files before deleting them, on a schedule instead of on cold starts.",
+    readTime: "4 min read",
+    tags: ["Cloud",  "Audit"],
+    content: `
+# Archive audit rows before retention deletes them
+
+Every Limetry Cloud plan has an audit retention window: 14 days on Free, 90 on Pro, and 365 on Business and Enterprise. When a row ages out, it leaves the live audit log. In November we changed what "leaves" means. Rows are now archived first and deleted second, by a worker separate from the API.
+
+## What was wrong with the old purge
+
+Retention used to run inside the API process. Each pass selected expired rows and deleted them. Two things about that bothered us:
+
+1. **Deletion was final.** Once a row aged out, no copy remained. An investigation that started on day 15 of a Free plan had nothing to look at.
+2. **Timing depended on traffic.** On Lambda, timers don't survive a frozen container, so the purge ran once per warm container, 3 to 15 seconds after it started. An advisory lock kept containers from overlapping. Still, a quiet stretch with no new containers meant no purge at all, and a traffic spike meant many containers each trying, on instances that were there to serve evaluate calls.
+
+## Archive, then delete
+
+Retention now runs as its own scheduled function, once an hour. Each run:
+
+1. Takes a Postgres advisory lock. If another run holds it, this run exits without doing anything.
+2. Works out each tenant's retention window from its active or trialing subscription. No subscription means the Free window.
+3. Selects up to 500 expired rows per table (\`authorizations\` and \`audit_log\`).
+4. Writes them as gzip-compressed JSON Lines to an archive bucket.
+5. Deletes exactly the ids it just archived, and nothing else.
+6. Appends a \`retention.archive\` event per tenant with the count, so the audit log records its own trimming.
+
+The order matters. If the upload fails, nothing is deleted, and the next run retries the same rows. If the delete fails after a good upload, the rows stay live and the next run archives them again. A failure in either step leaves rows in the live log; it never loses them.
+
+The retention events themselves are excluded from selection. The record that says "we archived 2,000 rows" doesn't get archived by the run that follows it.
+
+## A layout built for queries
+
+Archive objects use Hive-style partition keys:
+
+\`\`\`text
+v1/tenant_id=<tenant>/table=audit_log/dt=2026-11-22/<object>.jsonl.gz
+\`\`\`
+
+Tenant, table, and day are in the path. Pulling one tenant's audit events for one week reads only that week's objects, and query engines that understand partitioned paths can prune on all three without listing the whole bucket. The \`v1\` prefix leaves room to change the row format without rewriting old archives.
+
+## The append-only log moved to DynamoDB
+
+The same change moved Cloud's \`audit_log\` from Postgres to DynamoDB. The audit log only ever appends and reads newest-first by tenant, which fits a key of \`tenant_id\` plus \`created_at#id\`.
+
+Retention there uses DynamoDB's own expiry. Each item gets a TTL attribute at write time, computed from the tenant's plan. Deletion by TTL happens in the background, so archiving can't wait for it. Two paths cover it:
+
+- A daily sweep exports items whose TTL is coming up, before they expire.
+- A stream handler sees each TTL removal and exports the deleted item.
+
+Either path alone would archive most rows. Both together mean a missed sweep or a stream hiccup doesn't lose data.
+
+## What this means for you
+
+Nothing changes in the product. Audit views, exports, and retention windows stay as they were. Old rows still leave the live log on schedule, and the deletion is no longer the only copy. Retention runs on a clock instead of on cold starts, and evaluate traffic no longer shares its process with cleanup work.
+
+## Self-hosted nodes
+
+Self-hosted servers still purge in-process, set by \`LIMETRY_AUDIT_RETENTION_DAYS\` and \`LIMETRY_AUDIT_PURGE_INTERVAL_MS\`. If you need archives on your own node, export audit rows before they age out. See [production operations](/docs/server/operations).
+`,
+  },
+  {
+    slug: "2026-12-ci-gate-marketplace",
+    title: "Add the CI privilege gate from GitHub Marketplace",
+    date: "December 4, 2026",
+    dateRaw: "2026-12-04",
+    description:
+      "limetry/limetry-ci@v1 gates secrets and deploys on an allowlist of trusted events. Inputs, outputs, a two-job layout, and what to pin.",
+    readTime: "4 min read",
+    tags: ["Launch",  "CI"],
+    content: `
+# Add the CI privilege gate from GitHub Marketplace
+
+In August we wrote about [evaluating before CI loads credentials](/blog/2026-08-ci-gate-github-actions): a workflow step that asks Limetry whether this run may touch secrets or deploy, before it does. Until now, using it meant installing \`@limetry/ci\` and wiring the call yourself. The gate is now a GitHub Action, listed on GitHub Marketplace as **Limetry CI Privilege Gate**.
+
+\`\`\`yaml
+- uses: limetry/limetry-ci@v1
+  with:
+    limetry_api_key: \${{ secrets.LIMETRY_API_KEY }}
+    policy_id: \${{ vars.LIMETRY_DEPLOY_POLICY_ID }}
+    action_type: deploy
+\`\`\`
+
+## Get a token
+
+\`\`\`bash
+npm install -g @limetry/cli
+limetry setup
+limetry token create --name github-actions --scopes policy:evaluate actions:record
+\`\`\`
+
+Store the secret as \`LIMETRY_API_KEY\`. The token can evaluate and record. It can't edit policy, so a leaked CI secret can't loosen the rules that gate it. The repository ships sample \`ci-privilege\` and \`deploy\` policies you can apply with \`limetry policy apply --file\`.
+
+## What the Action decides
+
+Two inputs set the question:
+
+- \`action_type\`: \`ci_privilege\` for "may this job see secrets", or \`deploy\` for "may this job ship".
+- \`require_trusted\` (default \`true\`): fail before evaluating if the triggering event is untrusted.
+
+Trust is an allowlist. Only \`push\`, \`release\`, and \`workflow_dispatch\` are trusted. Pull request events, issue events, review comments, \`pull_request_target\`, and \`workflow_run\` are untrusted. So is any ref under \`refs/pull/\`, and so is any event name the Action doesn't recognize. When GitHub adds a new trigger, it starts out untrusted.
+
+\`workflow_run\` surprises people. It runs in the base repository's context, with its secrets, and it is often triggered by a workflow that ran on a fork's pull request. Treating it as trusted would hand fork-controlled outcomes a privileged job.
+
+## Outputs you can branch on
+
+| Output | Meaning |
+| --- | --- |
+| \`decision\` | \`allow\`, \`deny\`, or \`approval_required\` |
+| \`approval_id\` | Set when a human must approve |
+| \`decision_id\` | Links this run to the Limetry audit trail |
+| \`receipt_digest\` | Digest of the signed receipt for the evaluated intent |
+
+By default the step fails on \`deny\` and on \`approval_required\` (\`fail_on_approval_required: "true"\`). Set that input to \`"false"\` to keep the job running and branch on \`decision\` yourself, for example to post the \`approval_id\` to a channel.
+
+## A two-job layout
+
+Keep the untrusted work and the privileged work in separate jobs. The pull request job evaluates \`ci_privilege\` and gets no deploy credentials. The deploy job runs only on \`main\`, asks for an OIDC token, and uses it only after an \`allow\`:
+
+\`\`\`yaml
+jobs:
+  privilege:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: limetry/limetry-ci@v1
+        with:
+          limetry_api_key: \${{ secrets.LIMETRY_API_KEY }}
+          policy_id: \${{ vars.LIMETRY_CI_POLICY_ID }}
+          action_type: ci_privilege
+          require_trusted: "false"
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: privilege
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - id: limetry
+        uses: limetry/limetry-ci@v1
+        with:
+          limetry_api_key: \${{ secrets.LIMETRY_API_KEY }}
+          policy_id: \${{ vars.LIMETRY_DEPLOY_POLICY_ID }}
+          action_type: deploy
+      - if: steps.limetry.outputs.decision == 'allow'
+        run: ./scripts/deploy.sh
+\`\`\`
+
+The \`privilege\` job sets \`require_trusted: "false"\` on purpose. It runs on pull requests too, and its job is to record what they asked for, not to unlock anything.
+
+## How it is built, and what to pin
+
+The Action is a thin composite. It sets up Node 22 and runs the published \`@limetry/ci\` package with \`npx\`, unless a release tag vendors a \`dist/\` build, in which case it runs that. The logic lives in one place, the open-source package, and it is tested in the main repository's CI.
+
+That design has a supply-chain edge worth knowing. Pinning the Action to \`@v1\` or a full release tag pins the Action. By default it does not pin the npm package \`npx\` resolves. If you want both fixed, pin the package too:
+
+\`\`\`yaml
+- uses: limetry/limetry-ci@v1
+  with:
+    package: "@limetry/ci@x.y.z"  # the exact version you tested
+    limetry_api_key: \${{ secrets.LIMETRY_API_KEY }}
+    policy_id: \${{ vars.LIMETRY_DEPLOY_POLICY_ID }}
+\`\`\`
+
+Self-hosted nodes work the same way; set \`limetry_base_url\` to your API. Rollout guidance from September still applies: [stage the gate from non-required to required](/blog/2026-09-staging-ci-gate).
+`,
+  },
+  {
+    slug: "2026-12-remote-mcp-oauth",
+    title: "Run Limetry's MCP server remotely, with OAuth",
+    date: "December 10, 2026",
+    dateRaw: "2026-12-10",
+    description:
+      "mcp.limetry.org serves the Limetry MCP tools over Streamable HTTP with stateless, encrypted OAuth tokens. The design and its tradeoffs.",
+    readTime: "5 min read",
+    tags: ["Launch",  "MCP",  "Security"],
+    content: `
+# Run Limetry's MCP server remotely, with OAuth
+
+\`@limetry/mcp\` started as a stdio server: your MCP host spawns \`npx -y @limetry/mcp\`, passes \`LIMETRY_API_KEY\` in the environment, and talks JSON-RPC over stdin and stdout. That works in Claude Desktop, Cursor, and other local hosts. It doesn't work for hosts that can't spawn processes, such as web-based assistants.
+
+The same server now runs remotely at \`https://mcp.limetry.org/mcp\`, over Streamable HTTP, with OAuth for clients we have registered and a plain bearer header for everyone else. This post covers how we built it and the tradeoffs we accepted.
+
+## Two ways in
+
+- **OAuth.** The client sends you to a Limetry consent page. You paste a Limetry API token there, once. The client gets an access token and never sees your Limetry token in readable form.
+- **Bearer header.** Hosts that let you set headers send \`Authorization: Bearer <LIMETRY_API_KEY>\` directly.
+
+Mint a narrow token for either:
+
+\`\`\`bash
+limetry token create --name mcp --scopes policy:evaluate actions:record
+\`\`\`
+
+## The tools, labeled by risk
+
+| Tool | Does | Annotation |
+| --- | --- | --- |
+| \`limetry_evaluate\` | Allow, deny, or wait, with reasons and a signed receipt | write |
+| \`limetry_record_action\` | Records an outcome as a scrubbed audit event | write |
+| \`limetry_list_audit\` | Lists recent privacy-safe audit rows | read-only |
+| \`limetry_list_approvals\` | Lists approvals | read-only |
+| \`limetry_upsert_policy\` | Creates or updates an \`ActionPolicy\` | destructive |
+| \`limetry_resolve_approval\` | Approves or denies a pending approval | destructive |
+
+The annotations are there so hosts can ask before the destructive tools run. An agent that can approve its own pending approval isn't gated by anything. Give the MCP token only the scopes the agent needs, and let the Limetry API refuse the rest.
+
+## Stateless on purpose
+
+The remote server runs on AWS Lambda. Each request builds a fresh MCP server bound to the caller's Limetry token, handles one exchange, and is discarded. There is no session table, no token database, and no sticky routing.
+
+OAuth without a database means every artifact must carry its own state. The authorization code and the access token are both sealed tokens:
+
+- The payload, including your Limetry API token, is encrypted with AES-256-GCM.
+- The key is derived from a deployment secret with SHA-256, using a domain-separation prefix.
+- Tokens are prefixed \`lm1.\`, so a future format can run alongside this one.
+
+We chose encryption over a signed JWT for one reason. A JWT is signed, not hidden: anyone holding it can base64-decode the payload. These tokens contain a Limetry API key. With AES-GCM, the access token held by the client is opaque, and the GCM tag rejects any token that was modified.
+
+Lifetimes are short. Authorization codes expire after 120 seconds and access tokens after one hour. The flow uses PKCE, and a code can be redeemed once.
+
+## The tradeoffs
+
+Stateless OAuth costs three things, and we accepted all three for now:
+
+1. **No early revocation.** The revoke endpoint is a no-op. An access token works until it expires, up to an hour. To cut off access sooner, revoke the underlying Limetry API token; the next tool call fails upstream.
+2. **Replay protection is per instance.** Each Lambda instance remembers redeemed codes in memory for the code's lifetime. Two instances don't share that memory, so a stolen code could in principle be redeemed once on each warm instance within 120 seconds. PKCE still requires the original verifier, which never leaves the client. A shared store, such as a DynamoDB table, would close the gap and is the next change if we see the need.
+3. **No dynamic client registration.** Only clients we have seeded can complete OAuth. That limits which hosts can use the consent flow, and it means a client we haven't reviewed can't register itself and ask users to paste a Limetry token into a flow it started.
+
+The consent page also doesn't call Limetry to check the token you paste. A mistyped token shows up as an authorization error on the first tool call, not on the consent page.
+
+## A playground on the landing page
+
+\`https://mcp.limetry.org/\` serves connect instructions and a small browser playground. Paste a token, run \`tools/list\`, then call \`limetry_evaluate\` with a sample intent and see the decision. It is the quickest way to confirm a token and policy before wiring them into a host.
+
+## Stdio still works, and got stricter
+
+Local use is unchanged:
+
+\`\`\`json
+{
+  "mcpServers": {
+    "limetry": {
+      "command": "npx",
+      "args": ["-y", "@limetry/mcp"],
+      "env": { "LIMETRY_API_KEY": "<your token>" }
+    }
+  }
+}
+\`\`\`
+
+The stdio server now runs a startup check first. If \`LIMETRY_API_KEY\` (or \`LIMETRY_BEARER_TOKEN\`) is missing, it exits with a message pointing at \`limetry setup\` instead of starting a server that fails on every call. An unreachable API only warns, so a host can still start while the network comes up. Every startup line goes to stderr. On stdio, stdout is the JSON-RPC channel, and a single stray log line there corrupts the protocol.
+
+Setup and host configuration: [MCP docs](/docs/mcp).
+`,
+  },
 ]
