@@ -492,7 +492,7 @@ export function HowItWorks(): React.JSX.Element {
             role="tablist"
             aria-label="Agent verticals"
             className="
-              mx-auto mt-8 flex w-full max-w-xl flex-col flex-wrap justify-center gap-1 rounded-xl
+              mx-auto mt-8 flex w-full max-w-xl flex-row flex-nowrap justify-center gap-1 rounded-xl
               border border-border bg-muted/40 p-1
             "
           >
