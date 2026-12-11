@@ -71,7 +71,7 @@ export default function BlogPage(): React.JSX.Element {
                       src={post.cover.src}
                       alt=""
                       loading="lazy"
-                      className="aspect-21/9 w-full object-cover"
+                      className="aspect-3/1 w-full object-cover"
                     />
                   </Link>
                 ) : null}

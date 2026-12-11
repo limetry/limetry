@@ -52,20 +52,26 @@ export const BLOG_POSTS: BlogPost[] = [
       "Evaluate agent tool calls against ActionPolicy, return allow/deny with reasons, and store a privacy-safe audit trail. Self-host the open source evaluation server.",
     readTime: "8 min read",
     tags: ["Launch", "Engineering"],
+    cover: {
+      src: "/blog/2026-04-announcing-limetry/cover.jpg",
+      alt: "A railroad crossing gate beside a farm road under a clear sky",
+      credit: "Photo: FOCA Stock (CC0)",
+      creditUrl: "https://www.focastock.com/photo/farm-with-train-gate",
+    },
     content: `
 # Open-source agent action governance
 
-*Updated July 2026 — framing is evaluate → deny → audit. Optional cost fields on ActionIntent cover spend-shaped actions.*
+*Updated July 2026: the framing is evaluate, deny, audit. Optional cost fields on ActionIntent cover spend-shaped actions.*
 
-Limetry is open-source evaluate → deny → audit for agent tool calls: MCP, CLI, SDK, and a self-run evaluation server.
+An agent that can call \`http_post\` or \`deploy\` can do things a prompt cannot take back. Limetry puts one HTTP call in front of that tool. Evaluate the intent against a policy, get \`allow\` or \`deny\` with reasons, and keep a privacy-safe audit row either way (\`audit_mode=minimal\` by default).
 
-Agents browse, purchase, deploy, delete, and call external APIs. Irreversible side effects cannot be undone from a prompt. Evaluate policy before the tool runs. Limetry returns allow/deny with reasons and writes a privacy-safe audit trail (\`audit_mode=minimal\` by default).
+Limetry is open source: an MCP server, a CLI, an SDK, and an evaluation server you run yourself. Payments are one optional policy domain (amount and merchant fields), not a custody layer.
 
-Payments are one optional policy domain (amount / merchant fields), not a custody layer.
+![Flow from an agent tool call through evaluate to allow or deny, with a minimized audit row written either way](/blog/2026-04-announcing-limetry/evaluate-flow.svg "Evaluate runs before the tool. Both outcomes are signed and audited; only allow reaches the tool.")
 
 ## Check an action intent
 
-POST evaluate of an \`ActionIntent\` against an \`ActionPolicy\`. Signed outcome receipts let middleware detect tampering.
+POST an \`ActionIntent\` to evaluate with an \`ActionPolicy\`. The outcome comes back with a signed receipt, so middleware between the decision and the tool can detect tampering.
 
 \`\`\`typescript
 import { RemotePolicyEngine, createSlimActionPolicy } from "@limetry/sdk"
@@ -83,15 +89,19 @@ const decision = await engine.evaluateAction(intent, policy)
 
 ## What evaluate provides
 
-1. **Server-authoritative action policy**: Types, resource patterns, optional cost caps — evaluate over HTTP from MCP, CLI, or SDK.
-2. **Decision integrity**: Signed outcome receipts bind allow/deny so middleware can detect tampering.
-3. **Privacy-safe audit**: Evaluate uses full intent; storage keeps a minimized projection. Do not put secrets in \`metadata\`/\`details\`.
+| Piece | What it does | Where it lives |
+| --- | --- | --- |
+| Action policy | Allowed types, resource patterns, optional cost caps | On the server, evaluated over HTTP from MCP, CLI or SDK |
+| Signed receipt | Binds the allow or deny so tampering is detectable | Returned with every outcome |
+| Audit row | Keeps a minimized projection of the intent | Your node, \`audit_mode=minimal\` by default |
+
+Evaluate reads the full intent. Storage keeps the minimized projection. The tradeoff is deliberate: the audit row answers "what was decided, for which action type, and why," and it is not a replay log of every argument. Do not put secrets in \`metadata\` or \`details\`.
 
 ## Self-host Limetry
 
-Limetry (open source) includes the SDK, self-run evaluation server, CLI, and MCP package. You operate the node and retention.
+Limetry (open source) includes the SDK, the self-run evaluation server, the CLI and the MCP package. You operate the node and you own retention.
 
-Start with the [GitHub repository](${siteUrls.github}) or the [quick start](/docs/quick-start). For production ops, see [self-run setup](/docs/server/self-run setup).
+Start with the [GitHub repository](${siteUrls.github}) or the [quick start](/docs/quick-start). For production operations, see [self-run setup](/docs/server/self-run setup).
 `,
   },
   {
@@ -228,14 +238,22 @@ Inspect the TypeScript coordinator in the [multi-agent marketplace example](/exa
       "Register @limetry/mcp so Claude, Cursor, and Copilot can call evaluate, record, audit, and policy tools.",
     readTime: "5 min read",
     tags: ["MCP", "Integrations"],
+    cover: {
+      src: "/blog/2026-06-mcp-integration/cover.jpg",
+      alt: "Industrial pipes, valves and pressure gauges along a wall",
+      credit: "Photo: Cupcake (CC0)",
+      creditUrl: "https://cupcake.nilssonlee.se/pipes",
+    },
     content: `
 # Configure the Limetry MCP server
 
-\`@limetry/mcp\` exposes evaluate, record, audit, and policy tools to MCP hosts such as Claude Desktop, Cursor, and GitHub Copilot. Evaluate and audit sensitive agent actions from the editor without embedding credentials in prompts.
+An editor agent with MCP tools can reach anything its host config can reach. \`@limetry/mcp\` gives that agent a way to ask first: it exposes evaluate, record, audit, policy and approval tools to MCP hosts such as Claude Desktop, Cursor and GitHub Copilot. Credentials stay in the server's env, not in prompts.
+
+![An MCP host calls @limetry/mcp, which reads its key from env and calls the self-run Limetry server](/blog/2026-06-mcp-integration/mcp-path.svg "The host only sees tools. The bearer token lives in the MCP server's env and goes to your Limetry node over HTTP.")
 
 ## Register the server
 
-Add this block to Claude Desktop or Cursor MCP config:
+Add this block to the Claude Desktop or Cursor MCP config:
 
 \`\`\`json
 {
@@ -254,11 +272,22 @@ Add this block to Claude Desktop or Cursor MCP config:
 
 Point \`LIMETRY_BASE_URL\` at your self-run evaluation server (see [self-run setup](/docs/server/self-run setup)).
 
-## Call the tools
+## The tools the agent gets
 
-Once registered, the IDE agent can call \`limetry_evaluate\`, \`limetry_record_action\`, \`limetry_list_audit\`, and \`limetry_upsert_policy\`. Attempt a blocked action (for example \`http_post\` to a production URL) and confirm deny plus a privacy-safe audit record. Do not put secrets in \`metadata\`/\`details\`.
+| Tool | What it does |
+| --- | --- |
+| \`limetry_evaluate\` | Evaluates an action intent against policy and returns the decision with reasons |
+| \`limetry_record_action\` | Records the outcome of an action the agent took |
+| \`limetry_list_audit\` | Lists audit events |
+| \`limetry_upsert_policy\` | Creates or updates a policy |
+| \`limetry_list_approvals\` | Lists pending approvals that need a human reviewer |
+| \`limetry_resolve_approval\` | Approves or denies a pending request |
 
-Until \`@limetry/mcp\` is on npm, run the built binary from a source checkout.
+To check the wiring, ask the agent to attempt a blocked action (for example \`http_post\` to a production URL). You should see \`deny\` and a privacy-safe audit record. Do not put secrets in \`metadata\` or \`details\`.
+
+## What MCP does not enforce
+
+MCP makes the tools available. It does not force the agent to call \`limetry_evaluate\` before every other tool in the session. Treat this setup as visibility and a policy check the agent can consult. For actions that must not run without a decision, put the gate in the path the action takes, as \`@limetry/sql\` does for \`DATABASE_URL\` and \`@limetry/ci\` does for deploy credentials.
 `,
   },
   {
@@ -468,26 +497,34 @@ Related: [The Copilot PR burst that nearly shipped to prod](/blog/2026-09-copilo
       "Use @limetry/sql to classify, evaluate, and execute SQL statements while keeping DATABASE_URL out of the agent.",
     readTime: "9 min read",
     tags: ["Use Cases", "SQL"],
+    cover: {
+      src: "/blog/2026-08-sql-write-gate/cover.jpg",
+      alt: "Backlit laptop keys in a dark room",
+      credit: "Photo: FOCA Stock (CC0)",
+      creditUrl: "https://www.focastock.com/photo/backlit-keyboard-2",
+    },
     content: `
 # Gate SQL writes so agents never hold DATABASE_URL
 
 A developer using Cursor asked Claude to "clean up the test data" in production. Claude ran \`DELETE FROM users WHERE email LIKE '%+test%'\`. The predicate matched 1,847 production accounts. Production \`DATABASE_URL\` was in the MCP config because it was the only connection string on hand.
 
-The model can recite that \`DELETE\` is dangerous. The root cause was architectural: the agent held \`DATABASE_URL\`. Nothing in the path was an \`evaluate\`.
+The model can recite that \`DELETE\` is dangerous. The root cause was architectural: the agent held \`DATABASE_URL\`, and nothing in the path was an \`evaluate\`.
 
-## Fix credential ownership
+## Move credential ownership
 
-Default DB MCP: the host holds a connection string, and the model chooses SQL. Prompt text that says "this is production" is advisory. The driver still runs the statement.
+With a default database MCP server, the host holds a connection string and the model chooses the SQL. Prompt text that says "this is production" is advisory. The driver still runs the statement.
 
-A read-only URL works until someone needs an \`INSERT\`, a status update, or a migration. Then the choice becomes: hand over write credentials and hope, or remove the tool. Prefer a third path: the gate owns \`DATABASE_URL\`, classifies, evaluates \`sql.read\` / \`sql.write\` / \`sql.ddl\`, and executes only on \`allow\`.
+A read-only URL works until someone needs an \`INSERT\`, a status update or a migration. Then the choice becomes: hand over write credentials and hope, or remove the tool. There is a third path. The gate owns \`DATABASE_URL\`, classifies each statement, evaluates it, and executes only on \`allow\`.
+
+![The agent sends SQL text to @limetry/sql, which classifies, evaluates, and then executes, denies, or parks the statement](/blog/2026-08-sql-write-gate/sql-gate.svg "Everything inside the dashed line runs in @limetry/sql. The agent sits outside it and never sees the connection string.")
 
 ## Configure @limetry/sql
 
-\`@limetry/sql\` (open source) owns \`DATABASE_URL\`. The agent never receives the raw connection string. It gets \`limetry_sql_query\`. On each statement the gate:
+\`@limetry/sql\` (open source) owns \`DATABASE_URL\`. The agent never receives the raw connection string. It gets one tool, \`limetry_sql_query\`. On each statement the gate:
 
-1. **Classifies** with a conservative keyword heuristic — \`read\`, \`write\`, \`ddl\`, or \`unknown\`. Unknown maps to \`sql.write\` (over-gate rather than unguarded write).
-2. **Evaluates** an \`ActionIntent\` with \`action_type: "sql.read"\`, \`"sql.write"\`, or \`"sql.ddl"\`.
-3. **Decides**: allow (execute and return results), deny (structured error), or \`approval_required\` (park until operator signs off).
+1. **Classifies** the statement as \`read\`, \`write\`, \`ddl\` or \`unknown\` with a conservative keyword heuristic. Unknown maps to \`sql.write\`, so it over-gates rather than leaving a write unguarded.
+2. **Evaluates** an \`ActionIntent\` with \`action_type\` set to \`sql.read\`, \`sql.write\` or \`sql.ddl\`.
+3. **Decides**: \`allow\` executes and returns results, \`deny\` returns a structured error, and \`approval_required\` parks the statement until an operator signs off.
 
 \`\`\`json
 {
@@ -506,33 +543,38 @@ A read-only URL works until someone needs an \`INSERT\`, a status update, or a m
 }
 \`\`\`
 
-The agent sees results from allowed reads and clear errors from denied writes. It never sees \`DATABASE_URL\`. Point \`LIMETRY_BASE_URL\` at your self-run Limetry server.
+The agent sees results from allowed reads and clear errors from denied writes. Point \`LIMETRY_BASE_URL\` at your self-run Limetry server.
 
-## Keep classification conservative
+## How a statement is classified
 
-This is a heuristic, not a full SQL parser. Dialects, extensions, and CTEs that wrap writes will outrun one. Map \`INSERT\` / \`UPDATE\` / \`DELETE\` / \`DROP\` / \`ALTER\` / \`TRUNCATE\` / \`CREATE\` / \`GRANT\` to write or DDL; unknown → \`sql.write\`; else read. Over-gating costs seconds. Under-gating deletes rows.
+The classifier strips block and line comments, lowercases the statement, and reads the first token.
+
+| First token | Class | \`action_type\` |
+| --- | --- | --- |
+| \`select\`, \`with\`, \`show\`, \`explain\`, \`values\` | read | \`sql.read\` |
+| \`insert\`, \`update\`, \`delete\`, \`merge\`, \`upsert\`, \`copy\`, \`call\`, \`do\` | write | \`sql.write\` |
+| \`create\`, \`alter\`, \`drop\`, \`truncate\`, \`rename\`, \`comment\`, \`grant\`, \`revoke\` | ddl | \`sql.ddl\` |
+| anything else, or an empty statement | unknown | \`sql.write\` |
+
+This is a heuristic, not a SQL parser, and the first-token rule has a known gap. A data-modifying CTE such as \`WITH gone AS (DELETE FROM users RETURNING id) SELECT count(*) FROM gone\` starts with \`with\`, so it classifies as \`read\`. Dialect extensions can outrun it the same way. Over-gating costs seconds. Under-gating deletes rows, so treat \`sql.read\` as "probably a read" until the classifier looks past the first token.
 
 ## Park writes with approval_required
 
-Reads can \`allow\`. A production \`DELETE\` should \`deny\` or park. Needed \`INSERT\` / bounded \`UPDATE\` can return \`approval_required\`: the agent gets a structured wait state; the operator uses \`limetry_sql_list_pending\` or the approval API, then approves or rejects. Shipped \`policies/postgres.json\` is read-only — add \`require_approval_action_types\` to enable parked writes.
-
-## Point at your SQL database
-
-Set \`DATABASE_URL\` to any SQL connection string your team trusts. Same classify → evaluate → allow/deny/\`approval_required\`.
+Reads can \`allow\`. A production \`DELETE\` should \`deny\` or park. A needed \`INSERT\` or a bounded \`UPDATE\` can return \`approval_required\`: the agent gets a structured wait state, and the operator uses \`limetry_sql_list_pending\` or the approval API to approve or reject. The shipped \`policies/postgres.json\` is read-only. Add \`require_approval_action_types\` to enable parked writes.
 
 ## Run dry-run before enforcement
 
-Dry-run is the default (\`LIMETRY_SQL_DRY_RUN\` on unless set to \`"false"\`). Classify and evaluate without executing. Inspect audit, confirm SELECT allows and DDL denies, then set \`LIMETRY_SQL_DRY_RUN=false\`. Removing the variable keeps dry-run; it does not enable execution.
+Dry-run is the default: \`LIMETRY_SQL_DRY_RUN\` stays on unless it is set to \`"false"\`. The gate classifies and evaluates without executing. Inspect the audit log, confirm that \`SELECT\` allows and DDL denies, then set \`LIMETRY_SQL_DRY_RUN=false\`. Removing the variable keeps dry-run on; it does not enable execution.
 
 ## Store privacy-safe SQL audit
 
-Audit (\`minimal\` by default) keeps \`sql.read\` / \`sql.write\` / \`sql.ddl\`, decision, timestamp, and enough statement shape to review — not full SQL at rest. A 200-character \`sql_preview\` in intent metadata is truncation, not redaction. Answer "was this a denied write?" without turning audit into a replayable log of predicates and values.
+Audit (\`minimal\` by default) keeps the action type, the decision, the timestamp and enough statement shape to review. It does not keep full SQL at rest. The 200-character \`sql_preview\` in intent metadata is truncation, not redaction. The goal is to answer "was this a denied write?" without turning audit into a replayable log of predicates and values.
 
 ## Operational notes
 
-With the gate, that cleanup classifies as \`sql.write\`, evaluate returns \`deny\`, and The database never sees it. Agents retry; without the gate, speculative writes hit prod. Do not put \`DATABASE_URL\` in agent-visible MCP env.
+With the gate in place, that cleanup classifies as \`sql.write\`, evaluate returns \`deny\`, and the database never sees it. Agents retry, and without the gate a speculative write reaches production. Keep \`DATABASE_URL\` out of agent-visible MCP env.
 
-CI starts a SQL service and a Limetry node: \`SELECT\` must \`allow\` and execute; \`DROP\` and \`DELETE\` must \`deny\` before the driver.
+CI starts a SQL service and a Limetry node: \`SELECT\` must \`allow\` and execute, and \`DROP\` and \`DELETE\` must \`deny\` before the driver.
 
 Related: [The DELETE that erased 1,847 accounts](/blog/2026-09-delete-erased-accounts) and [Adding write access without giving away the keys](/blog/2026-09-sql-write-access).
 `,
@@ -546,18 +588,26 @@ Related: [The DELETE that erased 1,847 accounts](/blog/2026-09-delete-erased-acc
       "Twelve Copilot PRs hit pull_request_target beside configure-cloud-credentials. Evaluate denied deploy before production credentials minted.",
     readTime: "11 min read",
     tags: ["Use Cases", "CI"],
+    cover: {
+      src: "/blog/2026-09-copilot-pr-burst/cover.jpg",
+      alt: "Long-exposure light trails from traffic on a city street at night",
+      credit: "Photo: FOCA Stock (CC0)",
+      creditUrl: "https://www.focastock.com/photo/cars-on-manhattan-street-at-night-long-exposure",
+    },
     content: `
 # Deny deploy on a Copilot PR burst before production credentials
 
-Copilot opened twelve pull requests in twenty minutes: import cleanup, build-cache tweak, fixture rename, mechanical TypeScript edits. Each PR triggered the same workflow. A \`pull_request_target\` job shared a path with \`aws-actions/configure-cloud-credentials\`: checkout of PR code for tests, then a deploy step that assumed production credentials only minted on trusted code.
+Copilot opened twelve pull requests in twenty minutes: import cleanup, a build-cache tweak, a fixture rename, mechanical TypeScript edits. Each PR triggered the same workflow. A \`pull_request_target\` job shared a path with \`aws-actions/configure-cloud-credentials\`: it checked out PR code for tests, then ran a deploy step that assumed production credentials only ever minted on trusted code.
 
-GitHub withholds secrets from fork \`pull_request\` runs. That was not this hole. \`pull_request_target\` runs in the base-repo context. Untrusted checkout and credential minting sat in one job. No attacker opened a PR — a coding agent did, twelve times.
+GitHub withholds secrets from fork \`pull_request\` runs. That was not this hole. \`pull_request_target\` runs in the base-repo context, and untrusted checkout and credential minting sat in one job. No attacker opened a PR. A coding agent did, twelve times.
 
 ## Gate volume from helpful loops
 
-The failure mode is cloud credentials in the wrong execution context. Branch protection and environment reviewers still matter; they run later. They do not classify \`pull_request_target\` as untrusted for \`deploy\`, and they do not write an evaluate row you can query after the burst.
+The failure mode is cloud credentials in the wrong execution context. Branch protection and environment reviewers still matter, but they run later. They do not classify \`pull_request_target\` as untrusted for \`deploy\`, and they do not write an evaluate row you can query after the burst.
 
-Target: 12 PRs → 12 test intents \`allow\`, 12 deploy intents \`deny\` before credentials load.
+Target: 12 PRs, 12 test intents \`allow\`, 12 deploy intents \`deny\` before credentials load.
+
+![Untrusted PR events allow the test lane and deny the deploy lane before credentials; a trusted push to main parks for approval, then deploys](/blog/2026-09-copilot-pr-burst/ci-lanes.svg "Top: every Copilot PR. Bottom: the merge to main. Credentials load only at the end of the bottom row.")
 
 ## Split policies and evaluate before production credentials
 
@@ -566,9 +616,20 @@ Target: 12 PRs → 12 test intents \`allow\`, 12 deploy intents \`deny\` before 
 1. \`ci-privilege.json\` allows \`ci_privilege\` for tests and denies \`deploy\`.
 2. \`deploy.json\` allows \`deploy\`, but the job still requires a trusted GitHub event.
 
-Classify the event, then evaluate. Trusted: \`push\`, \`release\`, \`workflow_dispatch\`. Untrusted: \`pull_request\`, \`pull_request_target\`, review events, issues, \`workflow_run\`, \`refs/pull/*\`. Unknown future events — including \`schedule\` — are untrusted by default.
+Classify the event, then evaluate.
 
-Evaluate still runs on the untrusted path so deny is a recorded decision. \`require_trusted: true\` fails the step after evaluate when trust is untrusted, so \`configure-cloud-credentials\` never runs.
+| GitHub event | Trust |
+| --- | --- |
+| \`push\`, \`release\`, \`workflow_dispatch\` | trusted |
+| \`pull_request\`, \`pull_request_target\` | untrusted |
+| \`pull_request_review\`, \`pull_request_review_comment\` | untrusted |
+| \`issues\`, \`issue_comment\`, \`workflow_run\` | untrusted |
+| any ref under \`refs/pull/\` | untrusted |
+| any other event, including \`schedule\` | untrusted |
+
+The default is the point of the table: an event the classifier has never seen is untrusted, so a new GitHub trigger cannot open a credential path by accident. The cost is that a legitimate \`schedule\` deploy needs a deliberate change before it can run.
+
+Evaluate still runs on the untrusted path so the deny is a recorded decision. \`require_trusted: true\` fails the step after evaluate when trust is untrusted, so \`configure-cloud-credentials\` never runs.
 
 \`\`\`typescript
 import { evaluateCiPrivilege } from "@limetry/ci"
@@ -596,11 +657,11 @@ if (deployResult.trust === "untrusted" || deployResult.evaluation.decision !== "
 }
 \`\`\`
 
-Place this step before credential loading. GitHub environment rules still apply after. Ask first: should this action type run from this event at this SHA?
+Place this step before credential loading. GitHub environment rules still apply after it. The question it asks first: should this action type run from this event at this SHA?
 
-## Deny on the PR; park approval on main
+## Deny on the PR, park approval on main
 
-Typical PR deploy receipt against \`ci-privilege.json\`:
+A typical PR deploy receipt against \`ci-privilege.json\`:
 
 \`\`\`json
 {
@@ -620,18 +681,19 @@ Typical PR deploy receipt against \`ci-privilege.json\`:
 }
 \`\`\`
 
-Test lane: \`allow\` for \`ci_privilege\`. Deploy lane: \`deny\` for every PR. Trust stays \`untrusted\`. Tests keep running. The job never reaches \`configure-cloud-credentials\`.
+The test lane returns \`allow\` for \`ci_privilege\`. The deploy lane returns \`deny\` for every PR, trust stays \`untrusted\`, tests keep running, and the job never reaches \`configure-cloud-credentials\`.
 
-After merge, main-branch deploy under the deploy policy may return \`approval_required\`. Fail closed with an \`approval_id\`. Approve via the approval API (operator approval). Retry until \`allow\` with a signed receipt (\`digest\`, \`exp\`, \`sig\`) that \`verifyReleaseReceipt\` can bind to the intent. Only then run \`configure-cloud-credentials\`.
+After merge, a main-branch deploy under the deploy policy may return \`approval_required\`. The step fails closed with an \`approval_id\`. An operator approves through the approval API, and the retry gets \`allow\` with a signed receipt (\`digest\`, \`exp\`, \`sig\`) that \`verifyReleaseReceipt\` can bind to the intent. Only then does \`configure-cloud-credentials\` run.
 
 ## Results from the burst
 
-- 12 PRs evaluated in less than one second each (self-run evaluate).
-- 12 test lanes returned \`allow\`.
-- 12 deploy lanes returned \`deny\` before production credentials loaded.
-- 1 main-branch deploy parked as \`approval_required\` until a team lead approved.
+| Lane | Runs | Decision |
+| --- | --- | --- |
+| PR test lane | 12 | \`allow\` |
+| PR deploy lane | 12 | \`deny\`, before production credentials loaded |
+| Main-branch deploy | 1 | \`approval_required\` until a team lead approved |
 
-Audit answers which agent asked for deploy, from which SHA, on which event, and why policy stopped it. The release still shipped. Untrusted PRs never touched credentials.
+Each of the 12 PRs was evaluated in under a second against a self-run node. The audit answers which agent asked for deploy, from which SHA, on which event, and why policy stopped it. The release still shipped, and the untrusted PRs never touched credentials.
 
 Origin: [Evaluate before CI loads credentials](/blog/2026-08-ci-gate-github-actions). Rollout: [Staging the CI gate](/blog/2026-09-staging-ci-gate).
 `,
@@ -1708,10 +1770,22 @@ Reference: [Python SDK docs](/docs/sdk/python).
       "Limetry Cloud now archives expired audit rows to compressed, partitioned files before deleting them, on a schedule instead of on cold starts.",
     readTime: "4 min read",
     tags: ["Cloud",  "Audit"],
+    cover: {
+      src: "/blog/2026-11-audit-retention-archive/cover.jpg",
+      alt: "A long stack of cut logs at the edge of a forest",
+      credit: "Photo: Cupcake (CC0)",
+      creditUrl: "https://cupcake.nilssonlee.se/wood-logs",
+    },
     content: `
 # Archive audit rows before retention deletes them
 
-Every Limetry Cloud plan has an audit retention window: 14 days on Free, 90 on Pro, and 365 on Business and Enterprise. When a row ages out, it leaves the live audit log. In November we changed what "leaves" means. Rows are now archived first and deleted second, by a worker separate from the API.
+Every Limetry Cloud plan has an audit retention window. When a row ages out, it leaves the live audit log. In November we changed what "leaves" means: rows are now archived first and deleted second, by a worker separate from the API.
+
+| Plan | Live audit retention |
+| --- | --- |
+| Free | 14 days |
+| Pro | 90 days |
+| Business and Enterprise | 365 days |
 
 ## What was wrong with the old purge
 
@@ -1722,7 +1796,11 @@ Retention used to run inside the API process. Each pass selected expired rows an
 
 ## Archive, then delete
 
-Retention now runs as its own scheduled function, once an hour. Each run:
+Retention now runs as its own scheduled function, once an hour.
+
+![Hourly retention run: lock, select up to 500 expired rows, upload archive, delete those ids, append retention.archive](/blog/2026-11-audit-retention-archive/archive-run.svg "Delete only follows a successful upload, and it only touches the ids that upload contained.")
+
+Each run:
 
 1. Takes a Postgres advisory lock. If another run holds it, this run exits without doing anything.
 2. Works out each tenant's retention window from its active or trialing subscription. No subscription means the Free window.
@@ -1731,9 +1809,17 @@ Retention now runs as its own scheduled function, once an hour. Each run:
 5. Deletes exactly the ids it just archived, and nothing else.
 6. Appends a \`retention.archive\` event per tenant with the count, so the audit log records its own trimming.
 
-The order matters. If the upload fails, nothing is deleted, and the next run retries the same rows. If the delete fails after a good upload, the rows stay live and the next run archives them again. A failure in either step leaves rows in the live log; it never loses them.
+The order matters. If the upload fails, nothing is deleted, and the next run retries the same rows. If the delete fails after a good upload, the rows stay live and the next run archives them again. A failure in either step leaves rows in the live log; it never loses them. The price is possible duplicates: a delete that fails after a good upload means the same rows land in a second archive object, so anything reading archives should dedupe on row id.
 
 The retention events themselves are excluded from selection. The record that says "we archived 2,000 rows" doesn't get archived by the run that follows it.
+
+| | Old purge | Archive run |
+| --- | --- | --- |
+| Where it runs | Inside the API process | Its own scheduled function |
+| When it runs | Once per warm container, 3 to 15 seconds after start | Once an hour |
+| Overlap guard | Advisory lock | Advisory lock |
+| Expired rows | Deleted | Archived to gzip JSON Lines, then deleted |
+| After a failure | Nothing to recover | Rows stay live until the next run |
 
 ## A layout built for queries
 
@@ -1743,7 +1829,7 @@ Archive objects use Hive-style partition keys:
 v1/tenant_id=<tenant>/table=audit_log/dt=2026-11-22/<object>.jsonl.gz
 \`\`\`
 
-Tenant, table, and day are in the path. Pulling one tenant's audit events for one week reads only that week's objects, and query engines that understand partitioned paths can prune on all three without listing the whole bucket. The \`v1\` prefix leaves room to change the row format without rewriting old archives.
+Tenant, table and day are in the path. Pulling one tenant's audit events for one week reads only that week's objects, and query engines that understand partitioned paths can prune on all three without listing the whole bucket. The \`v1\` prefix leaves room to change the row format without rewriting old archives.
 
 ## The append-only log moved to DynamoDB
 
@@ -1758,7 +1844,7 @@ Either path alone would archive most rows. Both together mean a missed sweep or 
 
 ## What this means for you
 
-Nothing changes in the product. Audit views, exports, and retention windows stay as they were. Old rows still leave the live log on schedule, and the deletion is no longer the only copy. Retention runs on a clock instead of on cold starts, and evaluate traffic no longer shares its process with cleanup work.
+Nothing changes in the product. Audit views, exports and retention windows stay as they were. Old rows still leave the live log on schedule, and the deletion is no longer the only copy. Retention runs on a clock instead of on cold starts, and evaluate traffic no longer shares its process with cleanup work.
 
 ## Self-hosted nodes
 
