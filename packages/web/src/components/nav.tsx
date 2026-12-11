@@ -16,7 +16,7 @@ import { SiteSearchDialog } from "@/components/site-search-dialog"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { shouldScrollHideHeader } from "@/lib/header-sticky"
 import { isLaunchOpen } from "@/lib/launching-soon"
-import { cloudHref, siteUrls } from "@/lib/site-urls"
+import { onCloudNavigateClick, siteUrls } from "@/lib/site-urls"
 
 /**
  * Props for {@link Nav}.
@@ -161,9 +161,8 @@ export function Nav({ docsChildren = [] }: NavProps): React.JSX.Element {
               <Link
                 href={siteUrls.cloudWeb}
                 onClick={(event) => {
-                  event.preventDefault()
                   dismissSearch()
-                  window.location.assign(cloudHref())
+                  onCloudNavigateClick(event)
                 }}
                 className="
                   rounded-lg bg-linear-to-r from-emerald-500 to-cyan-500 px-4 py-1.5 text-sm
@@ -208,9 +207,8 @@ export function Nav({ docsChildren = [] }: NavProps): React.JSX.Element {
               <Link
                 href={siteUrls.cloudWeb}
                 onClick={(event) => {
-                  event.preventDefault()
                   setMenuOpen(false)
-                  window.location.assign(cloudHref())
+                  onCloudNavigateClick(event)
                 }}
                 className="
                   rounded-lg bg-linear-to-r from-emerald-500 to-cyan-500 px-3 py-2 text-center

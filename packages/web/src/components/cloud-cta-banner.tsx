@@ -6,7 +6,7 @@
 
 import Link from "next/link"
 
-import { cloudHref, siteUrls } from "@/lib/site-urls"
+import { onCloudNavigateClick, siteUrls } from "@/lib/site-urls"
 
 /**
  * Bottom-of-page banner linking OSS visitors to Limetry Cloud.
@@ -39,8 +39,7 @@ export function CloudCtaBanner(): React.JSX.Element {
         <Link
           href={siteUrls.cloudWeb}
           onClick={(event) => {
-            event.preventDefault()
-            window.location.assign(cloudHref())
+            onCloudNavigateClick(event)
           }}
           className={`
             inline-flex shrink-0 items-center justify-center rounded-xl bg-linear-to-r

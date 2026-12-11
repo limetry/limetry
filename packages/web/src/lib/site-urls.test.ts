@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
-import { isExternalHref } from "./site-urls"
+import { isExternalHref, onCloudNavigateClick } from "./site-urls"
 
 describe("siteUrls client-safe env reads", () => {
   it("uses static NEXT_PUBLIC_* property accesses so Next can inline client URLs", async () => {
@@ -32,5 +32,89 @@ describe("isExternalHref", () => {
   it("identifies unrelated HTTP links as external", () => {
     assert.equal(isExternalHref("https://github.com/limetry/limetry"), true)
     assert.equal(isExternalHref("https://discord.gg/VxUWz7cZP"), true)
+  })
+})
+
+describe("onCloudNavigateClick", () => {
+  it("leaves modifier clicks alone so the browser can open a new tab", () => {
+    let prevented = false
+    let assigned: string | undefined
+    const previousWindow = globalThis.window
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        localStorage: {
+          getItem: () => null,
+        },
+        location: {
+          assign: (url: string) => {
+            assigned = url
+          },
+        },
+      },
+    })
+
+    try {
+      onCloudNavigateClick({
+        altKey: false,
+        button: 0,
+        ctrlKey: false,
+        defaultPrevented: false,
+        metaKey: true,
+        preventDefault: () => {
+          prevented = true
+        },
+        shiftKey: false,
+      })
+
+      assert.equal(prevented, false)
+      assert.equal(assigned, undefined)
+    } finally {
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: previousWindow,
+      })
+    }
+  })
+
+  it("intercepts plain primary clicks for theme handoff", () => {
+    let prevented = false
+    let assigned: string | undefined
+    const previousWindow = globalThis.window
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        localStorage: {
+          getItem: () => "dark",
+        },
+        location: {
+          assign: (url: string) => {
+            assigned = url
+          },
+        },
+      },
+    })
+
+    try {
+      onCloudNavigateClick({
+        altKey: false,
+        button: 0,
+        ctrlKey: false,
+        defaultPrevented: false,
+        metaKey: false,
+        preventDefault: () => {
+          prevented = true
+        },
+        shiftKey: false,
+      })
+
+      assert.equal(prevented, true)
+      assert.match(String(assigned), /theme=dark/)
+    } finally {
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: previousWindow,
+      })
+    }
   })
 })

@@ -128,6 +128,45 @@ export function cloudHref(path: string = ""): string {
   }
 }
 
+/**
+ * Mouse modifiers that should keep the browser's default link behavior
+ * (new tab, new window, download, etc.).
+ */
+type CloudNavigateClickEvent = {
+  altKey: boolean
+  button: number
+  ctrlKey: boolean
+  defaultPrevented: boolean
+  metaKey: boolean
+  preventDefault: () => void
+  shiftKey: boolean
+}
+
+/**
+ * Theme handoff for Cloud CTAs without breaking cmd/ctrl-click.
+ *
+ * Plain primary clicks apply `?theme=` via {@link cloudHref} then navigate.
+ * Modifier and non-primary clicks leave the rendered `href` alone so the
+ * browser can open a new tab the same way Start free does on Cloud web.
+ *
+ * @param event - Anchor click event.
+ * @param path - Optional path under the Cloud web origin.
+ */
+export function onCloudNavigateClick(event: CloudNavigateClickEvent, path: string = ""): void {
+  if (
+    event.defaultPrevented
+    || event.metaKey
+    || event.ctrlKey
+    || event.shiftKey
+    || event.altKey
+    || event.button !== 0
+  ) {
+    return
+  }
+  event.preventDefault()
+  window.location.assign(cloudHref(path))
+}
+
 export { isExternalHref } from "@limetry/ui/link-href"
 
 /**
