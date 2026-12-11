@@ -1,6 +1,6 @@
 {
   "name": "@limetry/mcp",
-  "version": "1.2.116",
+  "version": "1.2.117",
   "description": "MCP server for Limetry agent action governance and telemetry",
   "license": "MIT",
   "type": "module",
@@ -51,9 +51,9 @@
   "dependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
     "@hono/node-server": "^1.19.17",
-    "@limetry/preflight": "^1.2.116",
-    "@limetry/sdk": "^1.2.116",
-    "@limetry/ui": "^1.2.116",
+    "@limetry/preflight": "^1.2.117",
+    "@limetry/sdk": "^1.2.117",
+    "@limetry/ui": "^1.2.117",
     "@modelcontextprotocol/hono": "^2.0.2",
     "@modelcontextprotocol/server": "^2.4.0",
     "hono": "^4.13.23",

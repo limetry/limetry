@@ -1,6 +1,6 @@
 {
   "name": "@limetry/ci",
-  "version": "1.2.116",
+  "version": "1.2.117",
   "description": "Limetry GitHub Action and helpers for CI privilege and release gating",
   "license": "MIT",
   "type": "module",
@@ -36,7 +36,7 @@
     "typecheck": "yarn run -T tsgo -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@limetry/sdk": "^1.2.116"
+    "@limetry/sdk": "^1.2.117"
   },
   "peerDependencies": {
     "@limetry/sdk": "*"
