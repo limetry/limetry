@@ -5,14 +5,13 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import ReactMarkdown from "react-markdown"
-import remarkGfm from "remark-gfm"
 
 import { Footer } from "@/components/footer"
 import { SiteHeader } from "@/components/site-header"
 import { documentTitle } from "@/lib/document-title"
 import { siteUrls } from "@/lib/site-urls"
 
+import { BlogCover, BlogMarkdown } from "../blog-markdown"
 import { BLOG_POSTS } from "../posts"
 
 /**
@@ -36,9 +35,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const post = BLOG_POSTS.find((p) => p.slug === slug)
   if (!post) return { title: documentTitle("Post not found") }
+  const images = post.cover ? [{ url: post.cover.src, alt: post.cover.alt }] : undefined
   return {
     title: documentTitle(post.title),
     description: post.description,
+    openGraph: { title: post.title, description: post.description, type: "article", images },
+    twitter: { card: post.cover ? "summary_large_image" : "summary", images },
   }
 }
 
@@ -90,6 +92,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             <p className="mt-2 text-sm text-muted-foreground">{post.date}</p>
           </div>
 
+          {post.cover ? <BlogCover cover={post.cover} /> : null}
+
           <article className="
             prose max-w-none
             prose-headings:tracking-tight
@@ -97,7 +101,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             prose-h2:border-b prose-h2:border-border prose-h2:pb-2
             prose-a:text-primary
           ">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{post.content}</ReactMarkdown>
+            <BlogMarkdown content={post.content} />
           </article>
 
           <div className="mt-12 rounded-2xl border border-primary/30 bg-primary/5 p-6 text-center">

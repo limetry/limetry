@@ -5,9 +5,24 @@
 import { siteUrls } from "@/lib/site-urls"
 
 /**
+ * A licensed still or diagram served from `public/blog/<slug>/`. Every entry also appears in
+ * `media-manifest.json` with its source and license.
+ */
+export interface BlogImage {
+  src: string
+  alt: string
+  credit: string
+  creditUrl?: string
+}
+
+/**
  * Metadata and markdown body for one marketing blog post.
  */
 export interface BlogPost {
+  /**
+   * Hero still for the post page, index card and Open Graph preview.
+   */
+  cover?: BlogImage
   slug: string
   title: string
   date: string

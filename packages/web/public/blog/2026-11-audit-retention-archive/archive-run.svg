@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1016 304" width="1016" height="304" role="img" aria-labelledby="t d">
+<title id="t">One hourly retention run</title>
+<desc id="d">An hourly run takes an advisory lock, selects up to 500 expired rows per table, uploads them as gzip JSON Lines, deletes exactly those ids, and appends a retention.archive event per tenant.</desc>
+<style>text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}.lbl{font-size:14px;font-weight:600}.sub{font-size:11px}.edge{font-size:11px;fill:#57534e}.ttl{font-size:13px;font-weight:600;letter-spacing:.04em;fill:#57534e}</style>
+<rect x="0.5" y="0.5" width="1015" height="303" rx="14" fill="#fafaf7" stroke="#e7e5e4"/>
+<text class="ttl" x="28" y="42">ONE HOURLY RETENTION RUN</text>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#78716c"/></marker></defs>
+<path d="M 234 120 H 302" fill="none" stroke="#78716c" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 474 120 H 542" fill="none" stroke="#78716c" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 714 120 H 782" fill="none" stroke="#78716c" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 868 150 V 194" fill="none" stroke="#78716c" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text class="edge" x="876" y="176" text-anchor="start" paint-order="stroke" stroke="#fafaf7" stroke-width="4">upload ok</text>
+<path d="M 782 224 H 714" fill="none" stroke="#78716c" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="62" y="90" width="172" height="60" rx="10" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/>
+<text class="lbl" x="148" y="117" text-anchor="middle" fill="#1c1917">Hourly schedule</text>
+<text class="sub" x="148" y="135" text-anchor="middle" fill="#57534e">own function, not the API</text>
+<rect x="302" y="90" width="172" height="60" rx="10" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/>
+<text class="lbl" x="388" y="117" text-anchor="middle" fill="#1c1917">Advisory lock</text>
+<text class="sub" x="388" y="135" text-anchor="middle" fill="#57534e">held elsewhere? exit</text>
+<rect x="542" y="90" width="172" height="60" rx="10" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/>
+<text class="lbl" x="628" y="117" text-anchor="middle" fill="#1c1917">Select expired</text>
+<text class="sub" x="628" y="135" text-anchor="middle" fill="#57534e">up to 500 rows per table</text>
+<rect x="782" y="90" width="172" height="60" rx="10" fill="#ecfccb" stroke="#4d7c0f" stroke-width="1.5"/>
+<text class="lbl" x="868" y="117" text-anchor="middle" fill="#1c1917">Upload archive</text>
+<text class="sub" x="868" y="135" text-anchor="middle" fill="#57534e">gzip JSON Lines</text>
+<rect x="782" y="194" width="172" height="60" rx="10" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+<text class="lbl" x="868" y="221" text-anchor="middle" fill="#7f1d1d">Delete those ids</text>
+<text class="sub" x="868" y="239" text-anchor="middle" fill="#57534e">and nothing else</text>
+<rect x="542" y="194" width="172" height="60" rx="10" fill="#f5f5f4" stroke="#a8a29e" stroke-width="1.5"/>
+<text class="lbl" x="628" y="221" text-anchor="middle" fill="#57534e">retention.archive</text>
+<text class="sub" x="628" y="239" text-anchor="middle" fill="#57534e">one event per tenant</text>
+</svg>

@@ -59,46 +59,60 @@ export default function BlogPage(): React.JSX.Element {
               <article
                 key={post.slug}
                 className="
-                  group rounded-2xl border border-border bg-card p-6 shadow-sm transition-all
+                  group overflow-hidden rounded-2xl border border-border bg-card shadow-sm
+                  transition-all
                   hover:border-primary/30 hover:shadow-md
                 "
               >
-                <div className="mb-3 flex flex-wrap items-center gap-2">
-                  {post.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className={`rounded-lg border px-2.5 py-0.5 text-xs font-semibold ${
-                        TAG_COLORS[tag] ?? "border-border bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                  <span className="ml-auto text-xs text-muted-foreground">{post.readTime}</span>
+                {post.cover ? (
+                  <Link href={`/blog/${post.slug}`} className="block" tabIndex={-1} aria-hidden="true">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- static export serves images unoptimized */}
+                    <img
+                      src={post.cover.src}
+                      alt=""
+                      loading="lazy"
+                      className="aspect-21/9 w-full object-cover"
+                    />
+                  </Link>
+                ) : null}
+                <div className="p-6">
+                  <div className="mb-3 flex flex-wrap items-center gap-2">
+                    {post.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className={`rounded-lg border px-2.5 py-0.5 text-xs font-semibold ${
+                          TAG_COLORS[tag] ?? "border-border bg-muted text-muted-foreground"
+                        }`}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                    <span className="ml-auto text-xs text-muted-foreground">{post.readTime}</span>
+                  </div>
+                  <Link href={`/blog/${post.slug}`} className="block">
+                    <h2 className="
+                      text-xl font-bold text-foreground transition-colors
+                      group-hover:text-primary
+                    ">
+                      {post.title}
+                    </h2>
+                  </Link>
+                  <p className="mt-2 text-sm text-muted-foreground">{post.date}</p>
+                  <p className="mt-3 leading-relaxed text-muted-foreground">{post.description}</p>
+                  <Link
+                    href={`/blog/${post.slug}`}
+                    className="
+                      mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary
+                      transition-colors
+                      hover:text-primary/80
+                    "
+                  >
+                    Read more
+                    <svg className="size-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                    </svg>
+                  </Link>
                 </div>
-                <Link href={`/blog/${post.slug}`} className="block">
-                  <h2 className="
-                    text-xl font-bold text-foreground transition-colors
-                    group-hover:text-primary
-                  ">
-                    {post.title}
-                  </h2>
-                </Link>
-                <p className="mt-2 text-sm text-muted-foreground">{post.date}</p>
-                <p className="mt-3 leading-relaxed text-muted-foreground">{post.description}</p>
-                <Link
-                  href={`/blog/${post.slug}`}
-                  className="
-                    mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary
-                    transition-colors
-                    hover:text-primary/80
-                  "
-                >
-                  Read more
-                  <svg className="size-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                  </svg>
-                </Link>
               </article>
             ))}
           </div>

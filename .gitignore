@@ -47,7 +47,7 @@ docs/assistant/corpus/plain/
 
 # Pruned from this history: spend engine and payment-era notes
 archive/
-blog/
+/blog/
 .github/workflows/publish-wasm.yml
 scripts/build-wasm.sh
 .cursor/plans/Canvas - Limetry Cloud free tier reevaluation.md

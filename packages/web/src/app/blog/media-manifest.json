@@ -1,0 +1,102 @@
+[
+  {
+    "slug": "2026-04-announcing-limetry",
+    "role": "cover",
+    "file": "/blog/2026-04-announcing-limetry/cover.jpg",
+    "source": "FOCA Stock",
+    "sourceUrl": "https://www.focastock.com/photo/farm-with-train-gate",
+    "license": "CC0-1.0",
+    "alt": "A railroad crossing gate beside a farm road under a clear sky",
+    "credit": "Photo: FOCA Stock (CC0)"
+  },
+  {
+    "slug": "2026-06-mcp-integration",
+    "role": "cover",
+    "file": "/blog/2026-06-mcp-integration/cover.jpg",
+    "source": "Cupcake",
+    "sourceUrl": "https://cupcake.nilssonlee.se/pipes",
+    "license": "CC0-1.0",
+    "alt": "Industrial pipes, valves and pressure gauges along a wall",
+    "credit": "Photo: Cupcake (CC0)"
+  },
+  {
+    "slug": "2026-08-sql-write-gate",
+    "role": "cover",
+    "file": "/blog/2026-08-sql-write-gate/cover.jpg",
+    "source": "FOCA Stock",
+    "sourceUrl": "https://www.focastock.com/photo/backlit-keyboard-2",
+    "license": "CC0-1.0",
+    "alt": "Backlit laptop keys in a dark room",
+    "credit": "Photo: FOCA Stock (CC0)"
+  },
+  {
+    "slug": "2026-09-copilot-pr-burst",
+    "role": "cover",
+    "file": "/blog/2026-09-copilot-pr-burst/cover.jpg",
+    "source": "FOCA Stock",
+    "sourceUrl": "https://www.focastock.com/photo/cars-on-manhattan-street-at-night-long-exposure",
+    "license": "CC0-1.0",
+    "alt": "Long-exposure light trails from traffic on a city street at night",
+    "credit": "Photo: FOCA Stock (CC0)"
+  },
+  {
+    "slug": "2026-11-audit-retention-archive",
+    "role": "cover",
+    "file": "/blog/2026-11-audit-retention-archive/cover.jpg",
+    "source": "Cupcake",
+    "sourceUrl": "https://cupcake.nilssonlee.se/wood-logs",
+    "license": "CC0-1.0",
+    "alt": "A long stack of cut logs at the edge of a forest",
+    "credit": "Photo: Cupcake (CC0)"
+  },
+  {
+    "slug": "2026-04-announcing-limetry",
+    "role": "inline",
+    "file": "/blog/2026-04-announcing-limetry/evaluate-flow.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "Flow from an agent tool call through evaluate to allow or deny, with a minimized audit row written either way",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-06-mcp-integration",
+    "role": "inline",
+    "file": "/blog/2026-06-mcp-integration/mcp-path.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "An MCP host calls @limetry/mcp, which reads its key from env and calls the self-run Limetry server",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-08-sql-write-gate",
+    "role": "inline",
+    "file": "/blog/2026-08-sql-write-gate/sql-gate.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "The agent sends SQL text to @limetry/sql, which classifies, evaluates, and then executes, denies, or parks the statement",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-09-copilot-pr-burst",
+    "role": "inline",
+    "file": "/blog/2026-09-copilot-pr-burst/ci-lanes.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "Untrusted PR events allow the test lane and deny the deploy lane before credentials; a trusted push to main parks for approval, then deploys",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-11-audit-retention-archive",
+    "role": "inline",
+    "file": "/blog/2026-11-audit-retention-archive/archive-run.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "Hourly retention run: lock, select up to 500 expired rows, upload archive, delete those ids, append retention.archive",
+    "credit": "Diagram: Limetry"
+  }
+]
