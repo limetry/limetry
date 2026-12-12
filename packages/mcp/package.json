@@ -50,7 +50,7 @@
   },
   "dependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
-    "@hono/node-server": "^1.19.17",
+    "@hono/node-server": "^2.1.11",
     "@limetry/preflight": "^1.2.120",
     "@limetry/sdk": "^1.2.120",
     "@limetry/ui": "^1.2.120",
