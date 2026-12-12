@@ -28,6 +28,10 @@ const policy = {
   updated_at: "2026-12-11T12:00:00.000Z",
 }
 
+function expectInvalid(result: { success: boolean }): void {
+  expect(result.success).toBe(false)
+}
+
 describe("actionIntentSchema", () => {
   it("parses a minimal valid intent", () => {
     expect(actionIntentSchema.parse(intent)).toMatchObject(intent)
@@ -50,51 +54,46 @@ describe("actionIntentSchema", () => {
   })
 
   it("rejects a non-uuid intent id", () => {
-    expect(actionIntentSchema.safeParse({ ...intent, intent_id: "not-a-uuid" }).success)
-      .toBe(false)
+    expectInvalid(actionIntentSchema.safeParse({ ...intent, intent_id: "not-a-uuid" }))
   })
 
   it("rejects a non-uuid policy id", () => {
-    expect(actionIntentSchema.safeParse({ ...intent, policy_id: "policy-1" }).success)
-      .toBe(false)
+    expectInvalid(actionIntentSchema.safeParse({ ...intent, policy_id: "policy-1" }))
   })
 
   it("rejects empty agent, action type, and resource strings", () => {
-    expect(actionIntentSchema.safeParse({ ...intent, agent_id: "" }).success).toBe(false)
-    expect(actionIntentSchema.safeParse({ ...intent, action_type: "" }).success)
-      .toBe(false)
-    expect(actionIntentSchema.safeParse({ ...intent, resource: "" }).success).toBe(false)
+    expectInvalid(actionIntentSchema.safeParse({ ...intent, agent_id: "" }))
+    expectInvalid(actionIntentSchema.safeParse({ ...intent, action_type: "" }))
+    expectInvalid(actionIntentSchema.safeParse({ ...intent, resource: "" }))
   })
 
   it("rejects a negative or fractional cost amount", () => {
     const negative = { ...intent, cost: { amount_minor: -1, currency: "USD" } }
     const fractional = { ...intent, cost: { amount_minor: 1.5, currency: "USD" } }
-    expect(actionIntentSchema.safeParse(negative).success).toBe(false)
-    expect(actionIntentSchema.safeParse(fractional).success).toBe(false)
+    expectInvalid(actionIntentSchema.safeParse(negative))
+    expectInvalid(actionIntentSchema.safeParse(fractional))
   })
 
   it("rejects a currency shorter than three characters", () => {
     const short = { ...intent, cost: { amount_minor: 100, currency: "US" } }
-    expect(actionIntentSchema.safeParse(short).success).toBe(false)
+    expectInvalid(actionIntentSchema.safeParse(short))
   })
 
   it("rejects non-string metadata values", () => {
-    expect(actionIntentSchema.safeParse({ ...intent, metadata: { count: 3 } }).success)
-      .toBe(false)
+    expectInvalid(actionIntentSchema.safeParse({ ...intent, metadata: { count: 3 } }))
   })
 
   it("rejects a non-datetime issued_at", () => {
-    expect(actionIntentSchema.safeParse({ ...intent, issued_at: "yesterday" }).success)
-      .toBe(false)
+    expectInvalid(actionIntentSchema.safeParse({ ...intent, issued_at: "yesterday" }))
   })
 
   it("rejects an empty string nonce", () => {
-    expect(actionIntentSchema.safeParse({ ...intent, nonce: "" }).success).toBe(false)
+    expectInvalid(actionIntentSchema.safeParse({ ...intent, nonce: "" }))
   })
 
   it("rejects an intent missing required fields", () => {
     const { resource: _resource, ...withoutResource } = intent
-    expect(actionIntentSchema.safeParse(withoutResource).success).toBe(false)
+    expectInvalid(actionIntentSchema.safeParse(withoutResource))
   })
 })
 
@@ -144,68 +143,54 @@ describe("actionPolicySchema", () => {
   })
 
   it("rejects an unknown status and audit mode", () => {
-    expect(actionPolicySchema.safeParse({ ...policy, status: "paused" }).success)
-      .toBe(false)
-    expect(actionPolicySchema.safeParse({ ...policy, audit_mode: "verbose" }).success)
-      .toBe(false)
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, status: "paused" }))
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, audit_mode: "verbose" }))
   })
 
   it("rejects a non-positive or fractional version", () => {
-    expect(actionPolicySchema.safeParse({ ...policy, version: 0 }).success).toBe(false)
-    expect(actionPolicySchema.safeParse({ ...policy, version: -1 }).success).toBe(false)
-    expect(actionPolicySchema.safeParse({ ...policy, version: 1.5 }).success).toBe(false)
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, version: 0 }))
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, version: -1 }))
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, version: 1.5 }))
   })
 
   it("rejects empty organization and agent strings", () => {
-    expect(actionPolicySchema.safeParse({ ...policy, organization_id: "" }).success)
-      .toBe(false)
-    expect(actionPolicySchema.safeParse({ ...policy, agent_id: "" }).success).toBe(false)
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, organization_id: "" }))
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, agent_id: "" }))
   })
 
   it("rejects a zero or negative max_cost_minor", () => {
-    expect(actionPolicySchema.safeParse({ ...policy, max_cost_minor: 0 }).success)
-      .toBe(false)
-    expect(actionPolicySchema.safeParse({ ...policy, max_cost_minor: -5 }).success)
-      .toBe(false)
-    expect(actionPolicySchema.safeParse({ ...policy, max_cost_minor: 2.5 }).success)
-      .toBe(false)
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, max_cost_minor: 0 }))
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, max_cost_minor: -5 }))
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, max_cost_minor: 2.5 }))
   })
 
   it("rejects a negative approval_cost_minor", () => {
-    expect(actionPolicySchema.safeParse({ ...policy, approval_cost_minor: -1 }).success)
-      .toBe(false)
-    expect(actionPolicySchema.safeParse({ ...policy, approval_cost_minor: 2.5 }).success)
-      .toBe(false)
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, approval_cost_minor: -1 }))
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, approval_cost_minor: 2.5 }))
   })
 
   it("rejects a short currency and non-datetime window fields", () => {
-    expect(actionPolicySchema.safeParse({ ...policy, currency: "US" }).success)
-      .toBe(false)
-    expect(actionPolicySchema.safeParse({ ...policy, effective_from: "soon" }).success)
-      .toBe(false)
-    expect(actionPolicySchema.safeParse({ ...policy, expires_at: "later" }).success)
-      .toBe(false)
-    expect(actionPolicySchema.safeParse({ ...policy, updated_at: "today" }).success)
-      .toBe(false)
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, currency: "US" }))
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, effective_from: "soon" }))
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, expires_at: "later" }))
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, updated_at: "today" }))
   })
 
   it("rejects non-string entries in the pattern and action lists", () => {
-    expect(actionPolicySchema.safeParse({ ...policy, allowed_action_types: [1] }).success)
-      .toBe(false)
-    expect(actionPolicySchema.safeParse({ ...policy, denied_action_types: [1] }).success)
-      .toBe(false)
-    expect(actionPolicySchema.safeParse(
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, allowed_action_types: [1] }))
+    expectInvalid(actionPolicySchema.safeParse({ ...policy, denied_action_types: [1] }))
+    expectInvalid(actionPolicySchema.safeParse(
       { ...policy, allowed_resource_patterns: [1] },
-    ).success).toBe(false)
-    expect(actionPolicySchema.safeParse(
+    ))
+    expectInvalid(actionPolicySchema.safeParse(
       { ...policy, blocked_resource_patterns: [1] },
-    ).success).toBe(false)
-    expect(actionPolicySchema.safeParse(
+    ))
+    expectInvalid(actionPolicySchema.safeParse(
       { ...policy, require_approval_action_types: [1] },
-    ).success).toBe(false)
-    expect(actionPolicySchema.safeParse(
+    ))
+    expectInvalid(actionPolicySchema.safeParse(
       { ...policy, require_approval_resource_patterns: [1] },
-    ).success).toBe(false)
+    ))
   })
 })
 
@@ -221,17 +206,16 @@ describe("request body schemas", () => {
   })
 
   it("rejects an evaluate body with a bad policy id or tenant", () => {
-    expect(evaluateActionBodySchema.safeParse({ policy_id: "p-1", intent }).success)
-      .toBe(false)
-    expect(evaluateActionBodySchema.safeParse({
+    expectInvalid(evaluateActionBodySchema.safeParse({ policy_id: "p-1", intent }))
+    expectInvalid(evaluateActionBodySchema.safeParse({
       tenant_id: "",
       policy_id: intent.policy_id,
       intent,
-    }).success).toBe(false)
-    expect(evaluateActionBodySchema.safeParse({
+    }))
+    expectInvalid(evaluateActionBodySchema.safeParse({
       policy_id: intent.policy_id,
       intent: { ...intent, resource: "" },
-    }).success).toBe(false)
+    }))
   })
 
   it("parses a record body for every outcome", () => {
@@ -249,18 +233,17 @@ describe("request body schemas", () => {
   })
 
   it("rejects a record body with an unknown outcome or bad decision id", () => {
-    expect(recordActionBodySchema.safeParse({ intent, outcome: "retried" }).success)
-      .toBe(false)
-    expect(recordActionBodySchema.safeParse({
+    expectInvalid(recordActionBodySchema.safeParse({ intent, outcome: "retried" }))
+    expectInvalid(recordActionBodySchema.safeParse({
       intent,
       decision_id: "d-1",
       outcome: "executed",
-    }).success).toBe(false)
-    expect(recordActionBodySchema.safeParse({
+    }))
+    expectInvalid(recordActionBodySchema.safeParse({
       tenant_id: "",
       intent,
       outcome: "executed",
-    }).success).toBe(false)
+    }))
   })
 
   it("parses an upsert policy body with and without a tenant", () => {
@@ -271,11 +254,10 @@ describe("request body schemas", () => {
   })
 
   it("rejects an upsert body with an invalid policy or tenant", () => {
-    expect(upsertActionPolicyBodySchema.safeParse({
+    expectInvalid(upsertActionPolicyBodySchema.safeParse({
       policy: { ...policy, version: 0 },
-    }).success).toBe(false)
-    expect(upsertActionPolicyBodySchema.safeParse({ tenant_id: "", policy }).success)
-      .toBe(false)
+    }))
+    expectInvalid(upsertActionPolicyBodySchema.safeParse({ tenant_id: "", policy }))
   })
 })
 
