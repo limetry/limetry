@@ -13,6 +13,8 @@ limetry-wt-*/
 **/Pulumi.load-target-*.yaml
 **/build
 **/coverage
+**/reports/mutation
+**/.stryker-tmp
 packages/server/lambda-bundle
 packages/api/lambda-bundle
 packages/assistant/lambda-bundle

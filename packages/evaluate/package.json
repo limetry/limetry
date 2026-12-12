@@ -20,6 +20,7 @@
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.json",
     "test": "vitest run",
+    "test:mutation": "stryker run",
     "typecheck": "yarn run -T tsgo -p tsconfig.json --noEmit"
   },
   "dependencies": {
@@ -27,6 +28,8 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "5.1.2",
     "typescript": "^5.8.2",
