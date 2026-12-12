@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1016 408" width="1016" height="408" role="img" aria-labelledby="t d">
 <title id="t">Two lanes, one trust check</title>
-<desc id="d">Each Copilot PR runs on pull_request_target, which classifies as untrusted. The test lane is allowed; the deploy lane is denied before credentials load. After merge, a push to main is trusted, parks as approval_required, then loads credentials once a signed receipt allows deploy.</desc>
+<desc id="d">Each Copilot PR runs on pull_request_target, which classifies as untrusted. The test lane is allowed; the deploy lane is denied before credentials load. After merge, a push to main is trusted, parks as approval_required until a team lead approves, and only then do credentials load.</desc>
 <style>text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}.lbl{font-size:14px;font-weight:600}.sub{font-size:11px}.edge{font-size:11px;fill:#57534e}.ttl{font-size:13px;font-weight:600;letter-spacing:.04em;fill:#57534e}</style>
 <rect x="0.5" y="0.5" width="1015" height="407" rx="14" fill="#fafaf7" stroke="#e7e5e4"/>
 <text class="ttl" x="28" y="42">TWO LANES, ONE TRUST CHECK</text>
@@ -12,7 +12,6 @@
 <text class="edge" x="748" y="216" text-anchor="middle" paint-order="stroke" stroke="#fafaf7" stroke-width="4">stops here</text>
 <path d="M 234 328 H 302" fill="none" stroke="#78716c" stroke-width="1.5" marker-end="url(#arrow)"/>
 <path d="M 474 328 H 542" fill="none" stroke="#78716c" stroke-width="1.5" marker-end="url(#arrow)"/>
-<text class="edge" x="508" y="320" text-anchor="middle" paint-order="stroke" stroke="#fafaf7" stroke-width="4">operator</text>
 <path d="M 714 328 H 782" fill="none" stroke="#78716c" stroke-width="1.5" marker-end="url(#arrow)"/>
 <rect x="62" y="90" width="172" height="60" rx="10" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/>
 <text class="lbl" x="148" y="117" text-anchor="middle" fill="#1c1917">12 Copilot PRs</text>
@@ -36,9 +35,9 @@
 <text class="lbl" x="388" y="325" text-anchor="middle" fill="#78350f">approval_required</text>
 <text class="sub" x="388" y="343" text-anchor="middle" fill="#57534e">deploy policy</text>
 <rect x="542" y="298" width="172" height="60" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
-<text class="lbl" x="628" y="325" text-anchor="middle" fill="#14532d">allow + receipt</text>
-<text class="sub" x="628" y="343" text-anchor="middle" fill="#57534e">verifyReleaseReceipt</text>
+<text class="lbl" x="628" y="325" text-anchor="middle" fill="#14532d">Team lead approves</text>
+<text class="sub" x="628" y="343" text-anchor="middle" fill="#57534e">recorded by approval_id</text>
 <rect x="782" y="298" width="172" height="60" rx="10" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/>
-<text class="lbl" x="868" y="325" text-anchor="middle" fill="#1c1917">Load credentials</text>
-<text class="sub" x="868" y="343" text-anchor="middle" fill="#57534e">then deploy</text>
+<text class="lbl" x="868" y="325" text-anchor="middle" fill="#1c1917">Release ships</text>
+<text class="sub" x="868" y="343" text-anchor="middle" fill="#57534e">credentials load here</text>
 </svg>

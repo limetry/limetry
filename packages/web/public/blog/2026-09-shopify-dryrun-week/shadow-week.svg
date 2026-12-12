@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1016 304" width="1016" height="304" role="img" aria-labelledby="t d">
+<title id="t">Two paths during the shadow week</title>
+<desc id="d">During the dry-run week the existing support path still executes refunds in Shopify. The agent also calls the firewall with dryRun true, which evaluates and writes audit but never calls Shopify.</desc>
+<style>text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}.lbl{font-size:14px;font-weight:600}.sub{font-size:11px}.edge{font-size:11px;fill:#57534e}.ttl{font-size:13px;font-weight:600;letter-spacing:.04em;fill:#57534e}</style>
+<rect x="0.5" y="0.5" width="1015" height="303" rx="14" fill="#fafaf7" stroke="#e7e5e4"/>
+<text class="ttl" x="28" y="42">TWO PATHS DURING THE SHADOW WEEK</text>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#78716c"/></marker></defs>
+<path d="M 234 120 H 302" fill="none" stroke="#78716c" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 474 120 H 542" fill="none" stroke="#78716c" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 148 150 V 224 H 302" fill="none" stroke="#78716c" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrow)"/>
+<path d="M 474 224 H 542" fill="none" stroke="#78716c" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 714 224 H 782" fill="none" stroke="#78716c" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="62" y="90" width="172" height="60" rx="10" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/>
+<text class="lbl" x="148" y="117" text-anchor="middle" fill="#1c1917">Support agent</text>
+<text class="sub" x="148" y="135" text-anchor="middle" fill="#57534e">one refund request</text>
+<rect x="302" y="90" width="172" height="60" rx="10" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/>
+<text class="lbl" x="388" y="117" text-anchor="middle" fill="#1c1917">Existing path</text>
+<text class="sub" x="388" y="135" text-anchor="middle" fill="#57534e">still holds a token</text>
+<rect x="542" y="90" width="172" height="60" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+<text class="lbl" x="628" y="117" text-anchor="middle" fill="#14532d">Shopify</text>
+<text class="sub" x="628" y="135" text-anchor="middle" fill="#57534e">customer gets refund</text>
+<rect x="302" y="194" width="172" height="60" rx="10" fill="#ecfccb" stroke="#4d7c0f" stroke-width="1.5"/>
+<text class="lbl" x="388" y="221" text-anchor="middle" fill="#1c1917">Firewall</text>
+<text class="sub" x="388" y="239" text-anchor="middle" fill="#57534e">dryRun: true</text>
+<rect x="542" y="194" width="172" height="60" rx="10" fill="#f5f5f4" stroke="#a8a29e" stroke-width="1.5"/>
+<text class="lbl" x="628" y="221" text-anchor="middle" fill="#57534e">Audit row</text>
+<text class="sub" x="628" y="239" text-anchor="middle" fill="#57534e">what policy would do</text>
+<rect x="782" y="194" width="172" height="60" rx="10" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/>
+<text class="lbl" x="868" y="221" text-anchor="middle" fill="#1c1917">Support leads</text>
+<text class="sub" x="868" y="239" text-anchor="middle" fill="#57534e">review denies and parks</text>
+</svg>

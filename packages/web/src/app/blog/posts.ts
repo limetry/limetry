@@ -74,18 +74,23 @@ Limetry is open source: an MCP server, a CLI, an SDK, and an evaluation server y
 POST an \`ActionIntent\` to evaluate with an \`ActionPolicy\`. The outcome comes back with a signed receipt, so middleware between the decision and the tool can detect tampering.
 
 \`\`\`typescript
-import { RemotePolicyEngine, createSlimActionPolicy } from "@limetry/sdk"
+import { RemotePolicyEngine } from "@limetry/sdk"
 
 const engine = new RemotePolicyEngine({
   apiKey: process.env.LIMETRY_BEARER_TOKEN!,
   baseUrl: "http://localhost:3810",
 })
-const policy = createSlimActionPolicy({
-  allowedTypes: ["http_post", "deploy"],
-  auditMode: "minimal",
+const decision = await engine.evaluateAction({
+  intent_id: crypto.randomUUID(),
+  policy_id: process.env.LIMETRY_POLICY_ID!,
+  agent_id: "demo_agent",
+  action_type: "deploy",
+  resource: "https://prod.example.com/api/deploy",
+  issued_at: new Date().toISOString(),
 })
-const decision = await engine.evaluateAction(intent, policy)
 \`\`\`
+
+The policy already lives on the server. The intent only names it by \`policy_id\`.
 
 ## What evaluate provides
 
@@ -101,42 +106,78 @@ Evaluate reads the full intent. Storage keeps the minimized projection. The trad
 
 Limetry (open source) includes the SDK, the self-run evaluation server, the CLI and the MCP package. You operate the node and you own retention.
 
-Start with the [GitHub repository](${siteUrls.github}) or the [quick start](/docs/quick-start). For production operations, see [self-run setup](/docs/server/self-run setup).
+Start with the [GitHub repository](${siteUrls.github}) or the [quick start](/docs/quick-start). For production operations, see [self-hosting](/docs/server/self-hosting).
 `,
   },
   {
     slug: "2026-05-remote-policy-engine-http",
-    title: "Call the Limetry SDK remotely from remote runtimes",
+    title: "Evaluate agent actions from any runtime over HTTPS",
     date: "May 10, 2026",
     dateRaw: "2026-05-10",
     description:
-      "POST evaluate from Node or any remote runtime. Point baseUrl at your self-run Limetry server.",
+      "RemotePolicyEngine needs fetch, a key and a base URL. How it picks the server, what it sends, and why an HTTP error has to count as a deny.",
     readTime: "6 min read",
     tags: ["SDK", "Integrations"],
+    cover: {
+      src: "/blog/2026-05-remote-policy-engine-http/cover.jpg",
+      alt: "Telephone operators connecting calls at a switchboard in 1950",
+      credit: "Photo: David Bedard, Wikimedia Commons (public domain)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:JBER_telephone_operators_connect_calls,_people_120124-A-ZY202-001.jpg",
+    },
     content: `
-# Call the Limetry SDK remotely from remote runtimes
+# Evaluate agent actions from any runtime over HTTPS
 
-Use \`RemotePolicyEngine\` anywhere HTTPS works: local Node, server function, edge runtimes, or edge Workers. No native binary required.
+\`RemotePolicyEngine\` is the smallest way to put Limetry in front of a tool call. It has no native binary and no local policy files. It needs a global \`fetch\` (Node 18 or newer, or a serverless or edge runtime that provides one), an API key, and a base URL.
 
-## Configure HTTP evaluate
+## What one call does
 
-Point \`baseUrl\` at your self-run Limetry server:
+\`evaluateAction(intent)\` sends one \`POST\` to \`/v1/policy/evaluate\` with your key as a bearer token. The body carries the intent, its \`policy_id\` and a tenant id. The server looks the policy up by id, so the client never sends the rules it is being judged by.
+
+![A runtime posts an intent through evaluateAction to the Limetry server and gets a decision; a non-2xx response throws EngineLoadError and is treated as a deny](/blog/2026-05-remote-policy-engine-http/remote-evaluate.svg "The bottom row is the part that is easy to forget. A failed request is an exception, not a decision.")
 
 \`\`\`typescript
-import { RemotePolicyEngine, createSlimActionPolicy } from "@limetry/sdk"
+import { RemotePolicyEngine } from "@limetry/sdk"
 
 const engine = new RemotePolicyEngine({
-  apiKey: process.env.LIMETRY_API_KEY,
-  baseUrl: "${siteUrls.api}",
+  apiKey: process.env.LIMETRY_API_KEY!,
+  baseUrl: process.env.LIMETRY_BASE_URL,
 })
 
-const decision = await engine.evaluateAction(intent, policy)
+const decision = await engine.evaluateAction({
+  intent_id: crypto.randomUUID(),
+  policy_id: process.env.LIMETRY_POLICY_ID!,
+  agent_id: "demo_agent",
+  action_type: "http_post",
+  resource: "https://prod.example.com/api/deploy",
+  issued_at: new Date().toISOString(),
+})
+
+if (!decision.ok || !decision.approved) {
+  throw new Error("Blocked by policy")
+}
 \`\`\`
 
-## Runtime options
+The policy has to exist on the server first. Create it with \`limetry policy apply\`, as the [quick start](/docs/quick-start) shows.
 
-- **Local**: Run evaluate against \`http://localhost:3810\` during development.
-- **self-run**: Deploy the evaluation server; you own retention, keys, and uptime. See [self-run setup](/docs/server/self-run setup).
+## Which server it calls
+
+The engine resolves its base URL in a fixed order. The first non-empty value wins.
+
+| Order | Source | Typical use |
+| --- | --- | --- |
+| 1 | \`baseUrl\` passed to the constructor | One process that talks to two servers |
+| 2 | \`LIMETRY_BASE_URL\` | \`http://localhost:3810\` in development, your own server in production |
+| 3 | Built-in default | Limetry Cloud, \`https://api.limetry.com\` |
+
+The third row matters if you self-host. Forget the variable and the call goes to Cloud, where your self-hosted key is not valid. You get an authentication error when the real problem is the address.
+
+## Fail closed
+
+Any non-2xx response throws \`EngineLoadError\` with the status and the response body. A network failure rejects with whatever \`fetch\` throws. Both mean the same thing to your agent: there is no decision, so there is no permission. Catch them where you catch a deny.
+
+This is the cost of a remote check. Every gated action now depends on one network round trip and on that server being up. If a tool is harmless, leave it ungated. Put evaluate in front of the calls you would not want to run while the policy server is down.
+
+To run the server yourself, see [self-hosting](/docs/server/self-hosting).
 `,
   },
   {
@@ -145,36 +186,59 @@ const decision = await engine.evaluateAction(intent, policy)
     date: "May 21, 2026",
     dateRaw: "2026-05-21",
     description:
-      "Configure max_cost_minor and allowed action types so purchase-shaped tool calls evaluate before they run.",
+      "Two cost limits turn a purchase into allow, wait or deny before the tool runs. What each limit does at its exact boundary, and what neither one can see.",
     readTime: "8 min read",
     tags: ["Launch", "Integrations"],
+    cover: {
+      src: "/blog/2026-05-securing-procurement-agents/cover.jpg",
+      alt: "Pallets of boxed food in a warehouse",
+      credit: "Photo: USDA, Wikimedia Commons (public domain)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Genesee_County_Community_Action_Resource_Department_(GCCARD)_partners_with_USDA_to_help_Flint,_MI_-_TEFAP_and_CSFP_(20161005-FNS-LSC-0206).jpg",
+    },
     content: `
 # Cap agent purchases with action policy cost limits
 
-Agents that book travel or buy SaaS can exceed budget in a single tool call. Cap purchase-shaped actions with \`ActionPolicy\` before the tool runs.
+Agents that book travel or buy SaaS can exceed a budget in a single tool call. Cap purchase-shaped actions with an \`ActionPolicy\` before the tool runs.
 
 ## Define the procurement policy
 
-- Allow only the purchase-shaped types you intend (\`http_post\`, or your adapter's purchase type).
-- Set \`max_cost_minor\` so a single booking cannot exceed your ceiling (for example $600.00 → \`60000\`).
-- Deny everything else, or park high-risk types as \`approval_required\`.
+Two numbers do most of the work. \`maxCostMinor\` is the ceiling: above it, the answer is \`deny\`. \`approvalCostMinor\` is the point where a person has to look: at or above it, the answer is \`approval_required\`. Both are in minor units, so $600.00 is \`60000\`.
 
 \`\`\`typescript
 import { createSlimActionPolicy } from "@limetry/sdk"
 
 const policy = createSlimActionPolicy({
-  allowedTypes: ["http_post"],
-  maxCostMinor: 60000,
-  requireApprovalActionTypes: ["http_post"],
+  agentId: "agent_procurement",
+  allowedActionTypes: ["purchase"],
+  approvalCostMinor: 25_000,
+  maxCostMinor: 60_000,
+  currency: "USD",
   auditMode: "minimal",
 })
 \`\`\`
 
-If the agent proposes a $1,200 purchase, evaluate returns deny (or \`approval_required\` when configured) before the tool runs.
+Everything not listed in \`allowedActionTypes\` is denied, so the agent cannot get around the cap by calling the purchase an \`http_post\`.
 
-Run evaluate with the self-run server or SDK locally. See the [quick start](/docs/quick-start).
+![A purchase intent is evaluated against two cost limits: under $250 allows, $250 to $600 waits for approval, over $600 denies](/blog/2026-05-securing-procurement-agents/cost-bands.svg "The same policy as three bands. Move either number and one boundary moves.")
 
-See the [OpenAI procurement example](/examples/openai).
+## What the agent gets back
+
+| Purchase | \`amount_minor\` | Decision | Why |
+| --- | --- | --- | --- |
+| $49.00 | \`4900\` | \`allow\` | Below both limits |
+| $250.00 | \`25000\` | \`approval_required\` | Meets \`approval_cost_minor\` |
+| $600.00 | \`60000\` | \`approval_required\` | Equal to the cap, not over it |
+| $1,200.00 | \`120000\` | \`deny\` | Exceeds \`max_cost_minor\` |
+
+The last row is a \`deny\` even though it also passes the approval threshold. Deny always wins. Nobody can approve a purchase the policy rules out, so if a $1,200 purchase is sometimes legitimate, raise the cap instead of hoping an approver can override it.
+
+## What the cap does not see
+
+Each intent is judged alone. Ten purchases of $200 are ten \`allow\` decisions and $2,000 of spend, because an \`ActionPolicy\` has no running total. Cost is also whatever the adapter puts in the intent. If your tool builds \`cost\` from the model's own arguments, the model is grading its own homework. Read the price from the cart or the vendor's quote.
+
+Keep a total somewhere the agent cannot edit, such as the card's own limit, and use this policy for the single call that is too large.
+
+The [OpenAI procurement example](/examples/openai) builds the same kind of intent with a $50 cap. To try it locally, start with the [quick start](/docs/quick-start).
 `,
   },
   {
@@ -183,24 +247,63 @@ See the [OpenAI procurement example](/examples/openai).
     date: "May 31, 2026",
     dateRaw: "2026-05-31",
     description:
-      "Call evaluate inside the handler before the scale API so channel budget policy can deny oversized cloud upgrades.",
+      "A Slack slash command that provisions AWS resources should ask first. How the example handler maps an instance type to a cost and stops a $20-an-hour request.",
     readTime: "7 min read",
     tags: ["Integrations", "Security"],
+    cover: {
+      src: "/blog/2026-05-serverless-aws-cost-control/cover.jpg",
+      alt: "A technician with a laptop working on a server rack",
+      credit: "Photo: Derrick Coetzee, Wikimedia Commons (CC0)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Technician_with_laptop_working_on_server_rack_at_NERSC.jpg",
+    },
     content: `
 # Enforce cloud budget limits for Slack bot agents
 
-Slack bots that scale cloud spend from chat introduce cost and compromise risk. Call evaluate inside the handler before the scale API so channel budget policy must allow the cost first.
+A Slack bot that provisions cloud resources turns a chat message into a bill. Anyone in the channel can type the command, and so can anyone who takes over an account in it. Call evaluate inside the handler, before the cloud API, so a policy has to accept the cost first.
 
 ## Wire evaluate into the handler path
 
-1. **Slack command**: A developer runs \`/aws scale database db.r5.12xlarge\`.
-2. **Handler trigger**: Slack invokes the handler.
-3. **Build the intent**: Parse the request, map the instance tier to an estimated hourly cost, and submit evaluate to Limetry.
-4. **Enforce the decision**: If cost exceeds the channel budget (for example max $100/hr), Limetry denies and Slack returns an authorization error.
+The [Slack bot example](/examples/slack) is one Lambda behind a slash command. It does four things in order:
 
-Even if Slack is compromised, the scale API still waits on an allow decision and a privacy-safe audit record.
+1. Reads the instance type and user name from the Slack payload.
+2. Looks up an hourly cost. An unknown instance type gets an error and never reaches evaluate.
+3. Builds an \`aws_provision\` intent with that cost and a resource such as \`aws:ec2:g5.4xlarge\`.
+4. Evaluates. Anything but an approval returns a private reply with the reason.
 
-Deploy with the [Slack bot example](/examples/slack). Point evaluate at your self-run Limetry server — see [self-run setup](/docs/server/self-run setup).
+![A slash command goes through a cost lookup and evaluate; m5.large is allowed and g5.4xlarge is denied](/blog/2026-05-serverless-aws-cost-control/slack-handler.svg "The order matters. The provisioning call sits behind the allow, so a denied request never reaches AWS.")
+
+The policy allows one action type on one resource prefix and caps the cost at $10.00 an hour:
+
+\`\`\`json
+{
+  "agent_id": "agent_aws_slack",
+  "allowed_action_types": ["aws_provision"],
+  "allowed_resource_patterns": ["aws:ec2:*"],
+  "max_cost_minor": 1000,
+  "currency": "USD",
+  "status": "active"
+}
+\`\`\`
+
+Run the three instance types in the example's price map through it:
+
+| Command | Hourly cost in the map | Decision | What Slack shows |
+| --- | --- | --- | --- |
+| \`t3.micro\` | $0.10 | \`allow\` | Posted to the channel |
+| \`m5.large\` | $1.00 | \`allow\` | Posted to the channel |
+| \`g5.4xlarge\` | $20.00 | \`deny\` | Private reply with the policy reason |
+
+## What to add before production
+
+The example is a pattern, not a finished bot. Three gaps are deliberate, and you need to close them:
+
+- **It does not verify Slack's request signature.** Without that check, anyone who finds the URL can post as any user name.
+- **The price map is hard-coded.** Evaluate trusts the cost you give it, so a stale map means a stale limit.
+- **It replies; it does not provision.** Put your real AWS call after the \`allow\`, and give the Lambda role no more than that call needs.
+
+The cap is also per request. Twenty approved \`m5.large\` commands cost $20 an hour, and each one passes on its own. Use an AWS budget alarm for the total and this policy for the single request that is out of line.
+
+Point \`LIMETRY_BASE_URL\` at your own server if you run one. See [self-hosting](/docs/server/self-hosting).
 `,
   },
   {
@@ -209,24 +312,53 @@ Deploy with the [Slack bot example](/examples/slack). Point evaluate at your sel
     date: "June 2, 2026",
     dateRaw: "2026-06-02",
     description:
-      "Evaluate each sensitive request as an ActionIntent against shared marketplace policy and privacy-safe audit—without holding funds.",
+      "When one agent buys work from another, evaluate the request against a shared policy before anything runs. What Limetry decides, and what your coordinator still owns.",
     readTime: "9 min read",
     tags: ["Engineering", "Security"],
+    cover: {
+      src: "/blog/2026-06-json-rpc-multisig-marketplace/cover.jpg",
+      alt: "Shoppers and vendors at a farmers market in Atsugi, Japan",
+      credit: "Photo: U.S. Navy/Henry Liu, Wikimedia Commons (public domain)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Atsugi_Farmer%27s_Market_(9420256).jpg",
+    },
     content: `
 # Coordinate multi-agent marketplaces with shared action policy
 
-In a multi-agent marketplace, one agent may buy work from another — for example a travel agent purchasing a weather micro-forecast. Treat each sensitive request as an \`ActionIntent\`: evaluate against shared marketplace policy, write a privacy-safe audit trail, then allow or deny. Do not hold funds on behalf of agents for this.
+In a multi-agent marketplace, one agent buys work from another. A travel agent, for example, buys a micro-forecast from a weather agent. Neither side should be the judge of whether that purchase is allowed. Treat each sensitive request as an \`ActionIntent\`, evaluate it against one shared policy, and let the answer decide whether the tool runs.
 
 ## Apply shared policy before side effects
 
-1. The buying agent drafts an intent (action type, resource, optional cost).
-2. Coordinators submit the intent to Limetry for server-authoritative evaluation.
-3. Velocity, allowlists, and pending-intent limits apply across collaborating agents.
-4. An allow decision (optionally with a verified receipt) lets middleware run the tool; settlement stays on your rails.
+1. The buying agent drafts an intent: action type, resource, and a cost if there is one.
+2. The coordinator submits it to Limetry. The policy is looked up on the server, so neither agent supplies the rules it is judged by.
+3. Limetry returns \`allow\`, \`deny\` or \`approval_required\`, with reasons and a signed receipt.
+4. Middleware in front of the seller's tool verifies the receipt and runs the tool only on \`allow\`.
 
-Policy and privacy-safe telemetry come first. Payment rails remain optional and separate.
+![A buying agent sends an intent to a coordinator, which asks Limetry; an allow with a receipt lets the seller's tool run, and payment happens on separate rails](/blog/2026-06-json-rpc-multisig-marketplace/coordinator.svg "Limetry answers one question in the middle. Rate limits sit to its left and money sits below and to its right.")
 
-Inspect the TypeScript coordinator in the [multi-agent marketplace example](/examples/marketplace).
+The receipt is what makes the fourth step safe. It carries a digest of the exact intent that was evaluated, an expiry, and an HMAC signature. If the buyer changes the resource after the decision, the digest no longer matches and the middleware refuses.
+
+## What the policy covers, and what it does not
+
+An \`ActionPolicy\` is stateless. It sees one intent at a time, which leaves real work for the coordinator.
+
+| Question | Answered by |
+| --- | --- |
+| May this agent do this type of action? | \`allowed_action_types\`, \`agent_id\` |
+| May it touch this resource? | Resource patterns in the policy |
+| Is this single purchase too expensive? | \`max_cost_minor\`, \`approval_cost_minor\` |
+| Has this agent made 500 requests in a minute? | Your coordinator |
+| Did the seller deliver what was bought? | Your coordinator |
+| Who pays whom? | Your payment rails |
+
+Put rate limits before evaluate, so a runaway buyer does not fill the audit log with denials. Keep the running total there too.
+
+## Keep money out of it
+
+Limetry does not hold funds, sign transactions or settle between agents. It decides and it records. An \`allow\` is permission to run a tool and nothing more. That keeps the policy server out of the payment path, and it means a settlement failure is yours to detect and reconcile.
+
+Every evaluation writes an audit row with the action type, the resource, the cost and the decision. When two agents disagree about what was authorized, that row is the record neither of them wrote.
+
+To see the evaluate step in running code, read the [AutoGen broker example](/examples/autogen).
 `,
   },
   {
@@ -270,7 +402,7 @@ Add this block to the Claude Desktop or Cursor MCP config:
 }
 \`\`\`
 
-Point \`LIMETRY_BASE_URL\` at your self-run evaluation server (see [self-run setup](/docs/server/self-run setup)).
+Point \`LIMETRY_BASE_URL\` at your self-run evaluation server (see [self-hosting](/docs/server/self-hosting)).
 
 ## The tools the agent gets
 
@@ -296,17 +428,38 @@ MCP makes the tools available. It does not force the agent to call \`limetry_eva
     date: "June 28, 2026",
     dateRaw: "2026-06-28",
     description:
-      "Add a workspace skill that instructs the assistant to run Limetry evaluate before paid-platform side effects.",
+      "Install the Limetry skill so an assistant evaluates before it touches a paid platform, and know which actions need a gate the assistant cannot skip.",
     readTime: "6 min read",
     tags: ["SDK", "Integrations"],
+    cover: {
+      src: "/blog/2026-06-custom-gemini-agent-skills/cover.jpg",
+      alt: "A ratchet handle above rows of interchangeable bits in a case",
+      credit: "Photo: Mixabest, Wikimedia Commons (public domain)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Simple_Screw_Bits_kit_-01.jpg",
+    },
     content: `
 # Require evaluate in Gemini and Antigravity skills
 
-Antigravity and similar assistants load skills — folders of instructions and helper scripts — for specialized workflows. If those skills can touch paid platforms (cloud consoles, package registries, domain registrars), require evaluate before side effects.
+Antigravity and similar assistants load skills: folders of instructions and helper scripts for one kind of work. If a skill can touch a paid platform, such as a cloud console, a package registry or a domain registrar, the instructions should require an evaluate call before the side effect.
 
-## Define the skill
+## Install the skill
 
-Create \`skills/action-governance/SKILL.md\`:
+Limetry ships one in [packages/limetry-skill](${siteUrls.github}/tree/main/packages/limetry-skill). From a checkout of the repository:
+
+\`\`\`bash
+mkdir -p ~/.gemini/config/skills/
+cp -r packages/limetry-skill ~/.gemini/config/skills/limetry
+\`\`\`
+
+It tells the assistant to evaluate before irreversible tools, to stop and explain the reasons on a deny, and to keep secrets out of the intent. It also includes two scripts that run locally: one validates a policy file, and one dry-runs an intent against it.
+
+\`\`\`bash
+cd packages/limetry-skill
+node scripts/validate_policy.mjs --file examples/policy.json
+node scripts/evaluate_intent.mjs --policy examples/policy.json --intent examples/intent.json
+\`\`\`
+
+If you would rather write your own, the whole idea fits in a short \`SKILL.md\`:
 
 \`\`\`markdown
 ---
@@ -314,12 +467,28 @@ name: action-governance
 description: Evaluate and audit sensitive agent tool calls
 ---
 
-Ensure sensitive tool calls evaluate through Limetry (CLI, MCP, or SDK) before side effects.
+Before any deploy, HTTP write, purchase or delete, evaluate the action
+through Limetry (MCP, CLI or SDK). On deny, stop and show the reasons.
+Do not retry the same action without a new evaluation.
 \`\`\`
 
-Put that requirement in the skill instructions so the assistant evaluates before it writes or runs execution scripts.
+## A skill is advice
 
-See [Antigravity customization](/docs/introduction) for local workspace skill layout.
+This is the limit to understand before you rely on it. A skill is text in the model's context. A long session, a confusing task or an injected instruction can push the assistant past it, and nothing in the skill will stop the call.
+
+![With the skill, the assistant evaluates before reaching a paid platform; a dashed path shows it can also skip the step](/blog/2026-06-custom-gemini-agent-skills/skill-path.svg "The dashed path always exists while the assistant holds working credentials for the platform.")
+
+Use the layer that matches what a skipped check would cost you:
+
+| Layer | Who runs evaluate | Can the assistant skip it? | Good for |
+| --- | --- | --- | --- |
+| Skill | The assistant, because it was told to | Yes | Habits, explanations, low-cost actions |
+| MCP server | The assistant, because the tool is there | Yes | The same, plus audit and policy tools |
+| Credential gate | The process that holds the credential | No | Refunds, production SQL, deploys |
+
+\`@limetry/shopify\`, \`@limetry/sql\` and \`@limetry/ci\` are credential gates. The assistant never holds the Admin token, \`DATABASE_URL\` or the deploy credentials, so there is nothing to skip to.
+
+Install the skill anyway. An assistant that evaluates first gets its deny reasons early and can change its plan. Then move the credentials for anything expensive behind a gate.
 `,
   },
   {
@@ -331,6 +500,12 @@ See [Antigravity customization](/docs/introduction) for local workspace skill la
       "Hold SHOPIFY_ADMIN_TOKEN in @limetry/shopify, evaluate refund, discount, and inventory intents, and proxy to Shopify only on allow.",
     readTime: "9 min read",
     tags: ["Use Cases", "Shopify"],
+    cover: {
+      src: "/blog/2026-07-shopify-mutation-firewall/cover.jpg",
+      alt: "Jeans hanging on a clothing store rail",
+      credit: "Photo: Peter Griffin, Wikimedia Commons (CC0)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Clothing_Rack_of_Jeans.jpg",
+    },
     content: `
 # Gate Shopify Admin mutations for AI support agents
 
@@ -352,6 +527,8 @@ Per-request logic can look correct while aggregate risk is unguarded: retries, p
 
 This is not a Shopify App Store install. Merchants keep the Admin token in their backend. \`@limetry/shopify\` (open source) owns \`SHOPIFY_ADMIN_TOKEN\`. The agent never sees the raw token. It calls \`firewall.createRefund({ orderId, amountMinor })\`. The firewall evaluates an \`ActionIntent\` and proxies to Shopify only on \`allow\`.
 
+![The support agent calls createRefund; the firewall evaluates the intent and calls the Shopify Admin API only on allow with dryRun off](/blog/2026-07-shopify-mutation-firewall/shopify-firewall.svg "Everything inside the dashed line runs in your backend. The agent sits outside it and never sees the token.")
+
 \`\`\`typescript
 import { ShopifyActionFirewall } from "@limetry/shopify"
 
@@ -369,19 +546,31 @@ const result = await firewall.createRefund({
 })
 \`\`\`
 
-Store policy on your self-run Limetry server. Declare allowed types (\`shopify.refund\`, \`shopify.discount\`), maximum cost per intent, and which types park as \`approval_required\`. The demo policy in \`packages/shopify/policies/refunds.json\` is deny-only for demonstration; \`createShopifyActionPolicy\` adds refund approval via \`require_approval_action_types\`.
+Store policy on your self-run Limetry server. Declare allowed types, a maximum cost per intent, and which types park as \`approval_required\`. The package ships two starting points, and they behave differently:
+
+| Action | \`policies/refunds.json\` | \`createShopifyActionPolicy()\` |
+| --- | --- | --- |
+| Refund of $10 | \`allow\` | \`approval_required\` |
+| Refund of $80 | \`deny\` (cap is $25) | \`approval_required\` |
+| Refund of $500 | \`deny\` | \`deny\` (default cap is $100) |
+| Discount | \`allow\` | \`allow\` |
+| Inventory change | \`deny\` | \`allow\` |
+
+Read the last row before you pick the helper. It allows \`shopify.inventory\`, so add that type to the deny list if a support agent should never touch stock.
 
 ## Handle allow, deny, and approval_required
 
-1. **allow** — the mutation may proceed. With decision signing configured, the decision carries a signed receipt for downstream verification.
-2. **deny** — hard stop with structured reasons. The agent can report that store policy blocked the action.
-3. **approval_required** — parked until an operator approves via \`POST /v1/approvals/:id/approve\` with the same intent payload hash. The agent retries after \`allow\`.
+1. **allow**: the mutation may proceed. With decision signing configured, the decision carries a signed receipt for downstream verification.
+2. **deny**: hard stop with structured reasons. The agent can report that store policy blocked the action.
+3. **approval_required**: parked for an operator, who resolves it with \`POST /v1/approvals/:id/approve\`. If the operator sends the intent along, the server checks that it matches the one that was parked.
+
+Approval records a person's decision. It does not change the policy, so calling \`createRefund\` again parks again with a new \`approval_id\`. Today the operator who approves also issues the refund.
 
 Shopify action types (\`shopify.refund\`, \`shopify.inventory\`, \`shopify.discount\`) use the same \`ActionIntent\` contract as the rest of Limetry.
 
 ## Query privacy-safe audit
 
-Every evaluate writes a privacy-safe audit trail (\`minimal\` by default): action type, cost field, decision, timestamp, tenant — not raw customer payloads, card data, or chat. Answer "how many refunds did the agent attempt, and what did policy do?" from audit, not from Shopify payout reports.
+Every evaluate writes a privacy-safe audit trail (\`minimal\` by default): action type, cost field, decision, timestamp and tenant. It does not store raw customer payloads, card data or chat. Answer "how many refunds did the agent attempt, and what did policy do?" from audit, not from Shopify payout reports.
 
 ## Operational notes
 
@@ -389,7 +578,9 @@ Every evaluate writes a privacy-safe audit trail (\`minimal\` by default): actio
 
 **Treat inventory separately.** Setting inventory to zero looks like a normal stock adjustment at the API level. Define \`shopify.inventory\` as its own action type and choose deny or \`approval_required\` per merchant.
 
-**Hold the token; evaluate before Shopify sees the mutation.** The fourteen refunds were valid Admin API calls. What was missing was deny for the batch, \`approval_required\` for the manager, and an audit row finance could open before settlement.
+**Know that the policy has no memory.** Each refund is judged alone. Fourteen refunds of $20 would all pass a $25 cap, and nothing here adds them up. Set the approval threshold low enough that a burst of small refunds is a loss you can accept, and alert on the count in audit.
+
+**Hold the token; evaluate before Shopify sees the mutation.** The fourteen refunds were valid Admin API calls. What was missing was \`approval_required\` for the manager and an audit row finance could open before settlement.
 
 ## Where it ships
 
@@ -407,10 +598,16 @@ Related: [When fourteen refunds settle before coffee](/blog/2026-09-fourteen-ref
       "Use @limetry/ci to evaluate ci_privilege and deploy intents before workflows load secrets or production credentials.",
     readTime: "10 min read",
     tags: ["Use Cases", "CI"],
+    cover: {
+      src: "/blog/2026-08-ci-gate-github-actions/cover.jpg",
+      alt: "Empty queue lanes leading to the security checkpoint at Kochi Airport",
+      credit: "Photo: MaedaAkihiko, Wikimedia Commons (CC0)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Kochi-Airport_Security-check.jpg",
+    },
     content: `
 # Evaluate before CI loads credentials
 
-A fork pull request shared a job with \`configure-cloud-credentials\`. Nobody had stolen anything — the PR was a typo fix. GitHub already withholds secrets from \`pull_request\` on forks. That was not the hole. The workflow mixed untrusted checkout with a credential step (\`pull_request_target\` / same job as tests). If the next PR had been worse, production credentials could have been minted where untrusted code ran. The gap was evaluate-shaped, not a breach.
+A fork pull request shared a job with \`configure-cloud-credentials\`. Nobody had stolen anything. The PR was a typo fix. GitHub already withholds secrets from \`pull_request\` on forks. That was not the hole. The workflow mixed untrusted checkout with a credential step (\`pull_request_target\` / same job as tests). If the next PR had been worse, production credentials could have been minted where untrusted code ran. The gap was evaluate-shaped, not a breach.
 
 ## Separate untrusted work from credentials
 
@@ -418,7 +615,7 @@ Teams mix untrusted work and credential work in one workflow, enable \`pull_requ
 
 Coding agents make the typo-PR shape ordinary. Without evaluate *before* secrets, a confused agent can hammer a \`deploy\` path that should have been \`deny\` or \`approval_required\`.
 
-## Evaluate before secrets, production credentials, or prod credentials
+## Evaluate before secrets or production credentials
 
 Carry \`owner/repo@sha\`, the GitHub event name, and the action type (\`ci_privilege\` for tests/lint, \`deploy\` for production publish). Policy returns \`allow\`, \`deny\`, or \`approval_required\`. On \`approval_required\`, fail closed until an operator approves.
 
@@ -432,14 +629,29 @@ Carry \`owner/repo@sha\`, the GitHub event name, and the action type (\`ci_privi
     require_trusted: "true"
 \`\`\`
 
-If the event is \`pull_request\` (untrusted) and \`require_trusted\` is set, the step fails immediately — before \`configure-cloud-credentials\` or \`docker login\`. The failing step produces a structured error: "action_type deploy is denied; event pull_request is not trusted."
+![A GitHub event is evaluated, then checked for trust and allow; only then do cloud credentials load, otherwise the step exits 1](/blog/2026-08-ci-gate-github-actions/gate-order.svg "Evaluate runs first, so an untrusted attempt still leaves a decision behind.")
+
+If the event is \`pull_request\` (untrusted) and \`require_trusted\` is set, the step records the evaluation and then exits 1. \`configure-cloud-credentials\` and \`docker login\` come later in the job, so they never run. The log names the event and the commit:
+
+\`\`\`text
+Refusing privileged CI for untrusted event pull_request on acme/api@f3a91c2
+\`\`\`
 
 ## Split ci-privilege and deploy policies
 
-1. **ci-privilege.json** — allows \`ci_privilege\` (tests, typecheck, lint). Denies \`deploy\`. Used in the quality-gate workflow every PR triggers.
-2. **deploy.json** — allows \`ci_privilege\` and \`deploy\`. Only reached by workflows that require a trusted event (\`push\` to main, \`release\`, or \`workflow_dispatch\`).
+1. **ci-privilege.json** allows \`ci_privilege\` (tests, typecheck, lint). Denies \`deploy\`. Used in the quality-gate workflow every PR triggers.
+2. **deploy.json** allows \`ci_privilege\` and \`deploy\`. Only reached by workflows that require a trusted event (\`push\` to main, \`release\`, or \`workflow_dispatch\`).
 
-PRs evaluate one intent and pass. Production deploy requires both a trusted trigger and an explicit policy allow.
+Trust and policy are separate checks, and a deploy needs both:
+
+| Event | \`action_type\` | Policy | Step result |
+| --- | --- | --- | --- |
+| \`pull_request\` | \`ci_privilege\`, \`require_trusted: "false"\` | ci-privilege | Pass |
+| \`pull_request\` | \`deploy\` | ci-privilege | Fail: untrusted, and denied by policy |
+| \`pull_request\` | \`deploy\` | deploy | Fail: untrusted, even though policy allows |
+| \`push\` to main | \`deploy\` | deploy | Pass |
+
+The third row is why \`require_trusted\` defaults to true. A workflow that points at the wrong policy still cannot ship from a pull request.
 
 ## Classify GitHub events
 
@@ -447,7 +659,9 @@ PRs evaluate one intent and pass. Production deploy requires both a trusted trig
 
 - **Trusted:** \`push\`, \`release\`, \`workflow_dispatch\`
 - **Untrusted (named):** \`pull_request\`, \`pull_request_target\`, \`pull_request_review\`, \`pull_request_review_comment\`, \`issues\`, \`issue_comment\`, \`workflow_run\`
-- **Everything else,** including \`schedule\` and future events: untrusted by default. A \`ref\` of \`refs/pull/*\` is also untrusted regardless of event name.
+- **Everything else,** including \`schedule\` and future events: untrusted by default.
+
+The event name decides. \`push\`, \`release\` and \`workflow_dispatch\` are trusted whatever ref they carry, so a \`workflow_dispatch\` started on a feature branch counts as trusted. Add a branch condition to the job if only \`main\` may deploy.
 
 \`require_trusted: true\` on a \`deploy\` step fails the job before \`configure-cloud-credentials\`.
 
@@ -479,11 +693,11 @@ We run \`@limetry/ci\` on the Limetry monorepo. Quality-gate evaluates \`ci_priv
 
 **Keep the gate fast.** Starting a Limetry node inside the job adds seconds. Build the server before the gate step, or point \`limetry_base_url\` at a standing self-run evaluate endpoint to avoid local node startup.
 
-**Write clear failure messages.** Contributors should see: "Limetry denied action_type=deploy because event=pull_request is untrusted."
+**Tell contributors what the red X means.** "Refusing privileged CI for untrusted event" is accurate and still alarming to someone fixing a typo. Say in your contributing guide that the deploy lane is expected to refuse pull requests.
 
 **Stage before required checks.** Run as a non-required job, read decisions from audit, then make the check required at the branch-protection layer. The action still fails the step on \`deny\`.
 
-Branch protection and environment rules remain. Limetry is the evaluate layer on top: allow \`ci_privilege\` on any event, but \`deploy\` needs a trusted event *and* policy \`allow\`, with privacy-safe audit across repos.
+Branch protection and environment rules remain. Limetry is the evaluate layer on top: allow \`ci_privilege\` on any event, but \`deploy\` needs a trusted event *and* policy \`allow\`.
 
 Related: [The Copilot PR burst that nearly shipped to prod](/blog/2026-09-copilot-pr-burst) and [Staging the CI gate](/blog/2026-09-staging-ci-gate).
 `,
@@ -524,7 +738,7 @@ A read-only URL works until someone needs an \`INSERT\`, a status update or a mi
 
 1. **Classifies** the statement as \`read\`, \`write\`, \`ddl\` or \`unknown\` with a conservative keyword heuristic. Unknown maps to \`sql.write\`, so it over-gates rather than leaving a write unguarded.
 2. **Evaluates** an \`ActionIntent\` with \`action_type\` set to \`sql.read\`, \`sql.write\` or \`sql.ddl\`.
-3. **Decides**: \`allow\` executes and returns results, \`deny\` returns a structured error, and \`approval_required\` parks the statement until an operator signs off.
+3. **Decides**: \`allow\` executes and returns results, \`deny\` returns a structured error, and \`approval_required\` parks the statement for an operator.
 
 \`\`\`json
 {
@@ -568,7 +782,7 @@ Dry-run is the default: \`LIMETRY_SQL_DRY_RUN\` stays on unless it is set to \`"
 
 ## Store privacy-safe SQL audit
 
-Audit (\`minimal\` by default) keeps the action type, the decision, the timestamp and enough statement shape to review. It does not keep full SQL at rest. The 200-character \`sql_preview\` in intent metadata is truncation, not redaction. The goal is to answer "was this a denied write?" without turning audit into a replayable log of predicates and values.
+Audit (\`minimal\` by default) keeps the action type, the resource, the decision and the timestamp. It drops intent metadata, so the 200-character \`sql_preview\` is not in the audit row. \`forensics\` mode keeps it, and that preview is truncation, not redaction. The goal is to answer "was this a denied write?" without turning audit into a replayable log of predicates and values.
 
 ## Operational notes
 
@@ -624,7 +838,6 @@ Classify the event, then evaluate.
 | \`pull_request\`, \`pull_request_target\` | untrusted |
 | \`pull_request_review\`, \`pull_request_review_comment\` | untrusted |
 | \`issues\`, \`issue_comment\`, \`workflow_run\` | untrusted |
-| any ref under \`refs/pull/\` | untrusted |
 | any other event, including \`schedule\` | untrusted |
 
 The default is the point of the table: an event the classifier has never seen is untrusted, so a new GitHub trigger cannot open a credential path by accident. The cost is that a legitimate \`schedule\` deploy needs a deliberate change before it can run.
@@ -683,7 +896,7 @@ A typical PR deploy receipt against \`ci-privilege.json\`:
 
 The test lane returns \`allow\` for \`ci_privilege\`. The deploy lane returns \`deny\` for every PR, trust stays \`untrusted\`, tests keep running, and the job never reaches \`configure-cloud-credentials\`.
 
-After merge, a main-branch deploy under the deploy policy may return \`approval_required\`. The step fails closed with an \`approval_id\`. An operator approves through the approval API, and the retry gets \`allow\` with a signed receipt (\`digest\`, \`exp\`, \`sig\`) that \`verifyReleaseReceipt\` can bind to the intent. Only then does \`configure-cloud-credentials\` run.
+After merge, a main-branch deploy under the deploy policy may return \`approval_required\`. The step fails closed with an \`approval_id\`. An operator approves through the approval API, which records who said yes. The approval does not change the policy, so re-running the same job parks again. Whoever approves the release also has to finish it, and credentials stay out of reach until then.
 
 ## Results from the burst
 
@@ -693,7 +906,7 @@ After merge, a main-branch deploy under the deploy policy may return \`approval_
 | PR deploy lane | 12 | \`deny\`, before production credentials loaded |
 | Main-branch deploy | 1 | \`approval_required\` until a team lead approved |
 
-Each of the 12 PRs was evaluated in under a second against a self-run node. The audit answers which agent asked for deploy, from which SHA, on which event, and why policy stopped it. The release still shipped, and the untrusted PRs never touched credentials.
+Each of the 12 PRs was evaluated in under a second against a self-run node. The audit answers which agent asked for deploy, from which SHA, and why policy stopped it. The event name is in the job log, because \`minimal\` audit drops intent metadata. The release still shipped, and the untrusted PRs never touched credentials.
 
 Origin: [Evaluate before CI loads credentials](/blog/2026-08-ci-gate-github-actions). Rollout: [Staging the CI gate](/blog/2026-09-staging-ci-gate).
 `,
@@ -707,6 +920,12 @@ Origin: [Evaluate before CI loads credentials](/blog/2026-08-ci-gate-github-acti
       "Run evaluate as a non-required job for one week, verify classifications in audit, then make the check required.",
     readTime: "10 min read",
     tags: ["Use Cases", "CI"],
+    cover: {
+      src: "/blog/2026-09-staging-ci-gate/cover.jpg",
+      alt: "Boeing and NASA crews beside a capsule during a night landing rehearsal",
+      credit: "Photo: NASA/Bill Ingalls, Wikimedia Commons (public domain)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Boeing_Crew_Flight_Test_Landing_Mission_Dress_Rehearsal_(NHQ202406160010).jpg",
+    },
     content: `
 # Stage the CI gate from non-required to required
 
@@ -717,6 +936,8 @@ A required check with a confusing red X loses contributors. Platform may want th
 Evaluate real intents and write audit rows. Do not block merges on the result yet. The step can still fail on \`deny\` inside the job; staging lives at the branch-protection layer, not inside \`@limetry/ci\`.
 
 The action always records the decision. Whether GitHub treats the job as blocking is a separate, reversible choice.
+
+![A non-required job runs for a week while audit is reviewed daily; once nothing is misclassified the check becomes required, otherwise the team fixes and waits](/blog/2026-09-staging-ci-gate/rollout.svg "Only the last box is a GitHub setting. Everything before it is reading.")
 
 \`\`\`typescript
 import { evaluateCiPrivilege } from "@limetry/ci"
@@ -748,14 +969,15 @@ Review audit daily for two failure modes: trusted main runs denied, and untruste
 
 Example after seven days (184 CI evaluations):
 
-\`\`\`text
-ci_privilege on pull_request:        91 allow
-deploy on pull_request:              91 deny
-deploy on push to main:               2 approval_required
-false classifications:                0
-median evaluate latency:           142 ms
-highest evaluate latency:          611 ms
-\`\`\`
+| Intent | Event | Count | Decision |
+| --- | --- | --- | --- |
+| \`ci_privilege\` | \`pull_request\` | 91 | \`allow\` |
+| \`deploy\` | \`pull_request\` | 91 | \`deny\` |
+| \`deploy\` | \`push\` to main | 2 | \`approval_required\` |
+
+Nothing was misclassified. Median evaluate latency was 142 ms and the slowest call took 611 ms, which is the price each gated job pays.
+
+One detail makes this review easier. The default \`minimal\` audit mode drops intent metadata, and the event name and trust result live there. The snippet above prints \`trust\` to the job log for that reason. Match the log to the audit row by \`decision_id\`.
 
 Update failure text before requiring the check. After evaluate, \`require_trusted\` fails closed on untrusted events with a named event and resource:
 
@@ -763,11 +985,15 @@ Update failure text before requiring the check. After evaluate, \`require_truste
 Refusing privileged CI for untrusted event pull_request on acme/api@f3a91c2
 \`\`\`
 
-Audit still carries the policy deny, \`decision_id\`, receipt digest, reasons, and expiry.
+Audit still carries the policy decision, the \`decision_id\` and the reasons.
+
+Decide what happens to the two parked deploys before you flip the setting. Approving one records who said yes, but a re-run evaluates the policy again and parks again. A policy that parks every main deploy needs a person who can finish the release, or it should allow trusted deploys outright.
 
 ## Make the check required
 
-After staging evidence is clean, require the check. Cost: one extra evaluate call per sensitive job. Return: audit across protected workflows and a check GitHub will block on. Environment rules stay. Limetry remains the first question in the job: should this action type run from this event at this SHA?
+After staging evidence is clean, require the check. It costs one evaluate call per sensitive job, and it adds a dependency: if the policy server is down, the check fails and merges stop. Know who can lift the requirement before you need them to.
+
+Environment rules stay. Limetry is the first question in the job: should this action type run from this event at this SHA?
 
 Origin: [Evaluate before CI loads credentials](/blog/2026-08-ci-gate-github-actions). Incident context: [Deny deploy on a Copilot PR burst before production credentials](/blog/2026-09-copilot-pr-burst).
 `,
@@ -778,9 +1004,15 @@ Origin: [Evaluate before CI loads credentials](/blog/2026-08-ci-gate-github-acti
     date: "September 10, 2026",
     dateRaw: "2026-09-10",
     description:
-      "With @limetry/shopify in path: small refunds allow, larger ones park for approval, duplicates never hit Shopify.",
+      "With @limetry/shopify in path: small refunds allow, larger ones park, and a manager sees the four duplicates before Shopify does.",
     readTime: "11 min read",
     tags: ["Use Cases", "Shopify"],
+    cover: {
+      src: "/blog/2026-09-fourteen-refunds/cover.jpg",
+      alt: "An old electronic cash register standing on pavement",
+      credit: "Photo: Georges Grondin, Wikimedia Commons (public domain)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Old_cash_register.jpg",
+    },
     content: `
 # Stop a fourteen-refund batch before Shopify settles
 
@@ -826,7 +1058,7 @@ if (result.evaluation.decision !== "allow") {
 }
 \`\`\`
 
-Example operating policy: allow refunds and discounts; deny inventory; park refunds at or above $25 as \`approval_required\`. No hard \`max_cost_minor\` on refunds — the manager is the ceiling — so a $250 refund parks instead of hard-denying. Approvals use the approval API for operator approval.
+Example operating policy: allow refunds and discounts, deny inventory, and park refunds at or above $25 as \`approval_required\`. There is no \`max_cost_minor\`, because the manager is the ceiling. A $250 refund parks instead of being denied outright.
 
 ## Map outcomes by amount and type
 
@@ -834,27 +1066,35 @@ Example operating policy: allow refunds and discounts; deny inventory; park refu
 {
   "allowed_action_types": ["shopify.refund", "shopify.discount"],
   "denied_action_types": ["shopify.inventory"],
-  "require_approval_action_types": ["shopify.refund"],
   "approval_cost_minor": 2500,
   "currency": "USD",
   "audit_mode": "minimal"
 }
 \`\`\`
 
-- $10 refund → \`allow\`; firewall executes.
-- $25+ refund → \`approval_required\` with \`approval_id\`; \`executed\` stays false.
-- Inventory set-to-zero → \`deny\`; Shopify never sees the wipe.
+| Request | Decision | \`executed\` |
+| --- | --- | --- |
+| $10 refund | \`allow\` | \`true\` |
+| $25 refund or more | \`approval_required\`, with an \`approval_id\` | \`false\` |
+| Inventory set to zero | \`deny\` | \`false\` |
+
+Leave \`require_approval_action_types\` out of this policy. Listing \`shopify.refund\` there parks every refund, including the $10 one, and the cost threshold stops mattering.
 
 With decision signing configured, an allow includes a receipt bound to the evaluated intent digest.
 
 ## Counterfactual on the original batch
 
-- 4 refunds under $25 → \`allow\`.
-- 10 refunds → \`approval_required\`.
-- Manager approves 6, rejects 4 duplicates.
-- Four rejected duplicates ≈ $1,600 that stays in the merchant account.
+![Fourteen refunds are evaluated: four under $25 are allowed, ten park, and a manager approves six and rejects four duplicates](/blog/2026-09-fourteen-refunds/refund-batch.svg "What the policy does with the same fourteen requests.")
 
-Support keeps the agent. The Admin token stays behind the policy gate. Audit is decisions, not a spreadsheet after settlement.
+The four refunds under $25 go through. The other ten wait in one list. The manager approves six and rejects the four duplicates, so about $1,600 stays in the merchant account.
+
+## What the gate does not do
+
+It does not spot the duplicates. Every \`createRefund\` call gets a fresh intent id, so a retry looks like a new request. The manager catches it because ten parked refunds sit side by side with order ids on them. A duplicate of a $10 refund would go straight through.
+
+It also does not finish an approved refund. Approval is a recorded decision, and the next \`createRefund\` call for that order is evaluated from scratch and parks again. The manager who approves issues the refund in Shopify.
+
+Support keeps the agent. The Admin token stays behind the policy gate.
 
 Confidence ladder: [Dry-run week](/blog/2026-09-shopify-dryrun-week).
 `,
@@ -868,6 +1108,12 @@ Confidence ladder: [Dry-run week](/blog/2026-09-shopify-dryrun-week).
       "Run dryRun for a week on live traffic, confirm zero false denies, then move the Admin token behind the firewall.",
     readTime: "10 min read",
     tags: ["Use Cases", "Shopify"],
+    cover: {
+      src: "/blog/2026-09-shopify-dryrun-week/cover.jpg",
+      alt: "An emergency team carrying a stretcher during a fire drill",
+      credit: "Photo: LadyPinayForever, Wikimedia Commons (CC0)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Quick_Fire_Drill_2.jpg",
+    },
     content: `
 # Shadow-evaluate Shopify mutations before enforcement
 
@@ -878,6 +1124,8 @@ A false allow repeats an unauthorized refund batch. A false deny damages support
 \`ShopifyActionFirewall\` defaults to \`dryRun: true\`. Evaluate still runs and writes audit. \`executed\` stays false even on \`allow\`, so the firewall does not proxy to Shopify.
 
 Do not cut the token over first. For one week, keep the existing support path executing mutations while the agent also calls the firewall with \`dryRun: true\`. Customer outcomes do not change. Audit fills with what policy would have done.
+
+![The existing path still issues the refund in Shopify while a dashed second path evaluates it with dryRun on and writes audit for support leads](/blog/2026-09-shopify-dryrun-week/shadow-week.svg "The dashed path is the experiment. It can be wrong all week without a customer noticing.")
 
 \`\`\`typescript
 import { ShopifyActionFirewall } from "@limetry/shopify"
@@ -907,26 +1155,27 @@ process.stdout.write(JSON.stringify({
 }, null, 2))
 \`\`\`
 
-Review every denied or parked refund with support leads. Tune policy (action type, amount threshold, inventory deny) — not the prompt.
+Review every denied or parked refund with support leads. Tune the policy (action type, amount threshold, inventory deny), not the prompt.
 
 ## Confirm accuracy before cutover
 
 Example dry-run week:
 
-\`\`\`text
-shopify.refund under $25:        126 allow
-shopify.refund $25 and higher:    18 approval_required
-shopify.inventory:                 3 deny
-false denies:                      0
-true deny examples:                3 attempted inventory wipes
-median evaluate latency:        168 ms
-\`\`\`
+| Intent | Count | Decision | Leads agree? |
+| --- | --- | --- | --- |
+| \`shopify.refund\` under $25 | 126 | \`allow\` | Yes |
+| \`shopify.refund\` at $25 and higher | 18 | \`approval_required\` | Yes |
+| \`shopify.inventory\` | 3 | \`deny\` | Yes, all three were attempted wipes |
+
+Median evaluate latency was 168 ms.
 
 Zero false denies on refunds, parked amounts the leads agree should wait, and inventory attempts that should never live in a support agent are the cutover signal.
 
+A clean week proves the rules match the traffic you had. It does not cover what did not happen. If nobody ran a promotion that week, you have no evidence about discount bursts, so keep reading audit through the first sale after cutover.
+
 ## Enable enforcement
 
-Set \`dryRun\` to \`false\` and remove the parallel Shopify client. Keep the Admin token only in the firewall. Park higher refunds as \`approval_required\` for operator approval via the approval API.
+Set \`dryRun\` to \`false\` and remove the parallel Shopify client. Keep the Admin token only in the firewall. Eighteen parked refunds a week is also eighteen refunds a person now has to look at and issue. Agree on who does that before the switch, because after it there is no second path.
 
 Related: [Stop a fourteen-refund batch before Shopify settles](/blog/2026-09-fourteen-refunds). Origin: [Gate Shopify Admin mutations for AI support agents](/blog/2026-07-shopify-mutation-firewall).
 `,
@@ -940,6 +1189,12 @@ Related: [Stop a fourteen-refund batch before Shopify settles](/blog/2026-09-fou
       "Production DATABASE_URL in Cursor MCP plus a bad LIKE predicate. @limetry/sql denies sql.write before the database executes.",
     readTime: "11 min read",
     tags: ["Use Cases", "SQL"],
+    cover: {
+      src: "/blog/2026-09-delete-erased-accounts/cover.jpg",
+      alt: "An eraser above a small pile of shavings",
+      credit: "Photo: Pixabay, Wikimedia Commons (CC0)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Eraser_shreddings.jpg",
+    },
     content: `
 # Deny sql.write before the database sees a mass DELETE
 
@@ -955,7 +1210,9 @@ Origin: [Gate SQL writes so agents never hold DATABASE_URL](/blog/2026-08-sql-wr
 
 ## Fix credential ownership
 
-Once the agent holds \`DATABASE_URL\`, every session is a write session. Blocking every query kills the workflow. Giving write credentials repeats the failure. Prefer: gate owns the URL; classify; evaluate; execute only on \`allow\`.
+Once the agent holds \`DATABASE_URL\`, every session is a write session. Blocking every query kills the workflow. Giving write credentials repeats the failure. Prefer a gate that owns the URL, classifies each statement, evaluates it, and executes only on \`allow\`.
+
+![Top row: the agent holds the URL and the DELETE removes 1,847 accounts. Bottom row: the gate holds the URL and the same DELETE is denied with no rows touched](/blog/2026-09-delete-erased-accounts/denied-delete.svg "The same statement on two paths. The model does nothing differently in the second one.")
 
 ## Hold DATABASE_URL in the gate
 
@@ -988,7 +1245,7 @@ process.stdout.write(JSON.stringify({
 }, null, 2))
 \`\`\`
 
-Shipped \`policies/postgres.json\` is read-only: allow \`sql.read\`, deny \`sql.write\` and \`sql.ddl\`. For cleanup that must run later, use an approval-gated write policy — not a prompt, and not a raw URL in MCP config. See [Adding write access without giving away the keys](/blog/2026-09-sql-write-access).
+Shipped \`policies/postgres.json\` is read-only: allow \`sql.read\`, deny \`sql.write\` and \`sql.ddl\`. For cleanup that must run later, use an approval-gated write policy, not a prompt and not a raw URL in MCP config. See [Adding write access without giving away the keys](/blog/2026-09-sql-write-access).
 
 ## Record deny before execution
 
@@ -1014,16 +1271,25 @@ Against the read-only policy:
 }
 \`\`\`
 
-The database never sees the statement. Audit keeps decision shape and a truncated \`sql_preview\` (200 characters). Do not expect a full \`WHERE\` clause at rest.
+The database never sees the statement. \`sql_preview\` is cut at 200 characters, and it travels with the intent, not into the log: the default \`minimal\` audit mode drops intent metadata. The audit row says a \`sql.write\` was denied, when, and for which agent. Set \`audit_mode\` to \`forensics\` if you need the preview kept, and remember that a \`WHERE\` clause can contain an email address.
+
+## What the read-only policy does to other statements
+
+| Statement | Class | Decision |
+| --- | --- | --- |
+| \`SELECT count(*) FROM users\` | read | \`allow\` |
+| \`DELETE FROM users WHERE ...\` | write | \`deny\` |
+| \`TRUNCATE users\` | ddl | \`deny\` |
+| \`VACUUM users\` | unknown, treated as \`sql.write\` | \`deny\` |
+| \`WITH gone AS (DELETE ...) SELECT ...\` | read | \`allow\` |
+
+The last row is a real gap. The classifier reads the first token, and \`with\` counts as a read. Until it looks further, connect the gate with a database role that has no write grants whenever the policy is read-only. Then Postgres refuses what the classifier misses.
 
 ## Outcome with the gate
 
-- 1,847 account deletes avoided.
-- 0 database writes executed.
-- 1 audit row with \`action_type=sql.write\`, \`decision=deny\`, truncated preview.
-- Recovery work avoided.
+The statement that deleted 1,847 accounts becomes one audit row with \`action_type=sql.write\` and \`decision=deny\`. No writes run, and there is nothing to recover.
 
-Over-gating unusual SQL as \`unknown\` → \`sql.write\` is acceptable. Next step for legitimate cleanup is a write-capable policy with a human on the \`WHERE\` clause — not another paste of \`DATABASE_URL\` into MCP config.
+Over-gating unusual SQL as \`unknown\` is acceptable. The next step for legitimate cleanup is a write-capable policy with a human reading the \`WHERE\` clause, not another paste of \`DATABASE_URL\` into MCP config.
 
 Write path: [Adding write access without giving away the keys](/blog/2026-09-sql-write-access).
 `,
@@ -1037,10 +1303,18 @@ Write path: [Adding write access without giving away the keys](/blog/2026-09-sql
       "Allow sql.read, park sql.write for human approval, deny sql.ddl. Agent never sees the connection string.",
     readTime: "10 min read",
     tags: ["Use Cases", "SQL"],
+    cover: {
+      src: "/blog/2026-09-sql-write-access/cover.jpg",
+      alt: "Rows of numbered safe deposit boxes",
+      credit: "Photo: Fixedsun, Wikimedia Commons (CC0)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Safe_Deposit_Boxes.png",
+    },
     content: `
 # Add approval-gated SQL writes without exposing DATABASE_URL
 
-Read-only gates protect production and create ticket traffic for routine \`INSERT\` / bounded \`UPDATE\` work. Deny-all-writes and allow-all-writes are both wrong. Prefer: reads execute, writes park for approval, schema changes deny.
+Read-only gates protect production and create ticket traffic for routine \`INSERT\` / bounded \`UPDATE\` work. Deny-all-writes and allow-all-writes are both wrong. Let reads execute, park writes for a person, and deny schema changes.
+
+![A SQL statement is classified: reads execute, DDL is denied, and writes park until an operator reviews and runs them](/blog/2026-09-sql-write-access/parked-write.svg "Only the middle row needs a person.")
 
 ## Configure approval-gated writes
 
@@ -1078,9 +1352,9 @@ if (result.evaluation.decision === "approval_required") {
 }
 \`\`\`
 
-A production \`DELETE\` still classifies as \`sql.write\` and parks — it does not auto-execute. \`DROP TABLE\` is \`sql.ddl\` and still \`deny\`. Approval-gated writes do not create approval-gated schema changes. Operators approve via the approval API.
+A production \`DELETE\` still classifies as \`sql.write\` and parks. \`DROP TABLE\` is \`sql.ddl\` and is still denied. Approval-gated writes do not create approval-gated schema changes. Operators approve via the approval API.
 
-## Review pending INSERT before retry
+## Review the pending INSERT
 
 First \`INSERT\` returns \`approval_required\`:
 
@@ -1096,19 +1370,33 @@ First \`INSERT\` returns \`approval_required\`:
 }
 \`\`\`
 
-Open \`limetry_sql_list_pending\`, review the truncated preview, approve, and retry. On retry, Limetry returns \`allow\`, the gate executes, and the decision receipt ties execution to the approved intent. Reject broad \`UPDATE\` / \`DELETE\` shapes; require a narrowed \`WHERE\` and a new park.
+\`limetry_sql_list_pending\` returns the id, the class and the first 200 characters of each parked statement. If the part that matters is past character 200, reject it and ask for something shorter. Reject broad \`UPDATE\` and \`DELETE\` shapes too, and require a narrower \`WHERE\`.
+
+Then approve it with \`POST /v1/approvals/:id/approve\`. Know what that does and does not do:
+
+| Step | What happens |
+| --- | --- |
+| Approve | The approval is marked \`approved\`, with the reviewer, and an audit event is written |
+| Agent sends the same SQL again | It is evaluated from scratch and parks again with a new \`approval_id\` |
+| Operator runs the statement | The write happens, under the operator's own database role |
+
+The middle row surprises people. An approval does not turn into an \`allow\` on the next call, because evaluate looks only at the policy. The gate lets the agent propose a write. A person still carries it out.
+
+The pending list lives in the gate's memory, so restarting the MCP process clears it. The approval records stay on the server.
 
 ## Measure the first enforced week
 
 Example targets:
 
-- 243 read queries allowed and executed.
-- 47 write queries returned \`approval_required\`.
-- 44 writes approved and retried successfully.
-- 3 writes rejected for broad predicates.
-- 0 DDL statements executed.
+| Outcome | Count |
+| --- | --- |
+| Reads allowed and executed | 243 |
+| Writes parked as \`approval_required\` | 47 |
+| Parked writes approved | 44 |
+| Parked writes rejected for broad predicates | 3 |
+| DDL statements executed | 0 |
 
-Ticket traffic moves from "run this SQL" to "approve this evaluated intent." Audit shows every write with the approver's identity. The agent gains write access without seeing \`DATABASE_URL\`.
+Forty-seven reviews in a week is the cost. If most of them are the same safe \`INSERT\`, that is a sign to give the workload its own table and its own policy. Tickets change from "write this SQL for me" to "check this statement," the reviewer's name is on every resolved approval, and the agent never sees \`DATABASE_URL\`.
 
 Incident that made read-only the default: [Deny sql.write before the database sees a mass DELETE](/blog/2026-09-delete-erased-accounts). Origin: [Gate SQL writes so agents never hold DATABASE_URL](/blog/2026-08-sql-write-gate).
 `,
@@ -1122,6 +1410,12 @@ Incident that made read-only the default: [Deny sql.write before the database se
       "One build, one artifact, eight publish jobs, and no NPM_TOKEN. How the @limetry packages ship with npm trusted publishing.",
     readTime: "4 min read",
     tags: ["Engineering",  "Release"],
+    cover: {
+      src: "/blog/2026-10-npm-trusted-publishing/cover.jpg",
+      alt: "A postal clerk handing a parcel across the counter to a customer",
+      credit: "Photo: U.S. Air Force/Joseph Barron, Wikimedia Commons (public domain)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Post_office_operations_prevail_amid_COVID-19_(6217602).jpg",
+    },
     content: `
 # Publish eight npm packages without an npm token
 
@@ -1134,6 +1428,8 @@ The new workflow has no npm token. It builds and tests everything once, then pub
 The workflow has two jobs. \`verify\` builds all eight packages, runs every test suite (including the SDK's critical-path coverage gate), smoke-tests the CLI with \`limetry --help\`, and uploads every \`dist/\` folder as one artifact.
 
 \`publish\` is a matrix with one job per package. Each job downloads that artifact and publishes it. It does not rebuild.
+
+![One verify job uploads an artifact that eight publish jobs download; each publishes to npm with a GitHub OIDC token or skips a version that already exists](/blog/2026-10-npm-trusted-publishing/publish-pipeline.svg "The tests ran on the artifact in the second box. Nothing after it compiles anything.")
 
 \`\`\`yaml
 publish:
@@ -1200,7 +1496,14 @@ A version with a prerelease suffix gets a dist-tag:
 
 ## What changes for you
 
-Nothing in how you install:
+| | Before October | Now |
+| --- | --- | --- |
+| Credential | One long-lived \`NPM_TOKEN\` shared by every workflow | A short-lived OIDC token per job |
+| Workflow files | One per package | One for all eight |
+| Builds per release | One in each workflow | One, in \`verify\` |
+| What was tested | A separate build of the same code | The exact files that ship |
+
+Nothing changes in how you install:
 
 \`\`\`bash
 npm install @limetry/sdk
@@ -1219,6 +1522,12 @@ What changed is what you can check. Each version on npm points to the workflow r
       "PKCE, a loopback listener, single-use codes, and rotating refresh tokens: how limetry setup signs in without a token in a URL.",
     readTime: "4 min read",
     tags: ["Engineering",  "Security",  "CLI"],
+    cover: {
+      src: "/blog/2026-10-cli-browser-sign-in/cover.jpg",
+      alt: "A keypad code lock on a door",
+      credit: "Photo: Khrystinasnell, Wikimedia Commons (CC0)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Key_code_lock.jpg",
+    },
     content: `
 # Sign the CLI in to Limetry Cloud through your browser
 
@@ -1242,6 +1551,8 @@ This post walks through the flow, because a CLI login is easy to get subtly wron
 
 The listener gives up after five minutes and closes on every path, success or failure.
 
+![limetry setup sends a challenge to the browser, the browser returns a code to the loopback listener, and the CLI exchanges the code plus verifier for a session](/blog/2026-10-cli-browser-sign-in/pkce-loopback.svg "The browser only ever sees the challenge and the code. Neither one is enough to sign in.")
+
 ## Why each piece is there
 
 **PKCE.** The code passes through the browser, so something else on the machine could see it. Without the verifier, which never left the CLI process, a stolen code is useless.
@@ -1256,11 +1567,18 @@ The listener gives up after five minutes and closes on every path, success or fa
 
 The CLI writes \`~/.limetry/config.json\` with:
 
-- An access token valid for one hour.
-- A refresh token valid for 30 days.
+- An access token and a refresh token.
 - Your email and tenant id, for \`limetry auth status\`.
 
+| Credential | Lives for | Used up when |
+| --- | --- | --- |
+| Authorization code | 60 seconds | Redeemed once |
+| Access token | 1 hour | It expires |
+| Refresh token | 30 days | Redeemed once, then replaced |
+
 When the access token expires, the CLI refreshes it before the next command. Refresh tokens rotate: redeeming one revokes it and issues a new pair in one transaction. If an old refresh token turns up later, it is already dead. \`limetry auth logout\` revokes the refresh session on the server and clears the local file.
+
+The file is the weak point. Anything that can read your home directory can read the refresh token, so treat \`~/.limetry\` like \`~/.ssh\` and log out on machines you share.
 
 Use the session in the current shell with:
 
@@ -1295,6 +1613,12 @@ Choose the self-hosted option during \`limetry setup\` and paste your node's \`L
       "A three-level severity model, masked secrets, and the health-check trap. Startup checks for any Node service with @limetry/preflight.",
     readTime: "4 min read",
     tags: ["Engineering",  "Operations"],
+    cover: {
+      src: "/blog/2026-10-startup-preflight/cover.jpg",
+      alt: "A KC-135 pilot securing cargo beside the aircraft before a flight",
+      credit: "Photo: U.S. Air Force/Aidan Martinez, Wikimedia Commons (public domain)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Exercise_Aw-R-Go-_KC-135_preflight_check_(8411642).jpg",
+    },
     content: `
 # Decide what should stop a service from booting
 
@@ -1319,6 +1643,8 @@ Every env check and connectivity probe falls into one of three kinds:
 | Required, blocking | \`true\` | \`true\` (default) | Throw |
 
 Blocking failures throw in production, or anywhere you set \`failHard\`. Everything else warns and lets the process start.
+
+![A failed check that is not required warns; a failed required check that is not critical warns and degrades; a failed critical check throws at startup](/blog/2026-10-startup-preflight/severity.svg "Two yes-or-no questions per check. Only two yeses stop the boot.")
 
 Most of the work is deciding which kind a dependency is. Our rule: block only when the process cannot do its main job safely. A wrong auth secret blocks. A missing primary database blocks an API that is backed by it. A missing billing webhook secret degrades: billing routes return 503 while evaluate, health, and docs keep serving.
 
@@ -1391,6 +1717,12 @@ The same split applies on serverless. On Lambda, abort cold start only for thing
       "Durable SQLite for a single node, and one Pulumi program for Lambda, Cloud Run, or Azure Container Apps backed by Neon, SQLite, or RDS.",
     readTime: "4 min read",
     tags: ["Self-hosting",  "Infrastructure"],
+    cover: {
+      src: "/blog/2026-10-self-host-any-cloud/cover.jpg",
+      alt: "Network cables in a wiring closet",
+      credit: "Photo: Bhankins, Wikimedia Commons (public domain)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Cable_closet_bh.jpg",
+    },
     content: `
 # Self-host Limetry on AWS, Google Cloud, or Azure
 
@@ -1455,9 +1787,9 @@ Serverless deploys set a \`serverless\` runtime marker. It allows SQLite at star
 
 ## Which one to pick
 
-- **One machine or container with a disk:** SQLite, no extra services.
-- **Several instances, any cloud:** Neon Postgres.
-- **Already on AWS and want the database in your VPC:** RDS.
+![One instance with a disk uses SQLite, several instances use Neon or RDS, and SQLite in serverless /tmp is a demo that loses state](/blog/2026-10-self-host-any-cloud/pick-a-store.svg "Count your instances first. The cloud provider is the second question.")
+
+RDS makes sense when you are already on AWS and want the database in your VPC. Otherwise Neon is the shorter path to shared state.
 
 Full environment reference: [self-hosting guide](/docs/server/self-hosting). Operations and retention: [production operations](/docs/server/operations).
 `,
@@ -1471,6 +1803,12 @@ Full environment reference: [self-hosting guide](/docs/server/self-hosting). Ope
       "Self-hosted and Cloud now evaluate with the same @limetry/evaluate package. How deny outranks approval, what wildcards match, and how receipts are signed.",
     readTime: "5 min read",
     tags: ["Engineering",  "Policy"],
+    cover: {
+      src: "/blog/2026-11-shared-evaluation-kernel/cover.jpg",
+      alt: "Five brass French weights carrying rows of inspection stamps",
+      credit: "Photo: HelgeRieder, Wikimedia Commons (CC0)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:French_weights_with_weight_stamp_(2).jpg",
+    },
     content: `
 # One evaluation kernel for self-hosted and Cloud
 
@@ -1498,6 +1836,8 @@ The evaluator does not stop at the first rule that fails. It checks every rule a
 1. Any deny reason → \`deny\`.
 2. Otherwise, any approval reason → \`approval_required\`.
 3. Otherwise → \`allow\`.
+
+![The kernel checks every rule, then asks whether there are deny reasons, then approval reasons, and allows only when both lists are empty](/blog/2026-11-shared-evaluation-kernel/kernel-order.svg "Read down the third column. Approval is only considered once the deny list is empty.")
 
 A human can never approve their way past a hard deny. Take this policy:
 
@@ -1528,6 +1868,8 @@ For an action policy, in order:
 - Approval when \`action_type\` is in \`require_approval_action_types\`, \`resource\` matches \`require_approval_resource_patterns\`, or cost meets \`approval_cost_minor\`.
 
 Note the boundary difference. \`max_cost_minor\` denies above the limit. \`approval_cost_minor\` parks at or above it. A cost exactly equal to \`max_cost_minor\` is allowed; a cost exactly equal to \`approval_cost_minor\` waits for a human.
+
+The kernel has no memory. It sees the intent and the policy, not the last hundred intents and not whether a person approved this one. Running totals, rate limits and the follow-up to an approval belong to the code around it.
 
 ## Know what your wildcard matches
 
@@ -1562,10 +1904,18 @@ Publishing the kernel as a workspace package made the boundary enforceable. Its 
       "Three retrieval backends, docs normalized into prose, hash embeddings that need no model, and a prompt that refuses to invent commands.",
     readTime: "4 min read",
     tags: ["Engineering",  "AI"],
+    cover: {
+      src: "/blog/2026-11-ask-limetry/cover.jpg",
+      alt: "The information desk at a university library in Cádiz",
+      credit: "Photo: Biblioteca de la Universidad de Cádiz, Wikimedia Commons (CC0)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Biblioteca_Universidad_de_C%C3%A1diz_-_Biblioteca_de_Humanidades_(Informaci%C3%B3n).jpg",
+    },
     content: `
 # How Ask Limetry answers from our docs
 
 limetry.org now has an assistant, Ask Limetry, in the lower-right corner of every page. Ask it how to gate a deploy or what \`audit_mode=minimal\` stores, and it answers from the Limetry docs with numbered citations. The code is open source in \`packages/assistant\`. This post covers how it is built, the choices we made, and the one rule we care about most: it must not invent commands, endpoints, or prices.
+
+![Docs are normalized, chunked and embedded ahead of time; a question retrieves chunks, which become numbered sources for a cited answer](/blog/2026-11-ask-limetry/answer-path.svg "The top row runs at ingest. The bottom row runs on every question.")
 
 ## Retrieval runs on three backends
 
@@ -1589,7 +1939,7 @@ The default needs no database, no vector service, and no API key. That matters f
 - Markdown tables become sentences: each row's cells are joined into one line.
 - GitHub callouts (\`> [!NOTE]\`) keep their body and lose the marker.
 
-Tables were the reason this step exists. Our docs lean on tables for env vars and policy fields, and a raw table chunk is mostly pipes and dashes. Flattened, a row of an env var table becomes one line of text naming the variable, its default, and what it does,, and it retrieves for questions about replay windows.
+Tables were the reason this step exists. Our docs lean on tables for env vars and policy fields, and a raw table chunk is mostly pipes and dashes. Flattened, a row of an env var table becomes one line of text naming the variable, its default, and what it does, and it retrieves for questions about replay windows.
 
 Text is then split into 1,200-character chunks with 200 characters of overlap. Boundaries snap to the nearest word or newline, so a chunk never starts mid-token.
 
@@ -1634,6 +1984,12 @@ The hash embedding is the obvious limit. A question phrased in words the docs do
       "pip install limetry: evaluate before the tool runs, fail closed on errors, record outcomes, and examples for the major Python agent frameworks.",
     readTime: "4 min read",
     tags: ["Launch",  "Python"],
+    cover: {
+      src: "/blog/2026-11-python-sdk/cover.jpg",
+      alt: "A ball python at a nature sanctuary",
+      credit: "Photo: Peter Cooper Jr., Wikimedia Commons (CC0)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Queen_Alphabet_the_ball_python,_Capen_Hill_Nature_Sanctuary_2026-07-10.jpg",
+    },
     content: `
 # Govern Python agents with the limetry SDK
 
@@ -1683,22 +2039,35 @@ print(result["decision"], result.get("reasons"))
 
 In this example the refund is allowed by type and under the cost cap, but refunds require approval, so \`decision\` is \`approval_required\`. A \`shell\` action would be \`deny\`.
 
+![A model tool call is evaluated; on allow the tool runs and the outcome is recorded, otherwise the reasons go back to the model](/blog/2026-11-python-sdk/python-loop.svg "Only one arrow leads to the tool.")
+
 ## Fail closed on errors
 
-\`evaluate_action\` raises \`EngineLoadError\` for any HTTP status of 400 or above, including a network path that returns 5xx. Treat that exception as a deny. An agent loop that catches the error and runs the tool anyway has turned an outage into an open door.
+\`evaluate_action\` raises \`EngineLoadError\` for any HTTP status of 400 or above. Timeouts and connection failures raise \`httpx\` errors instead, so catch those too. Treat either one as a deny. An agent loop that catches the error and runs the tool anyway has turned an outage into an open door.
 
 \`\`\`python
+import httpx
+
 from limetry import EngineLoadError
 
 try:
     result = engine.evaluate_action(intent)
     decision = result["decision"]
-except EngineLoadError:
+except (EngineLoadError, httpx.HTTPError):
     decision = "deny"
 
 if decision == "allow":
     run_refund(intent)
 \`\`\`
+
+Compare against \`"allow"\`, not against \`"deny"\`. There is a third answer, and an \`if decision != "deny"\` check runs it.
+
+| What happened | Run the tool? | Outcome to record |
+| --- | --- | --- |
+| \`allow\` | Yes | \`executed\` |
+| \`approval_required\` | No, a person has to act | \`skipped\` |
+| \`deny\` | No | \`blocked\` |
+| \`EngineLoadError\` | No | None, there is no \`decision_id\` |
 
 ## Record what happened
 
@@ -1860,6 +2229,12 @@ Self-hosted servers still purge in-process, set by \`LIMETRY_AUDIT_RETENTION_DAY
       "limetry/limetry-ci@v1 gates secrets and deploys on an allowlist of trusted events. Inputs, outputs, a two-job layout, and what to pin.",
     readTime: "4 min read",
     tags: ["Launch",  "CI"],
+    cover: {
+      src: "/blog/2026-12-ci-gate-marketplace/cover.jpg",
+      alt: "Ticket gates at Kyoto subway station",
+      credit: "Photo: MaedaAkihiko, Wikimedia Commons (CC0)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Kyoto-Subway_Kyoto-STA_South-Gate.jpg",
+    },
     content: `
 # Add the CI privilege gate from GitHub Marketplace
 
@@ -1888,9 +2263,9 @@ Store the secret as \`LIMETRY_API_KEY\`. The token can evaluate and record. It c
 Two inputs set the question:
 
 - \`action_type\`: \`ci_privilege\` for "may this job see secrets", or \`deploy\` for "may this job ship".
-- \`require_trusted\` (default \`true\`): fail before evaluating if the triggering event is untrusted.
+- \`require_trusted\` (default \`true\`): fail the step if the triggering event is untrusted. The evaluation still runs first, so the attempt is recorded.
 
-Trust is an allowlist. Only \`push\`, \`release\`, and \`workflow_dispatch\` are trusted. Pull request events, issue events, review comments, \`pull_request_target\`, and \`workflow_run\` are untrusted. So is any ref under \`refs/pull/\`, and so is any event name the Action doesn't recognize. When GitHub adds a new trigger, it starts out untrusted.
+Trust is an allowlist. Only \`push\`, \`release\`, and \`workflow_dispatch\` are trusted. Pull request events, issue events, review comments, \`pull_request_target\`, and \`workflow_run\` are untrusted. So is any event name the Action doesn't recognize. When GitHub adds a new trigger, it starts out untrusted.
 
 \`workflow_run\` surprises people. It runs in the base repository's context, with its secrets, and it is often triggered by a workflow that ran on a fork's pull request. Treating it as trusted would hand fork-controlled outcomes a privileged job.
 
@@ -1908,6 +2283,8 @@ By default the step fails on \`deny\` and on \`approval_required\` (\`fail_on_ap
 ## A two-job layout
 
 Keep the untrusted work and the privileged work in separate jobs. The pull request job evaluates \`ci_privilege\` and gets no deploy credentials. The deploy job runs only on \`main\`, asks for an OIDC token, and uses it only after an \`allow\`:
+
+![The privilege job runs on any event and only records a decision; the deploy job runs on pushes to main and deploys only after an allow](/blog/2026-12-ci-gate-marketplace/two-jobs.svg "The top job can be wrong without consequences. The bottom one cannot.")
 
 \`\`\`yaml
 jobs:
@@ -1969,6 +2346,12 @@ Self-hosted nodes work the same way; set \`limetry_base_url\` to your API. Rollo
       "mcp.limetry.org serves the Limetry MCP tools over Streamable HTTP with stateless, encrypted OAuth tokens. The design and its tradeoffs.",
     readTime: "5 min read",
     tags: ["Launch",  "MCP",  "Security"],
+    cover: {
+      src: "/blog/2026-12-remote-mcp-oauth/cover.jpg",
+      alt: "The customer service counter at Salisbury Railway Station",
+      credit: "Photo: John Robert McPherson, Wikimedia Commons (CC0)",
+      creditUrl: "https://commons.wikimedia.org/wiki/File:Customer_Service_counter,_Platforms_1%262,_Salisbury_Railway_Station,_Lillian_Avenue,_Salisbury_P1130710.jpg",
+    },
     content: `
 # Run Limetry's MCP server remotely, with OAuth
 
@@ -2009,6 +2392,8 @@ OAuth without a database means every artifact must carry its own state. The auth
 - The payload, including your Limetry API token, is encrypted with AES-256-GCM.
 - The key is derived from a deployment secret with SHA-256, using a domain-separation prefix.
 - Tokens are prefixed \`lm1.\`, so a future format can run alongside this one.
+
+![The consent page passes your token to a sealing step; the client holds the opaque result, and a fresh MCP server unseals it on each request](/blog/2026-12-remote-mcp-oauth/sealed-token.svg "Nothing in this picture is a database. The tradeoffs below all follow from that.")
 
 We chose encryption over a signed JWT for one reason. A JWT is signed, not hidden: anyone holding it can base64-decode the payload. These tokens contain a Limetry API key. With AES-GCM, the access token held by the client is opaque, and the GCM tag rejects any token that was modified.
 

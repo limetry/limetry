@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1016 304" width="1016" height="304" role="img" aria-labelledby="t d">
+<title id="t">The handler asks before it provisions</title>
+<desc id="d">A Slack slash command reaches the handler, which looks up an hourly cost and evaluates an aws_provision intent against a 10 dollar per hour cap. m5.large is allowed and g5.4xlarge is denied with a private Slack reply.</desc>
+<style>text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}.lbl{font-size:14px;font-weight:600}.sub{font-size:11px}.edge{font-size:11px;fill:#57534e}.ttl{font-size:13px;font-weight:600;letter-spacing:.04em;fill:#57534e}</style>
+<rect x="0.5" y="0.5" width="1015" height="303" rx="14" fill="#fafaf7" stroke="#e7e5e4"/>
+<text class="ttl" x="28" y="42">THE HANDLER ASKS BEFORE IT PROVISIONS</text>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#78716c"/></marker></defs>
+<path d="M 234 120 H 302" fill="none" stroke="#78716c" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 474 120 H 542" fill="none" stroke="#78716c" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text class="edge" x="508" y="112" text-anchor="middle" paint-order="stroke" stroke="#fafaf7" stroke-width="4">intent</text>
+<path d="M 714 120 H 782" fill="none" stroke="#78716c" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 628 150 V 224 H 782" fill="none" stroke="#78716c" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="62" y="90" width="172" height="60" rx="10" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/>
+<text class="lbl" x="148" y="117" text-anchor="middle" fill="#1c1917">Slash command</text>
+<text class="sub" x="148" y="135" text-anchor="middle" fill="#57534e">text: g5.4xlarge</text>
+<rect x="302" y="90" width="172" height="60" rx="10" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/>
+<text class="lbl" x="388" y="117" text-anchor="middle" fill="#1c1917">Cost lookup</text>
+<text class="sub" x="388" y="135" text-anchor="middle" fill="#57534e">dollars per hour</text>
+<rect x="542" y="90" width="172" height="60" rx="10" fill="#ecfccb" stroke="#4d7c0f" stroke-width="1.5"/>
+<text class="lbl" x="628" y="117" text-anchor="middle" fill="#1c1917">Evaluate</text>
+<text class="sub" x="628" y="135" text-anchor="middle" fill="#57534e">max_cost_minor: 1000</text>
+<rect x="782" y="90" width="172" height="60" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+<text class="lbl" x="868" y="117" text-anchor="middle" fill="#14532d">allow</text>
+<text class="sub" x="868" y="135" text-anchor="middle" fill="#57534e">m5.large, $1.00/hr</text>
+<rect x="782" y="194" width="172" height="60" rx="10" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+<text class="lbl" x="868" y="221" text-anchor="middle" fill="#7f1d1d">deny</text>
+<text class="sub" x="868" y="239" text-anchor="middle" fill="#57534e">g5.4xlarge, $20.00/hr</text>
+</svg>

@@ -10,46 +10,6 @@
     "credit": "Photo: FOCA Stock (CC0)"
   },
   {
-    "slug": "2026-06-mcp-integration",
-    "role": "cover",
-    "file": "/blog/2026-06-mcp-integration/cover.jpg",
-    "source": "Cupcake",
-    "sourceUrl": "https://cupcake.nilssonlee.se/pipes",
-    "license": "CC0-1.0",
-    "alt": "Industrial pipes, valves and pressure gauges along a wall",
-    "credit": "Photo: Cupcake (CC0)"
-  },
-  {
-    "slug": "2026-08-sql-write-gate",
-    "role": "cover",
-    "file": "/blog/2026-08-sql-write-gate/cover.jpg",
-    "source": "FOCA Stock",
-    "sourceUrl": "https://www.focastock.com/photo/backlit-keyboard-2",
-    "license": "CC0-1.0",
-    "alt": "Backlit laptop keys in a dark room",
-    "credit": "Photo: FOCA Stock (CC0)"
-  },
-  {
-    "slug": "2026-09-copilot-pr-burst",
-    "role": "cover",
-    "file": "/blog/2026-09-copilot-pr-burst/cover.jpg",
-    "source": "FOCA Stock",
-    "sourceUrl": "https://www.focastock.com/photo/cars-on-manhattan-street-at-night-long-exposure",
-    "license": "CC0-1.0",
-    "alt": "Long-exposure light trails from traffic on a city street at night",
-    "credit": "Photo: FOCA Stock (CC0)"
-  },
-  {
-    "slug": "2026-11-audit-retention-archive",
-    "role": "cover",
-    "file": "/blog/2026-11-audit-retention-archive/cover.jpg",
-    "source": "Cupcake",
-    "sourceUrl": "https://cupcake.nilssonlee.se/wood-logs",
-    "license": "CC0-1.0",
-    "alt": "A long stack of cut logs at the edge of a forest",
-    "credit": "Photo: Cupcake (CC0)"
-  },
-  {
     "slug": "2026-04-announcing-limetry",
     "role": "inline",
     "file": "/blog/2026-04-announcing-limetry/evaluate-flow.svg",
@@ -60,6 +20,116 @@
     "credit": "Diagram: Limetry"
   },
   {
+    "slug": "2026-05-remote-policy-engine-http",
+    "role": "inline",
+    "file": "/blog/2026-05-remote-policy-engine-http/remote-evaluate.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "A runtime posts an intent through evaluateAction to the Limetry server and gets a decision; a non-2xx response throws EngineLoadError and is treated as a deny",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-05-remote-policy-engine-http",
+    "role": "cover",
+    "file": "/blog/2026-05-remote-policy-engine-http/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:JBER_telephone_operators_connect_calls,_people_120124-A-ZY202-001.jpg",
+    "license": "Public domain",
+    "alt": "Telephone operators connecting calls at a switchboard in 1950",
+    "credit": "Photo: David Bedard, Wikimedia Commons (public domain)"
+  },
+  {
+    "slug": "2026-05-securing-procurement-agents",
+    "role": "inline",
+    "file": "/blog/2026-05-securing-procurement-agents/cost-bands.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "A purchase intent is evaluated against two cost limits: under $250 allows, $250 to $600 waits for approval, over $600 denies",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-05-securing-procurement-agents",
+    "role": "cover",
+    "file": "/blog/2026-05-securing-procurement-agents/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Genesee_County_Community_Action_Resource_Department_(GCCARD)_partners_with_USDA_to_help_Flint,_MI_-_TEFAP_and_CSFP_(20161005-FNS-LSC-0206).jpg",
+    "license": "Public domain",
+    "alt": "Pallets of boxed food in a warehouse",
+    "credit": "Photo: USDA, Wikimedia Commons (public domain)"
+  },
+  {
+    "slug": "2026-05-serverless-aws-cost-control",
+    "role": "inline",
+    "file": "/blog/2026-05-serverless-aws-cost-control/slack-handler.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "A slash command goes through a cost lookup and evaluate; m5.large is allowed and g5.4xlarge is denied",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-05-serverless-aws-cost-control",
+    "role": "cover",
+    "file": "/blog/2026-05-serverless-aws-cost-control/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Technician_with_laptop_working_on_server_rack_at_NERSC.jpg",
+    "license": "CC0-1.0",
+    "alt": "A technician with a laptop working on a server rack",
+    "credit": "Photo: Derrick Coetzee, Wikimedia Commons (CC0)"
+  },
+  {
+    "slug": "2026-06-custom-gemini-agent-skills",
+    "role": "inline",
+    "file": "/blog/2026-06-custom-gemini-agent-skills/skill-path.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "With the skill, the assistant evaluates before reaching a paid platform; a dashed path shows it can also skip the step",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-06-custom-gemini-agent-skills",
+    "role": "cover",
+    "file": "/blog/2026-06-custom-gemini-agent-skills/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Simple_Screw_Bits_kit_-01.jpg",
+    "license": "Public domain",
+    "alt": "A ratchet handle above rows of interchangeable bits in a case",
+    "credit": "Photo: Mixabest, Wikimedia Commons (public domain)"
+  },
+  {
+    "slug": "2026-06-json-rpc-multisig-marketplace",
+    "role": "inline",
+    "file": "/blog/2026-06-json-rpc-multisig-marketplace/coordinator.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "A buying agent sends an intent to a coordinator, which asks Limetry; an allow with a receipt lets the seller's tool run, and payment happens on separate rails",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-06-json-rpc-multisig-marketplace",
+    "role": "cover",
+    "file": "/blog/2026-06-json-rpc-multisig-marketplace/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Atsugi_Farmer%27s_Market_(9420256).jpg",
+    "license": "Public domain",
+    "alt": "Shoppers and vendors at a farmers market in Atsugi, Japan",
+    "credit": "Photo: U.S. Navy/Henry Liu, Wikimedia Commons (public domain)"
+  },
+  {
+    "slug": "2026-06-mcp-integration",
+    "role": "cover",
+    "file": "/blog/2026-06-mcp-integration/cover.jpg",
+    "source": "Cupcake",
+    "sourceUrl": "https://cupcake.nilssonlee.se/pipes",
+    "license": "CC0-1.0",
+    "alt": "Industrial pipes, valves and pressure gauges along a wall",
+    "credit": "Photo: Cupcake (CC0)"
+  },
+  {
     "slug": "2026-06-mcp-integration",
     "role": "inline",
     "file": "/blog/2026-06-mcp-integration/mcp-path.svg",
@@ -68,6 +138,56 @@
     "license": "MIT",
     "alt": "An MCP host calls @limetry/mcp, which reads its key from env and calls the self-run Limetry server",
     "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-07-shopify-mutation-firewall",
+    "role": "inline",
+    "file": "/blog/2026-07-shopify-mutation-firewall/shopify-firewall.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "The support agent calls createRefund; the firewall evaluates the intent and calls the Shopify Admin API only on allow with dryRun off",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-07-shopify-mutation-firewall",
+    "role": "cover",
+    "file": "/blog/2026-07-shopify-mutation-firewall/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Clothing_Rack_of_Jeans.jpg",
+    "license": "CC0-1.0",
+    "alt": "Jeans hanging on a clothing store rail",
+    "credit": "Photo: Peter Griffin, Wikimedia Commons (CC0)"
+  },
+  {
+    "slug": "2026-08-ci-gate-github-actions",
+    "role": "inline",
+    "file": "/blog/2026-08-ci-gate-github-actions/gate-order.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "A GitHub event is evaluated, then checked for trust and allow; only then do cloud credentials load, otherwise the step exits 1",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-08-ci-gate-github-actions",
+    "role": "cover",
+    "file": "/blog/2026-08-ci-gate-github-actions/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kochi-Airport_Security-check.jpg",
+    "license": "CC0-1.0",
+    "alt": "Empty queue lanes leading to the security checkpoint at Kochi Airport",
+    "credit": "Photo: MaedaAkihiko, Wikimedia Commons (CC0)"
+  },
+  {
+    "slug": "2026-08-sql-write-gate",
+    "role": "cover",
+    "file": "/blog/2026-08-sql-write-gate/cover.jpg",
+    "source": "FOCA Stock",
+    "sourceUrl": "https://www.focastock.com/photo/backlit-keyboard-2",
+    "license": "CC0-1.0",
+    "alt": "Backlit laptop keys in a dark room",
+    "credit": "Photo: FOCA Stock (CC0)"
   },
   {
     "slug": "2026-08-sql-write-gate",
@@ -81,6 +201,16 @@
   },
   {
     "slug": "2026-09-copilot-pr-burst",
+    "role": "cover",
+    "file": "/blog/2026-09-copilot-pr-burst/cover.jpg",
+    "source": "FOCA Stock",
+    "sourceUrl": "https://www.focastock.com/photo/cars-on-manhattan-street-at-night-long-exposure",
+    "license": "CC0-1.0",
+    "alt": "Long-exposure light trails from traffic on a city street at night",
+    "credit": "Photo: FOCA Stock (CC0)"
+  },
+  {
+    "slug": "2026-09-copilot-pr-burst",
     "role": "inline",
     "file": "/blog/2026-09-copilot-pr-burst/ci-lanes.svg",
     "source": "Original diagram",
@@ -88,6 +218,216 @@
     "license": "MIT",
     "alt": "Untrusted PR events allow the test lane and deny the deploy lane before credentials; a trusted push to main parks for approval, then deploys",
     "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-09-delete-erased-accounts",
+    "role": "inline",
+    "file": "/blog/2026-09-delete-erased-accounts/denied-delete.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "Top row: the agent holds the URL and the DELETE removes 1,847 accounts. Bottom row: the gate holds the URL and the same DELETE is denied with no rows touched",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-09-delete-erased-accounts",
+    "role": "cover",
+    "file": "/blog/2026-09-delete-erased-accounts/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Eraser_shreddings.jpg",
+    "license": "CC0-1.0",
+    "alt": "An eraser above a small pile of shavings",
+    "credit": "Photo: Pixabay, Wikimedia Commons (CC0)"
+  },
+  {
+    "slug": "2026-09-fourteen-refunds",
+    "role": "inline",
+    "file": "/blog/2026-09-fourteen-refunds/refund-batch.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "Fourteen refunds are evaluated: four under $25 are allowed, ten park, and a manager approves six and rejects four duplicates",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-09-fourteen-refunds",
+    "role": "cover",
+    "file": "/blog/2026-09-fourteen-refunds/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Old_cash_register.jpg",
+    "license": "Public domain",
+    "alt": "An old electronic cash register standing on pavement",
+    "credit": "Photo: Georges Grondin, Wikimedia Commons (public domain)"
+  },
+  {
+    "slug": "2026-09-shopify-dryrun-week",
+    "role": "inline",
+    "file": "/blog/2026-09-shopify-dryrun-week/shadow-week.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "The existing path still issues the refund in Shopify while a dashed second path evaluates it with dryRun on and writes audit for support leads",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-09-shopify-dryrun-week",
+    "role": "cover",
+    "file": "/blog/2026-09-shopify-dryrun-week/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Quick_Fire_Drill_2.jpg",
+    "license": "CC0-1.0",
+    "alt": "An emergency team carrying a stretcher during a fire drill",
+    "credit": "Photo: LadyPinayForever, Wikimedia Commons (CC0)"
+  },
+  {
+    "slug": "2026-09-sql-write-access",
+    "role": "inline",
+    "file": "/blog/2026-09-sql-write-access/parked-write.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "A SQL statement is classified: reads execute, DDL is denied, and writes park until an operator reviews and runs them",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-09-sql-write-access",
+    "role": "cover",
+    "file": "/blog/2026-09-sql-write-access/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Safe_Deposit_Boxes.png",
+    "license": "CC0-1.0",
+    "alt": "Rows of numbered safe deposit boxes",
+    "credit": "Photo: Fixedsun, Wikimedia Commons (CC0)"
+  },
+  {
+    "slug": "2026-09-staging-ci-gate",
+    "role": "inline",
+    "file": "/blog/2026-09-staging-ci-gate/rollout.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "A non-required job runs for a week while audit is reviewed daily; once nothing is misclassified the check becomes required, otherwise the team fixes and waits",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-09-staging-ci-gate",
+    "role": "cover",
+    "file": "/blog/2026-09-staging-ci-gate/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Boeing_Crew_Flight_Test_Landing_Mission_Dress_Rehearsal_(NHQ202406160010).jpg",
+    "license": "Public domain",
+    "alt": "Boeing and NASA crews beside a capsule during a night landing rehearsal",
+    "credit": "Photo: NASA/Bill Ingalls, Wikimedia Commons (public domain)"
+  },
+  {
+    "slug": "2026-10-cli-browser-sign-in",
+    "role": "inline",
+    "file": "/blog/2026-10-cli-browser-sign-in/pkce-loopback.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "limetry setup sends a challenge to the browser, the browser returns a code to the loopback listener, and the CLI exchanges the code plus verifier for a session",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-10-cli-browser-sign-in",
+    "role": "cover",
+    "file": "/blog/2026-10-cli-browser-sign-in/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Key_code_lock.jpg",
+    "license": "CC0-1.0",
+    "alt": "A keypad code lock on a door",
+    "credit": "Photo: Khrystinasnell, Wikimedia Commons (CC0)"
+  },
+  {
+    "slug": "2026-10-npm-trusted-publishing",
+    "role": "inline",
+    "file": "/blog/2026-10-npm-trusted-publishing/publish-pipeline.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "One verify job uploads an artifact that eight publish jobs download; each publishes to npm with a GitHub OIDC token or skips a version that already exists",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-10-npm-trusted-publishing",
+    "role": "cover",
+    "file": "/blog/2026-10-npm-trusted-publishing/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Post_office_operations_prevail_amid_COVID-19_(6217602).jpg",
+    "license": "Public domain",
+    "alt": "A postal clerk handing a parcel across the counter to a customer",
+    "credit": "Photo: U.S. Air Force/Joseph Barron, Wikimedia Commons (public domain)"
+  },
+  {
+    "slug": "2026-10-self-host-any-cloud",
+    "role": "inline",
+    "file": "/blog/2026-10-self-host-any-cloud/pick-a-store.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "One instance with a disk uses SQLite, several instances use Neon or RDS, and SQLite in serverless /tmp is a demo that loses state",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-10-self-host-any-cloud",
+    "role": "cover",
+    "file": "/blog/2026-10-self-host-any-cloud/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cable_closet_bh.jpg",
+    "license": "Public domain",
+    "alt": "Network cables in a wiring closet",
+    "credit": "Photo: Bhankins, Wikimedia Commons (public domain)"
+  },
+  {
+    "slug": "2026-10-startup-preflight",
+    "role": "inline",
+    "file": "/blog/2026-10-startup-preflight/severity.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "A failed check that is not required warns; a failed required check that is not critical warns and degrades; a failed critical check throws at startup",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-10-startup-preflight",
+    "role": "cover",
+    "file": "/blog/2026-10-startup-preflight/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Exercise_Aw-R-Go-_KC-135_preflight_check_(8411642).jpg",
+    "license": "Public domain",
+    "alt": "A KC-135 pilot securing cargo beside the aircraft before a flight",
+    "credit": "Photo: U.S. Air Force/Aidan Martinez, Wikimedia Commons (public domain)"
+  },
+  {
+    "slug": "2026-11-ask-limetry",
+    "role": "inline",
+    "file": "/blog/2026-11-ask-limetry/answer-path.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "Docs are normalized, chunked and embedded ahead of time; a question retrieves chunks, which become numbered sources for a cited answer",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-11-ask-limetry",
+    "role": "cover",
+    "file": "/blog/2026-11-ask-limetry/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Biblioteca_Universidad_de_C%C3%A1diz_-_Biblioteca_de_Humanidades_(Informaci%C3%B3n).jpg",
+    "license": "CC0-1.0",
+    "alt": "The information desk at a university library in Cádiz",
+    "credit": "Photo: Biblioteca de la Universidad de Cádiz, Wikimedia Commons (CC0)"
+  },
+  {
+    "slug": "2026-11-audit-retention-archive",
+    "role": "cover",
+    "file": "/blog/2026-11-audit-retention-archive/cover.jpg",
+    "source": "Cupcake",
+    "sourceUrl": "https://cupcake.nilssonlee.se/wood-logs",
+    "license": "CC0-1.0",
+    "alt": "A long stack of cut logs at the edge of a forest",
+    "credit": "Photo: Cupcake (CC0)"
   },
   {
     "slug": "2026-11-audit-retention-archive",
@@ -98,5 +438,85 @@
     "license": "MIT",
     "alt": "Hourly retention run: lock, select up to 500 expired rows, upload archive, delete those ids, append retention.archive",
     "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-11-python-sdk",
+    "role": "inline",
+    "file": "/blog/2026-11-python-sdk/python-loop.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "A model tool call is evaluated; on allow the tool runs and the outcome is recorded, otherwise the reasons go back to the model",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-11-python-sdk",
+    "role": "cover",
+    "file": "/blog/2026-11-python-sdk/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Queen_Alphabet_the_ball_python,_Capen_Hill_Nature_Sanctuary_2026-07-10.jpg",
+    "license": "CC0-1.0",
+    "alt": "A ball python at a nature sanctuary",
+    "credit": "Photo: Peter Cooper Jr., Wikimedia Commons (CC0)"
+  },
+  {
+    "slug": "2026-11-shared-evaluation-kernel",
+    "role": "inline",
+    "file": "/blog/2026-11-shared-evaluation-kernel/kernel-order.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "The kernel checks every rule, then asks whether there are deny reasons, then approval reasons, and allows only when both lists are empty",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-11-shared-evaluation-kernel",
+    "role": "cover",
+    "file": "/blog/2026-11-shared-evaluation-kernel/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:French_weights_with_weight_stamp_(2).jpg",
+    "license": "CC0-1.0",
+    "alt": "Five brass French weights carrying rows of inspection stamps",
+    "credit": "Photo: HelgeRieder, Wikimedia Commons (CC0)"
+  },
+  {
+    "slug": "2026-12-ci-gate-marketplace",
+    "role": "inline",
+    "file": "/blog/2026-12-ci-gate-marketplace/two-jobs.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "The privilege job runs on any event and only records a decision; the deploy job runs on pushes to main and deploys only after an allow",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-12-ci-gate-marketplace",
+    "role": "cover",
+    "file": "/blog/2026-12-ci-gate-marketplace/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kyoto-Subway_Kyoto-STA_South-Gate.jpg",
+    "license": "CC0-1.0",
+    "alt": "Ticket gates at Kyoto subway station",
+    "credit": "Photo: MaedaAkihiko, Wikimedia Commons (CC0)"
+  },
+  {
+    "slug": "2026-12-remote-mcp-oauth",
+    "role": "inline",
+    "file": "/blog/2026-12-remote-mcp-oauth/sealed-token.svg",
+    "source": "Original diagram",
+    "sourceUrl": "https://github.com/limetry/limetry",
+    "license": "MIT",
+    "alt": "The consent page passes your token to a sealing step; the client holds the opaque result, and a fresh MCP server unseals it on each request",
+    "credit": "Diagram: Limetry"
+  },
+  {
+    "slug": "2026-12-remote-mcp-oauth",
+    "role": "cover",
+    "file": "/blog/2026-12-remote-mcp-oauth/cover.jpg",
+    "source": "Wikimedia Commons",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Customer_Service_counter,_Platforms_1%262,_Salisbury_Railway_Station,_Lillian_Avenue,_Salisbury_P1130710.jpg",
+    "license": "CC0-1.0",
+    "alt": "The customer service counter at Salisbury Railway Station",
+    "credit": "Photo: John Robert McPherson, Wikimedia Commons (CC0)"
   }
 ]
