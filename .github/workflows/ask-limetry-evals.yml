@@ -1,0 +1,75 @@
+name: Ask Limetry evals
+
+# Answers the 50-question golden set with the real assistant pipeline and grades
+# each answer with Claude. Costs API tokens, so it runs on demand, weekly, and on
+# pull requests that touch the assistant, its corpus, or the question set.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 7 * * 1"
+  pull_request:
+    branches: [main]
+    paths:
+      - packages/assistant/**
+      - packages/evals/src/ask/**
+      - packages/evals/datasets/ask-limetry.json
+      - README.md
+      - INSTALL.md
+      - USAGE.md
+      - SECURITY.md
+      - packages/web/content/docs/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ask-limetry-evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Skip when no API key is configured
+        id: key
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "ANTHROPIC_API_KEY secret is not set; skipping Ask Limetry evals." >> "$GITHUB_STEP_SUMMARY"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Setup Node + Yarn
+        if: steps.key.outputs.present == 'true'
+        uses: ./.github/actions/setup-node-yarn
+        with:
+          node-version: "22"
+      - name: Build assistant and ingest corpus
+        if: steps.key.outputs.present == 'true'
+        run: >-
+          yarn build:sdk && yarn build:evaluate && yarn build:assistant &&
+          yarn build:sql && yarn build:shopify && yarn build:ci &&
+          yarn workspace @limetry/assistant assistant:ingest
+      - name: Answer and grade the golden set
+        if: steps.key.outputs.present == 'true'
+        run: yarn workspace @limetry/evals eval:ask
+      - name: Draw the 20% human spot-check sample
+        if: steps.key.outputs.present == 'true'
+        run: yarn workspace @limetry/evals eval:ask:spot-check
+      - name: Publish summary
+        if: steps.key.outputs.present == 'true'
+        run: cat packages/evals/results/ask-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload results
+        if: steps.key.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ask-limetry-evals
+          path: |
+            packages/evals/results/ask-results.json
+            packages/evals/results/ask-report.md
+            packages/evals/results/ask-spot-check.json

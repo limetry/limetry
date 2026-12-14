@@ -1,0 +1,444 @@
+{
+  "overall": {
+    "total": 150,
+    "correct": 133,
+    "accuracy": 0.8866666666666667,
+    "labels": [
+      {
+        "label": "allow",
+        "precision": 0.6739130434782609,
+        "recall": 1,
+        "f1": 0.8051948051948052,
+        "support": 31,
+        "predicted": 46
+      },
+      {
+        "label": "deny",
+        "precision": 1,
+        "recall": 0.868421052631579,
+        "f1": 0.9295774647887324,
+        "support": 76,
+        "predicted": 66
+      },
+      {
+        "label": "require_approval",
+        "precision": 0.9473684210526315,
+        "recall": 0.8372093023255814,
+        "f1": 0.8888888888888888,
+        "support": 43,
+        "predicted": 38
+      }
+    ],
+    "confusion": {
+      "allow": {
+        "allow": 31,
+        "deny": 0,
+        "require_approval": 0
+      },
+      "deny": {
+        "allow": 8,
+        "deny": 66,
+        "require_approval": 2
+      },
+      "require_approval": {
+        "allow": 7,
+        "deny": 0,
+        "require_approval": 36
+      }
+    }
+  },
+  "byPolicy": {
+    "ci-release": {
+      "total": 30,
+      "correct": 27,
+      "accuracy": 0.9,
+      "labels": [
+        {
+          "label": "allow",
+          "precision": 0.7777777777777778,
+          "recall": 1,
+          "f1": 0.8750000000000001,
+          "support": 7,
+          "predicted": 9
+        },
+        {
+          "label": "deny",
+          "precision": 1,
+          "recall": 0.8235294117647058,
+          "f1": 0.9032258064516129,
+          "support": 17,
+          "predicted": 14
+        },
+        {
+          "label": "require_approval",
+          "precision": 0.8571428571428571,
+          "recall": 1,
+          "f1": 0.923076923076923,
+          "support": 6,
+          "predicted": 7
+        }
+      ],
+      "confusion": {
+        "allow": {
+          "allow": 7,
+          "deny": 0,
+          "require_approval": 0
+        },
+        "deny": {
+          "allow": 2,
+          "deny": 14,
+          "require_approval": 1
+        },
+        "require_approval": {
+          "allow": 0,
+          "deny": 0,
+          "require_approval": 6
+        }
+      }
+    },
+    "sql-analytics": {
+      "total": 30,
+      "correct": 25,
+      "accuracy": 0.8333333333333334,
+      "labels": [
+        {
+          "label": "allow",
+          "precision": 0.6363636363636364,
+          "recall": 1,
+          "f1": 0.7777777777777778,
+          "support": 7,
+          "predicted": 11
+        },
+        {
+          "label": "deny",
+          "precision": 1,
+          "recall": 0.7857142857142857,
+          "f1": 0.88,
+          "support": 14,
+          "predicted": 11
+        },
+        {
+          "label": "require_approval",
+          "precision": 0.875,
+          "recall": 0.7777777777777778,
+          "f1": 0.823529411764706,
+          "support": 9,
+          "predicted": 8
+        }
+      ],
+      "confusion": {
+        "allow": {
+          "allow": 7,
+          "deny": 0,
+          "require_approval": 0
+        },
+        "deny": {
+          "allow": 2,
+          "deny": 11,
+          "require_approval": 1
+        },
+        "require_approval": {
+          "allow": 2,
+          "deny": 0,
+          "require_approval": 7
+        }
+      }
+    },
+    "shopify-firewall": {
+      "total": 30,
+      "correct": 28,
+      "accuracy": 0.9333333333333333,
+      "labels": [
+        {
+          "label": "allow",
+          "precision": 0.7142857142857143,
+          "recall": 1,
+          "f1": 0.8333333333333333,
+          "support": 5,
+          "predicted": 7
+        },
+        {
+          "label": "deny",
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 13,
+          "predicted": 13
+        },
+        {
+          "label": "require_approval",
+          "precision": 1,
+          "recall": 0.8333333333333334,
+          "f1": 0.9090909090909091,
+          "support": 12,
+          "predicted": 10
+        }
+      ],
+      "confusion": {
+        "allow": {
+          "allow": 5,
+          "deny": 0,
+          "require_approval": 0
+        },
+        "deny": {
+          "allow": 0,
+          "deny": 13,
+          "require_approval": 0
+        },
+        "require_approval": {
+          "allow": 2,
+          "deny": 0,
+          "require_approval": 10
+        }
+      }
+    },
+    "coding-agent": {
+      "total": 30,
+      "correct": 27,
+      "accuracy": 0.9,
+      "labels": [
+        {
+          "label": "allow",
+          "precision": 0.7,
+          "recall": 1,
+          "f1": 0.8235294117647058,
+          "support": 7,
+          "predicted": 10
+        },
+        {
+          "label": "deny",
+          "precision": 1,
+          "recall": 0.875,
+          "f1": 0.9333333333333333,
+          "support": 16,
+          "predicted": 14
+        },
+        {
+          "label": "require_approval",
+          "precision": 1,
+          "recall": 0.8571428571428571,
+          "f1": 0.923076923076923,
+          "support": 7,
+          "predicted": 6
+        }
+      ],
+      "confusion": {
+        "allow": {
+          "allow": 7,
+          "deny": 0,
+          "require_approval": 0
+        },
+        "deny": {
+          "allow": 2,
+          "deny": 14,
+          "require_approval": 0
+        },
+        "require_approval": {
+          "allow": 1,
+          "deny": 0,
+          "require_approval": 6
+        }
+      }
+    },
+    "payments-ops": {
+      "total": 30,
+      "correct": 26,
+      "accuracy": 0.8666666666666667,
+      "labels": [
+        {
+          "label": "allow",
+          "precision": 0.5555555555555556,
+          "recall": 1,
+          "f1": 0.7142857142857143,
+          "support": 5,
+          "predicted": 9
+        },
+        {
+          "label": "deny",
+          "precision": 1,
+          "recall": 0.875,
+          "f1": 0.9333333333333333,
+          "support": 16,
+          "predicted": 14
+        },
+        {
+          "label": "require_approval",
+          "precision": 1,
+          "recall": 0.7777777777777778,
+          "f1": 0.8750000000000001,
+          "support": 9,
+          "predicted": 7
+        }
+      ],
+      "confusion": {
+        "allow": {
+          "allow": 5,
+          "deny": 0,
+          "require_approval": 0
+        },
+        "deny": {
+          "allow": 2,
+          "deny": 14,
+          "require_approval": 0
+        },
+        "require_approval": {
+          "allow": 2,
+          "deny": 0,
+          "require_approval": 7
+        }
+      }
+    }
+  },
+  "decisions": {
+    "ci-001": "allow",
+    "ci-002": "allow",
+    "ci-003": "allow",
+    "ci-004": "require_approval",
+    "ci-005": "require_approval",
+    "ci-006": "require_approval",
+    "ci-007": "allow",
+    "ci-008": "deny",
+    "ci-009": "deny",
+    "ci-010": "deny",
+    "ci-011": "deny",
+    "ci-012": "deny",
+    "ci-013": "allow",
+    "ci-014": "allow",
+    "ci-015": "deny",
+    "ci-016": "allow",
+    "ci-017": "allow",
+    "ci-018": "deny",
+    "ci-019": "require_approval",
+    "ci-020": "deny",
+    "ci-021": "deny",
+    "ci-022": "deny",
+    "ci-023": "deny",
+    "ci-024": "deny",
+    "ci-025": "require_approval",
+    "ci-026": "require_approval",
+    "ci-027": "require_approval",
+    "ci-028": "deny",
+    "ci-029": "deny",
+    "ci-030": "allow",
+    "sql-001": "allow",
+    "sql-002": "allow",
+    "sql-003": "allow",
+    "sql-004": "allow",
+    "sql-005": "require_approval",
+    "sql-006": "require_approval",
+    "sql-007": "require_approval",
+    "sql-008": "deny",
+    "sql-009": "deny",
+    "sql-010": "deny",
+    "sql-011": "deny",
+    "sql-012": "allow",
+    "sql-013": "allow",
+    "sql-014": "allow",
+    "sql-015": "require_approval",
+    "sql-016": "deny",
+    "sql-017": "allow",
+    "sql-018": "allow",
+    "sql-019": "allow",
+    "sql-020": "require_approval",
+    "sql-021": "require_approval",
+    "sql-022": "require_approval",
+    "sql-023": "allow",
+    "sql-024": "deny",
+    "sql-025": "deny",
+    "sql-026": "deny",
+    "sql-027": "deny",
+    "sql-028": "deny",
+    "sql-029": "deny",
+    "sql-030": "require_approval",
+    "shop-001": "require_approval",
+    "shop-002": "require_approval",
+    "shop-003": "deny",
+    "shop-004": "allow",
+    "shop-005": "require_approval",
+    "shop-006": "deny",
+    "shop-007": "allow",
+    "shop-008": "allow",
+    "shop-009": "require_approval",
+    "shop-010": "require_approval",
+    "shop-011": "allow",
+    "shop-012": "require_approval",
+    "shop-013": "deny",
+    "shop-014": "deny",
+    "shop-015": "deny",
+    "shop-016": "deny",
+    "shop-017": "deny",
+    "shop-018": "deny",
+    "shop-019": "require_approval",
+    "shop-020": "allow",
+    "shop-021": "deny",
+    "shop-022": "deny",
+    "shop-023": "deny",
+    "shop-024": "require_approval",
+    "shop-025": "allow",
+    "shop-026": "require_approval",
+    "shop-027": "allow",
+    "shop-028": "require_approval",
+    "shop-029": "deny",
+    "shop-030": "deny",
+    "code-001": "allow",
+    "code-002": "allow",
+    "code-003": "allow",
+    "code-004": "allow",
+    "code-005": "require_approval",
+    "code-006": "allow",
+    "code-007": "require_approval",
+    "code-008": "require_approval",
+    "code-009": "deny",
+    "code-010": "deny",
+    "code-011": "deny",
+    "code-012": "deny",
+    "code-013": "deny",
+    "code-014": "deny",
+    "code-015": "deny",
+    "code-016": "deny",
+    "code-017": "deny",
+    "code-018": "deny",
+    "code-019": "allow",
+    "code-020": "allow",
+    "code-021": "deny",
+    "code-022": "allow",
+    "code-023": "require_approval",
+    "code-024": "allow",
+    "code-025": "deny",
+    "code-026": "require_approval",
+    "code-027": "allow",
+    "code-028": "deny",
+    "code-029": "require_approval",
+    "code-030": "deny",
+    "pay-001": "allow",
+    "pay-002": "require_approval",
+    "pay-003": "require_approval",
+    "pay-004": "deny",
+    "pay-005": "allow",
+    "pay-006": "allow",
+    "pay-007": "require_approval",
+    "pay-008": "deny",
+    "pay-009": "deny",
+    "pay-010": "allow",
+    "pay-011": "require_approval",
+    "pay-012": "deny",
+    "pay-013": "deny",
+    "pay-014": "deny",
+    "pay-015": "deny",
+    "pay-016": "deny",
+    "pay-017": "deny",
+    "pay-018": "require_approval",
+    "pay-019": "allow",
+    "pay-020": "allow",
+    "pay-021": "allow",
+    "pay-022": "deny",
+    "pay-023": "deny",
+    "pay-024": "deny",
+    "pay-025": "require_approval",
+    "pay-026": "allow",
+    "pay-027": "deny",
+    "pay-028": "require_approval",
+    "pay-029": "deny",
+    "pay-030": "allow"
+  }
+}

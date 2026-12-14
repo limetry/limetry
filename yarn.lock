@@ -72,6 +72,24 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@anthropic-ai/sdk@npm:^1.20.0":
+  version: 1.20.0
+  resolution: "@anthropic-ai/sdk@npm:1.20.0"
+  dependencies:
+    "@opentelemetry/api": "npm:^1.4.1"
+    json-schema-to-ts: "npm:^3.1.1"
+    standardwebhooks: "npm:>=1.0.0 <1.4.0"
+  peerDependencies:
+    zod: ^3.25.0 || ^4.0.0
+  peerDependenciesMeta:
+    zod:
+      optional: true
+  bin:
+    anthropic-ai-sdk: bin/cli
+  checksum: 10c0/db1cd2687ad5bd35ecbf1ece9295b21d91b683208d30c32e4305d08597a4aee6ee4eea4f178b8d4a2ebd3b31bf2051076dc8054ba4c7defae5c2ab2ff876fb62
+  languageName: node
+  linkType: hard
+
 "@aws-sdk/client-bedrock-agent-runtime@npm:^3.1179.0":
   version: 3.1184.0
   resolution: "@aws-sdk/client-bedrock-agent-runtime@npm:3.1184.0"
@@ -1835,6 +1853,13 @@ __metadata:
   peerDependencies:
     "@babel/core": ^8.0.0
   checksum: 10c0/f6cb4249114005c2f2c723360fd83fccc87d88173006aeb7353aa122ce8bc36c3f8cd21f9745defd32d02e15fbc2e577017ef9a93a1c2a5f99587541632d09a3
+  languageName: node
+  linkType: hard
+
+"@babel/runtime@npm:^7.18.3":
+  version: 7.29.19
+  resolution: "@babel/runtime@npm:7.29.19"
+  checksum: 10c0/c14c0706ebb0fc3047cd82ae1a1c3084d4e9a19af5df7fb7fd3d94db3382feb6f466dc13de4bfea5aa39603faabefd694ef55cb1478078ad319612ccf89fb527
   languageName: node
   linkType: hard
 
@@ -3613,7 +3638,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@limetry/assistant@npm:^1.2.121, @limetry/assistant@workspace:packages/assistant":
+"@limetry/assistant@npm:^1.2.121, @limetry/assistant@workspace:*, @limetry/assistant@workspace:packages/assistant":
   version: 0.0.0-use.local
   resolution: "@limetry/assistant@workspace:packages/assistant"
   dependencies:
@@ -3705,6 +3730,25 @@ __metadata:
     tsx: "npm:^4.23.15"
     typescript: "npm:^5.8.2"
     vitest: "npm:5.1.2"
+  languageName: unknown
+  linkType: soft
+
+"@limetry/evals@workspace:packages/evals":
+  version: 0.0.0-use.local
+  resolution: "@limetry/evals@workspace:packages/evals"
+  dependencies:
+    "@anthropic-ai/sdk": "npm:^1.20.0"
+    "@limetry/assistant": "workspace:*"
+    "@limetry/ci": "workspace:*"
+    "@limetry/evaluate": "workspace:*"
+    "@limetry/sdk": "workspace:*"
+    "@limetry/shopify": "workspace:*"
+    "@limetry/sql": "workspace:*"
+    "@types/node": "npm:^26.6.11"
+    tsx: "npm:^4.23.15"
+    typescript: "npm:^5.8.2"
+    vitest: "npm:5.1.2"
+    zod: "npm:^4.6.6"
   languageName: unknown
   linkType: soft
 
@@ -4389,7 +4433,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@opentelemetry/api@npm:^1.10.0, @opentelemetry/api@npm:^1.9":
+"@opentelemetry/api@npm:^1.10.0, @opentelemetry/api@npm:^1.4.1, @opentelemetry/api@npm:^1.9":
   version: 1.10.0
   resolution: "@opentelemetry/api@npm:1.10.0"
   checksum: 10c0/c666f89d882e2e3ea3780b4e419de3ba7e00a80bf334269c3c8507a5e2b4e453e2bc8368f6230f894d789b206c14dde313ea6f51fa7bc629f0eff8480b5d356b
@@ -7249,6 +7293,13 @@ __metadata:
   dependencies:
     tslib: "npm:^2.6.2"
   checksum: 10c0/dc105f8ca1c3e1475da470a5b442ab73947144282e5d22c57dad22854983979a23725346d6227686f77c7621690ab5f28b3def286acf839258fb93691f7a02ec
+  languageName: node
+  linkType: hard
+
+"@stablelib/base64@npm:^1.0.0":
+  version: 1.0.1
+  resolution: "@stablelib/base64@npm:1.0.1"
+  checksum: 10c0/6330720f021819d19cecfe274111b79a256caa81df478d6b0ae7effc8842b96915b6aeed85926ff05b4d48ec1fc78ad043d928b730ee4e6cc6e8cba6aa097bed
   languageName: node
   linkType: hard
 
@@ -11071,6 +11122,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"fast-sha256@npm:^1.3.0":
+  version: 1.3.0
+  resolution: "fast-sha256@npm:1.3.0"
+  checksum: 10c0/87f9e4baa7639576cf60a2b6235c9f436e1a1c52323abbd8a705b5bea8355500acf176f2aed0c14f2ecd6d6007e26151461bab2f27b8953bcca8d9d6b76a86e4
+  languageName: node
+  linkType: hard
+
 "fast-string-truncated-width@npm:^3.0.2":
   version: 3.0.3
   resolution: "fast-string-truncated-width@npm:3.0.3"
@@ -12936,6 +12994,16 @@ __metadata:
     fast-uri: "npm:^3.0.5"
     rfdc: "npm:^1.1.4"
   checksum: 10c0/f84edefb65da8833ee5949415abf599ebe18bec82ebf8f154b3565490552eaf1d9c6389d7310e5cdb611a21e655baaf20025f005c9222885ab69a092afd3f011
+  languageName: node
+  linkType: hard
+
+"json-schema-to-ts@npm:^3.1.1":
+  version: 3.1.1
+  resolution: "json-schema-to-ts@npm:3.1.1"
+  dependencies:
+    "@babel/runtime": "npm:^7.18.3"
+    ts-algebra: "npm:^2.0.0"
+  checksum: 10c0/609bae04aa5e860a11b6d30ccf41445fae1c7f66fb600c1d170257cf33aa468aa9d03aa046428c3688aff0ff450c2b0c76584b66fa4a5d0da8e33799e4c439a6
   languageName: node
   linkType: hard
 
@@ -18094,6 +18162,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"standardwebhooks@npm:>=1.0.0 <1.4.0":
+  version: 1.3.0
+  resolution: "standardwebhooks@npm:1.3.0"
+  dependencies:
+    "@stablelib/base64": "npm:^1.0.0"
+    fast-sha256: "npm:^1.3.0"
+  checksum: 10c0/46d3239465fb3f7dfb6c90a28334e3ca1867aa16837b8a12e2f6f6d9cef387b32f7475ea04f08f553fce014d4c98387ddd6c38c6fa7b618024414a6148ef16af
+  languageName: node
+  linkType: hard
+
 "statuses@npm:^2.0.1, statuses@npm:^2.0.2, statuses@npm:~2.0.2":
   version: 2.0.2
   resolution: "statuses@npm:2.0.2"
@@ -18557,6 +18635,13 @@ __metadata:
   version: 2.2.0
   resolution: "trough@npm:2.2.0"
   checksum: 10c0/58b671fc970e7867a48514168894396dd94e6d9d6456aca427cc299c004fe67f35ed7172a36449086b2edde10e78a71a284ec0076809add6834fb8f857ccb9b0
+  languageName: node
+  linkType: hard
+
+"ts-algebra@npm:^2.0.0":
+  version: 2.0.0
+  resolution: "ts-algebra@npm:2.0.0"
+  checksum: 10c0/4ae93bec1bada635bba425854eec323dad50b6ffe86bc04ad2d7f9ce3fb129d673dcf483e19a6e70d07a3a9083e6a0a7f4e004bb8d2164cddc60cc9540ba187f
   languageName: node
   linkType: hard
 
