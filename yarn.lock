@@ -3638,7 +3638,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@limetry/assistant@npm:^1.2.123, @limetry/assistant@workspace:*, @limetry/assistant@workspace:packages/assistant":
+"@limetry/assistant@npm:^1.2.124-beta.0, @limetry/assistant@workspace:*, @limetry/assistant@workspace:packages/assistant":
   version: 0.0.0-use.local
   resolution: "@limetry/assistant@workspace:packages/assistant"
   dependencies:
