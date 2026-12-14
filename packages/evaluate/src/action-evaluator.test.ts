@@ -374,10 +374,10 @@ describe("evaluateActionIntent", () => {
         blocked_resource_patterns: ["orders/*"],
       },
     ), [
-        "action_type delete is not in allowed_action_types",
-        "agent_id agent_demo does not match policy agent agent_other",
-        "resource orders/123 matches blocked pattern orders/*",
-      ])
+      "action_type delete is not in allowed_action_types",
+      "agent_id agent_demo does not match policy agent agent_other",
+      "resource orders/123 matches blocked pattern orders/*",
+    ])
   })
 })
 
