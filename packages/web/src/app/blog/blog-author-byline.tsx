@@ -23,16 +23,13 @@ export function BlogAuthorByline(): React.JSX.Element {
           className="size-11 rounded-full border border-border object-cover object-[center_20%]"
         />
       </a>
-      <div className="text-sm leading-snug">
+      <div className="text-sm/snug">
         <p className="text-foreground">
           By{" "}
           <a
             href={bioUrl}
             rel="author"
-            className="
-              font-semibold underline underline-offset-4
-              hover:text-primary
-            "
+            className="font-semibold underline underline-offset-4 hover:text-primary"
           >
             {name}
           </a>
