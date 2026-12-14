@@ -17,6 +17,7 @@ describe("buildSiteFooterLinks", () => {
     expect(links.opensource.find((l) => l.label === "Changelog")?.href).toBe("/changelog")
     expect(links.legal.privacy.href).toBe("/privacy")
     expect(links.legal.terms.href).toBe("/terms")
+    expect(links.legal.accessibility.href).toBe("/accessibility")
     expect(links.product.find((l) => l.label === "Limetry Cloud")?.href).toBe(
       "https://app.limetry.com",
     )
@@ -33,6 +34,7 @@ describe("buildSiteFooterLinks", () => {
     })
     expect(links.opensource.find((l) => l.label === "Blog")?.href).toBe("http://localhost:3800/blog")
     expect(links.legal.privacy.href).toBe("http://localhost:3800/privacy")
+    expect(links.legal.accessibility.href).toBe("http://localhost:3800/accessibility")
     expect(links.docs.find((l) => l.label === "Swagger UI")?.href).toBe("/openapi")
     expect(links.docs.find((l) => l.label === "Swagger UI")?.external).toBeUndefined()
     expect(links.product.find((l) => l.label === "Limetry Cloud")?.external).toBeUndefined()

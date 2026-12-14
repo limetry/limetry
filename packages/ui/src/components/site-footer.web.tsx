@@ -91,9 +91,10 @@ export function SiteFooter({
           sm:flex-row
         ">
           <p className="text-muted-foreground text-sm">Copyright © {new Date().getFullYear()} Limetry</p>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <FooterAnchor link={links.legal.privacy} LinkComponent={LinkComponent} />
             <FooterAnchor link={links.legal.terms} LinkComponent={LinkComponent} />
+            <FooterAnchor link={links.legal.accessibility} LinkComponent={LinkComponent} />
             {version ? (
               <span
                 className="text-muted-foreground text-sm"

@@ -59,6 +59,7 @@ export function SiteFooter({
           <View className="flex-row flex-wrap items-center gap-4">
             <FooterLinkRow link={links.legal.privacy} LinkComponent={LinkComponent} />
             <FooterLinkRow link={links.legal.terms} LinkComponent={LinkComponent} />
+            <FooterLinkRow link={links.legal.accessibility} LinkComponent={LinkComponent} />
             {version ? (
               <Text className="text-sm text-slate-500 dark:text-slate-400" accessibilityLabel="App version">
                 {version.startsWith("v") ? version : `v${version}`}

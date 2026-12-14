@@ -8,9 +8,11 @@ import { notFound } from "next/navigation"
 
 import { Footer } from "@/components/footer"
 import { SiteHeader } from "@/components/site-header"
+import { BLOG_AUTHOR } from "@/lib/blog-author"
 import { documentTitle } from "@/lib/document-title"
 import { siteUrls } from "@/lib/site-urls"
 
+import { BlogAuthorByline } from "../blog-author-byline"
 import { BlogCover, BlogMarkdown } from "../blog-markdown"
 import { BLOG_POSTS } from "../posts"
 
@@ -39,7 +41,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: documentTitle(post.title),
     description: post.description,
-    openGraph: { title: post.title, description: post.description, type: "article", images },
+    authors: [{ name: BLOG_AUTHOR.name, url: BLOG_AUTHOR.bioUrl }],
+    openGraph: {
+      title: post.title,
+      description: post.description,
+      type: "article",
+      authors: [BLOG_AUTHOR.bioUrl],
+      images,
+    },
     twitter: { card: post.cover ? "summary_large_image" : "summary", images },
   }
 }
@@ -90,6 +99,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               <span className="ml-auto text-xs text-muted-foreground">{post.readTime}</span>
             </div>
             <p className="mt-2 text-sm text-muted-foreground">{post.date}</p>
+            <BlogAuthorByline />
           </div>
 
           {post.cover ? <BlogCover cover={post.cover} /> : null}
