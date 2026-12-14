@@ -47,6 +47,8 @@ describe("policy golden set", () => {
     const baseline = JSON.parse(readFileSync(BASELINE_PATH, "utf8")) as Baseline
     const diff = diffAgainstBaseline(report, baseline)
     expect(diff.missing, "new scenarios need a baseline refresh").toEqual([])
+    expect(diff.removed, "scenarios removed from the golden set").toEqual([])
+    expect(diff.redefined, "scenario policy, call or label changed; refresh the baseline in the same PR").toEqual([])
     expect(diff.regressions).toEqual([])
     for (const score of report.overall.labels) {
       const previous = baseline.overall.labels.find((row) => row.label === score.label)

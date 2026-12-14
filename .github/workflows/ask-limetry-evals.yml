@@ -18,6 +18,8 @@ on:
       - INSTALL.md
       - USAGE.md
       - SECURITY.md
+      - packages/*/README.md
+      - examples/**/README.md
       - packages/web/content/docs/**
 
 permissions:

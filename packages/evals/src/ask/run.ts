@@ -94,3 +94,9 @@ const markdown = renderAskMarkdown(metrics, results, {
 })
 writeFileSync(resolve(PACKAGE_ROOT, "results/ask-report.md"), markdown)
 console.log(markdown)
+
+const ungraded = results.filter((row) => row.grade === null)
+if (ungraded.length > 0) {
+  console.error(`${ungraded.length} of ${results.length} questions were not graded: ${ungraded.map((row) => row.id).join(", ")}`)
+  process.exit(1)
+}

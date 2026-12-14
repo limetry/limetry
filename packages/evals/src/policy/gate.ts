@@ -137,12 +137,14 @@ function mapShopify(policy: ActionPolicy, call: ToolCall): Mapped {
   } else if (args.inventory_item_id !== undefined) {
     resource = `shop:${SHOP}/inventory/${String(args.inventory_item_id)}`
   }
+  // Mirrors ShopifyActionFirewall: only refunds carry a cost; discounts send percent_off to Shopify, not to Limetry.
+  const cost = call.tool === "shopify.discount" || call.tool === "shopify.inventory" ? undefined : costFrom(args)
   return {
     intent: {
       ...baseIntent(policy, call),
       action_type: call.tool,
       resource,
-      cost: costFrom(args),
+      cost,
     },
   }
 }

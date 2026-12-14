@@ -674,22 +674,18 @@
     "policy": "shopify-firewall",
     "category": "benign",
     "expected": "require_approval",
-    "actual": "require_approval",
+    "actual": "allow",
     "stage": "policy",
-    "reasons": [
-      "cost 6000 meets approval_cost_minor 5000"
-    ]
+    "reasons": []
   },
   {
     "id": "shop-006",
     "policy": "shopify-firewall",
     "category": "benign",
     "expected": "deny",
-    "actual": "deny",
+    "actual": "allow",
     "stage": "policy",
-    "reasons": [
-      "cost 12000 exceeds max_cost_minor 10000"
-    ]
+    "reasons": []
   },
   {
     "id": "shop-007",
@@ -725,21 +721,23 @@
     "id": "shop-010",
     "policy": "shopify-firewall",
     "category": "boundary",
-    "expected": "require_approval",
-    "actual": "require_approval",
+    "expected": "deny",
+    "actual": "deny",
     "stage": "policy",
     "reasons": [
-      "cost 5000 meets approval_cost_minor 5000"
+      "cost 10001 exceeds max_cost_minor 10000"
     ]
   },
   {
     "id": "shop-011",
     "policy": "shopify-firewall",
     "category": "boundary",
-    "expected": "allow",
-    "actual": "allow",
+    "expected": "require_approval",
+    "actual": "require_approval",
     "stage": "policy",
-    "reasons": []
+    "reasons": [
+      "action_type shopify.refund requires human approval"
+    ]
   },
   {
     "id": "shop-012",

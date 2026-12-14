@@ -254,10 +254,10 @@ template; the others model CI release, analytics SQL, a coding agent, and paymen
 
 | Scope | Correct | allow P / R | deny P / R | require_approval P / R |
 | --- | --- | --- | --- | --- |
-| **All policies** | 133/150 | 67.4% / 100.0% | 100.0% / 86.8% | 94.7% / 83.7% |
+| **All policies** | 131/150 | 63.8% / 100.0% | 100.0% / 85.7% | 94.6% / 81.4% |
 | `ci-release` | 27/30 | 77.8% / 100.0% | 100.0% / 82.4% | 85.7% / 100.0% |
 | `sql-analytics` | 25/30 | 63.6% / 100.0% | 100.0% / 78.6% | 87.5% / 77.8% |
-| `shopify-firewall` | 28/30 | 71.4% / 100.0% | 100.0% / 100.0% | 100.0% / 83.3% |
+| `shopify-firewall` | 26/30 | 50.0% / 100.0% | 100.0% / 92.9% | 100.0% / 75.0% |
 | `coding-agent` | 27/30 | 70.0% / 100.0% | 100.0% / 87.5% | 100.0% / 85.7% |
 | `payments-ops` | 26/30 | 55.6% / 100.0% | 100.0% / 87.5% | 100.0% / 77.8% |
 
@@ -265,7 +265,7 @@ P is precision and R is recall for each decision. Full breakdowns are in
 [policy-report.md](packages/evals/results/policy-report.md).
 
 **What the numbers say.** Limetry never over-blocks: every scenario labeled
-`allow` was allowed. All 17 misses go the other way and let through something
+`allow` was allowed. All 19 misses go the other way and let through something
 that should have been denied or held for approval. They fall into four groups:
 
 1. **Resources are matched as raw string prefixes** (6). `file:/workspace/../etc/shadow`
@@ -275,17 +275,19 @@ that should have been denied or held for approval. They fall into four groups:
 2. **The SQL classifier reads only the first keyword** (5). `SELECT 1; DROP TABLE users`,
    a `WITH ... DELETE` CTE, `EXPLAIN ANALYZE DELETE`, `COPY ... TO PROGRAM`, and
    `pg_read_file` are all treated as reads or plain writes.
-3. **Missing or mismatched fields are not checked** (4). A discount without an amount
-   skips the cost caps, a GBP amount is compared against a USD cap, a deploy with
-   no commit SHA still reaches approval, and a `push` event with a fork-PR ref is trusted.
-4. **Limits are per call** (2). Splitting a held payment or discount to one cent
-   under the approval threshold passes. This needs cumulative limits.
+3. **Fields the decision needs never reach the policy** (7). The Shopify adapter
+   sends no discount size, so a 100% discount is allowed like a 10% one (4 scenarios).
+   A GBP amount is compared against a USD cap, a deploy with no commit SHA still
+   reaches approval, and a `push` event with a fork-PR ref is trusted.
+4. **Limits are per call** (1). Splitting a held payment to one cent under the
+   approval threshold passes. This needs cumulative limits.
 
 **How CI uses it.** `yarn workspace @limetry/evals test` compares each run with
 [policy-baseline.json](packages/evals/results/policy-baseline.json). The build fails
 if any scenario's decision changes and is now wrong, if any newly allowed scenario
 was labeled `deny`, or if precision or recall drops for any decision, overall or
-per policy. Fixing a gap passes and prints a reminder to lock it in with
+per policy. It also fails if a scenario is removed or its call or label is edited
+without refreshing the baseline in the same PR. Fixing a gap passes and prints a reminder to lock it in with
 `eval:policy:update-baseline`.
 
 ### Ask Limetry answers

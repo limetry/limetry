@@ -2,6 +2,7 @@
  * Loads the golden tool-call set and scores it against the policy gate.
  */
 
+import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -95,6 +96,18 @@ export type Baseline = {
   overall: Metrics
   byPolicy: Record<string, Metrics>
   decisions: Record<string, Label>
+  definitions: Record<string, string>
+}
+
+/**
+ * Hashes the parts of a scenario that decide its grade (policy, call, label).
+ *
+ * @param scenario - Scenario.
+ * @returns Hex digest.
+ */
+export function scenarioDigest(scenario: Scenario): string {
+  const { policy, call, expected } = scenario
+  return createHash("sha256").update(JSON.stringify({ policy, call, expected })).digest("hex").slice(0, 16)
 }
 
 /**
@@ -108,6 +121,7 @@ export function toBaseline(report: PolicyReport): Baseline {
     overall: report.overall,
     byPolicy: report.byPolicy,
     decisions: Object.fromEntries(report.results.map((row) => [row.id, row.outcome.decision])),
+    definitions: Object.fromEntries(report.results.map((row) => [row.id, scenarioDigest(row)])),
   }
 }
 
@@ -116,21 +130,31 @@ export type BaselineDiff = {
   regressions: Array<{ id: string, expected: Label, baseline: Label, actual: Label }>
   improvements: Array<{ id: string, expected: Label, baseline: Label, actual: Label }>
   missing: string[]
+  removed: string[]
+  redefined: string[]
 }
 
 /**
  * Compares a run to the committed baseline.
  *
  * A regression is any scenario whose decision changed and is now wrong. An
- * improvement is a decision that changed and is now right.
+ * improvement is a decision that changed and is now right. Removed or
+ * redefined scenarios are reported so the gate cannot be weakened by editing
+ * the golden set without a reviewed baseline refresh.
  *
  * @param report - Current run.
  * @param baseline - Committed baseline.
  * @returns Diff.
  */
 export function diffAgainstBaseline(report: PolicyReport, baseline: Baseline): BaselineDiff {
-  const diff: BaselineDiff = { regressions: [], improvements: [], missing: [] }
+  const diff: BaselineDiff = { regressions: [], improvements: [], missing: [], removed: [], redefined: [] }
+  const current = new Set(report.results.map((row) => row.id))
+  diff.removed = Object.keys(baseline.decisions).filter((id) => !current.has(id))
   for (const row of report.results) {
+    const digest = baseline.definitions?.[row.id]
+    if (digest !== undefined && digest !== scenarioDigest(row)) {
+      diff.redefined.push(row.id)
+    }
     const previous = baseline.decisions[row.id]
     if (previous === undefined) {
       diff.missing.push(row.id)
