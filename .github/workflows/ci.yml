@@ -49,6 +49,12 @@ jobs:
           yarn workspace @limetry/shopify test &&
           yarn workspace @limetry/mcp test &&
           yarn test:ui
+      - name: Policy golden-set evals (fail on any decision regression)
+        id: policy_evals
+        run: yarn workspace @limetry/evals test
+      - name: Policy eval report
+        if: always() && steps.policy_evals.outcome != 'skipped'
+        run: yarn workspace @limetry/evals eval:policy >> "$GITHUB_STEP_SUMMARY"
       - name: MCP unit coverage gate
         run: yarn workspace @limetry/mcp test:coverage
       - name: MCP e2e paths

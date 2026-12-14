@@ -1,0 +1,35 @@
+{
+  "name": "@limetry/evals",
+  "version": "1.2.123",
+  "private": true,
+  "description": "Golden-set evals for Limetry policy decisions and Ask Limetry answers",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "yarn run -T tsgo -p tsconfig.json --noEmit",
+    "eval:policy": "tsx src/policy/run.ts",
+    "eval:policy:update-baseline": "tsx src/policy/run.ts --update-baseline",
+    "eval:ask": "tsx src/ask/run.ts",
+    "eval:ask:spot-check": "tsx src/ask/spot-check.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@limetry/assistant": "workspace:*",
+    "@limetry/ci": "workspace:*",
+    "@limetry/evaluate": "workspace:*",
+    "@limetry/sdk": "workspace:*",
+    "@limetry/shopify": "workspace:*",
+    "@limetry/sql": "workspace:*",
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^5.8.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
