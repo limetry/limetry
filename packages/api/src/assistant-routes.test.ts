@@ -366,4 +366,37 @@ describe("contact routes", () => {
       warnSpy.mockRestore()
     }
   })
+
+  it("still answers a flagged submit when the audit log write fails", async () => {
+    const verifySpy = vi.spyOn(turnstileVerify, "verifyTurnstileToken").mockResolvedValue({
+      ok: true,
+    })
+    const logSpy = vi.spyOn(siteAuditLog, "logContactSubmitEvent").mockRejectedValue(new Error("db down"))
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    try {
+      const app = await buildApp()
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/contact",
+        headers: { "x-forwarded-for": "203.0.113.78" },
+        payload: {
+          name: "Ada Lovelace",
+          email: "ada@example.com",
+          message: "Hello from the analytical engine era.",
+          turnstileToken: "XXXX.DUMMY.TOKEN.XXXX",
+          formElapsedMs: 150,
+        },
+      })
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toMatchObject({ ok: true, messageId: null })
+      expect(errorSpy).toHaveBeenCalledWith("[api] contact site-audit log failed", expect.any(Error))
+    } finally {
+      verifySpy.mockRestore()
+      logSpy.mockRestore()
+      warnSpy.mockRestore()
+      errorSpy.mockRestore()
+    }
+  })
 })

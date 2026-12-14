@@ -7,6 +7,7 @@
 import { type FormEvent, type JSX, useEffect, useRef, useState } from "react"
 
 import { cn } from "../lib/cn"
+import { CONTACT_HONEYPOT_FIELD, CONTACT_HONEYPOT_STYLE, contactGuardFields } from "../lib/contact-form-guard"
 import { loadTurnstileSiteKey } from "../lib/turnstile-sitekey"
 import type { ContactFormProps } from "./contact-form.types"
 import { TurnstileInvisibleMount, useInvisibleTurnstile } from "./turnstile.web"
@@ -89,10 +90,7 @@ export function ContactForm({
         message: String(data.get("message") ?? ""),
         source,
         turnstileToken,
-        website: String(data.get("website") ?? ""),
-        ...(mountedAtRef.current === null
-          ? {}
-          : { formElapsedMs: Math.round(performance.now() - mountedAtRef.current) }),
+        ...contactGuardFields(data.get(CONTACT_HONEYPOT_FIELD), mountedAtRef.current, performance.now()),
       })
       form.reset()
       setState("success")
@@ -132,14 +130,11 @@ export function ContactForm({
     >
       {resolvedSiteKey ? <TurnstileInvisibleMount containerRef={turnstile.containerRef} /> : null}
       {/* Honeypot: hidden from people and screen readers; bots tend to fill it in. */}
-      <div
-        aria-hidden="true"
-        style={{ position: "absolute", left: "-10000px", top: "auto", width: 1, height: 1, overflow: "hidden" }}
-      >
+      <div aria-hidden="true" style={CONTACT_HONEYPOT_STYLE}>
         <label htmlFor={`${idPrefix}-website`}>Website</label>
         <input
           id={`${idPrefix}-website`}
-          name="website"
+          name={CONTACT_HONEYPOT_FIELD}
           type="text"
           tabIndex={-1}
           autoComplete="off"

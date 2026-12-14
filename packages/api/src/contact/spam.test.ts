@@ -42,4 +42,23 @@ describe("assessContactSpam", () => {
       textFields: ["rKKISazfTqbAtXllWEoup", "zxDMEtgCbjEOeNlQmLeeZvtj", "zXmgWoAkaWRtxmbgQpLx"],
     })).toEqual(["random_text"])
   })
+
+  it("ignores empty and missing text fields", () => {
+    expect(assessContactSpam({ elapsedMs: 25_000, textFields: [undefined, "  ", "Ada Lovelace"] })).toEqual([])
+  })
+
+  it("lets one handle-like field through when the rest looks real and timing is known", () => {
+    expect(assessContactSpam({
+      elapsedMs: 25_000,
+      textFields: ["rKKISazfTqbAtXllWEoup", "We would like a demo of the policy engine."],
+    })).toEqual([])
+  })
+
+  it("flags one random field when it is the only text or timing is unknown", () => {
+    expect(assessContactSpam({ elapsedMs: 25_000, textFields: ["rKKISazfTqbAtXllWEoup"] })).toEqual(["random_text"])
+    expect(assessContactSpam({
+      elapsedMs: Number.NaN,
+      textFields: ["rKKISazfTqbAtXllWEoup", "We would like a demo of the policy engine."],
+    })).toEqual(["random_text"])
+  })
 })
