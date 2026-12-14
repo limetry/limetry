@@ -1,6 +1,6 @@
 {
   "name": "@limetry/evals",
-  "version": "1.2.122",
+  "version": "1.2.123",
   "private": true,
   "description": "Golden-set evals for Limetry policy decisions and Ask Limetry answers",
   "license": "MIT",

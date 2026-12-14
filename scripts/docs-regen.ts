@@ -116,6 +116,10 @@ export function regenerateDocs(args: DocsRegenArgs = {
   }
 
   if (!args.openapiOnly) {
+    // `@limetry/ui` subpath exports resolve `types` from gitignored `dist/`.
+    // Rebuild so TypeDoc sees current `.d.ts` (e.g. legal.accessibility).
+    console.log("Building @limetry/ui for TypeDoc type exports...")
+    runYarn(["workspace", "@limetry/ui", "build"])
     console.log("Generating TypeDoc API docs...")
     runYarn(["docs:api"])
   }
