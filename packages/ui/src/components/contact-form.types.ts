@@ -10,6 +10,10 @@ export type ContactFormFields = {
   source: string
   /** Cloudflare Turnstile token (invisible widget). */
   turnstileToken?: string
+  /** Hidden honeypot value; empty for people, often filled by bots. */
+  website?: string
+  /** Milliseconds between the form loading and the submit click. */
+  formElapsedMs?: number
 }
 
 export type ContactFormProps = {

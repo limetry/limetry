@@ -329,4 +329,41 @@ describe("contact routes", () => {
       }
     }
   })
+
+  it("answers flagged contact submits with success but sends nothing", async () => {
+    const verifySpy = vi.spyOn(turnstileVerify, "verifyTurnstileToken").mockResolvedValue({
+      ok: true,
+    })
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+    const logSpy = vi.spyOn(siteAuditLog, "logContactSubmitEvent").mockResolvedValue(undefined)
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {})
+
+    try {
+      const app = await buildApp()
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/contact",
+        headers: { "x-forwarded-for": "203.0.113.77" },
+        payload: {
+          name: "Ada Lovelace",
+          email: "ada@example.com",
+          message: "Hello from the analytical engine era.",
+          turnstileToken: "XXXX.DUMMY.TOKEN.XXXX",
+          website: "https://spam.example",
+          formElapsedMs: 25_000,
+        },
+      })
+      expect(response.statusCode).toBe(200)
+      expect(response.json().ok).toBe(true)
+      expect(fetchSpy).not.toHaveBeenCalled()
+      expect(logSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ flagged: true, spamReasons: "honeypot" }),
+      )
+    } finally {
+      verifySpy.mockRestore()
+      fetchSpy.mockRestore()
+      logSpy.mockRestore()
+      warnSpy.mockRestore()
+    }
+  })
 })

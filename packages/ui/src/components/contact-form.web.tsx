@@ -4,7 +4,7 @@
  * Shared DOM contact form for Limetry marketing sites (OSS + Cloud).
  */
 
-import { type FormEvent, type JSX, useEffect, useState } from "react"
+import { type FormEvent, type JSX, useEffect, useRef, useState } from "react"
 
 import { cn } from "../lib/cn"
 import { loadTurnstileSiteKey } from "../lib/turnstile-sitekey"
@@ -43,10 +43,15 @@ export function ContactForm({
   const [state, setState] = useState<SubmitState>("idle")
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [resolvedSiteKey, setResolvedSiteKey] = useState(turnstileSiteKey || "")
+  const mountedAtRef = useRef<number | null>(null)
   const turnstile = useInvisibleTurnstile({
     siteKey: resolvedSiteKey,
     action: turnstileAction,
   })
+
+  useEffect(() => {
+    mountedAtRef.current = performance.now()
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -84,6 +89,10 @@ export function ContactForm({
         message: String(data.get("message") ?? ""),
         source,
         turnstileToken,
+        website: String(data.get("website") ?? ""),
+        ...(mountedAtRef.current === null
+          ? {}
+          : { formElapsedMs: Math.round(performance.now() - mountedAtRef.current) }),
       })
       form.reset()
       setState("success")
@@ -122,6 +131,24 @@ export function ContactForm({
       data-form-type="other"
     >
       {resolvedSiteKey ? <TurnstileInvisibleMount containerRef={turnstile.containerRef} /> : null}
+      {/* Honeypot: hidden from people and screen readers; bots tend to fill it in. */}
+      <div
+        aria-hidden="true"
+        style={{ position: "absolute", left: "-10000px", top: "auto", width: 1, height: 1, overflow: "hidden" }}
+      >
+        <label htmlFor={`${idPrefix}-website`}>Website</label>
+        <input
+          id={`${idPrefix}-website`}
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          data-1p-ignore
+          data-lpignore="true"
+          data-bwignore
+          defaultValue=""
+        />
+      </div>
       <div className={compact ? "grid gap-4 sm:grid-cols-2" : "space-y-5"}>
         <div className="space-y-2">
           <label
