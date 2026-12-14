@@ -64,7 +64,7 @@
   },
   "devDependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "5.1.2",
     "ioredis": "^6.1.0",

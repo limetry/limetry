@@ -44,7 +44,7 @@
   "devDependencies": {
     "@limetry/sdk": "^1.2.124-beta.0",
     "@modelcontextprotocol/sdk": "^1.32.0",
-    "@types/node": "^26.4.1",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.11.11",
     "@vitest/coverage-v8": "5.1.2",
     "typescript": "^5.8.2",
