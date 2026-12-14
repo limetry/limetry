@@ -85,6 +85,14 @@ export const STATIC_SEARCH_ENTRIES: StaticSearchEntry[] = [
     section: "site",
   },
   {
+    id: "site-accessibility",
+    title: "Accessibility",
+    description: "How the Limetry website is built for keyboard, screen reader, and reduced-motion use, and how to report a barrier.",
+    url: "/accessibility",
+    section: "site",
+    keywords: "accessibility a11y wcag screen reader keyboard",
+  },
+  {
     id: "site-examples-index",
     title: "Examples",
     description: "Framework examples for wiring Limetry into agent loops.",

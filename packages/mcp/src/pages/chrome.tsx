@@ -201,6 +201,7 @@ export const MarketingFooter: FC = () => {
           <div class="footer-legal">
             <a {...linkAttrs(links.legal.privacy)}>{links.legal.privacy.label}</a>
             <a {...linkAttrs(links.legal.terms)}>{links.legal.terms.label}</a>
+            <a {...linkAttrs(links.legal.accessibility)}>{links.legal.accessibility.label}</a>
             {version ? (
               <span title="App version">
                 {version.startsWith("v") ? version : `v${version}`}

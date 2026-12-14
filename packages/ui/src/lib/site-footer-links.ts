@@ -1,7 +1,7 @@
 /**
  * Canonical site footer link columns shared by Limetry web and API landings.
  *
- * OSS marketing pages (docs, community, blog, changelog, privacy, terms) always
+ * OSS marketing pages (docs, community, blog, changelog, privacy, terms, accessibility) always
  * resolve to the OSS web origin. OpenAPI points at the caller's API surface.
  */
 
@@ -59,6 +59,7 @@ export type SiteFooterLinks = {
   legal: {
     privacy: SiteFooterLink
     terms: SiteFooterLink
+    accessibility: SiteFooterLink
   }
   blurb: string
 }
@@ -148,6 +149,7 @@ export function buildSiteFooterLinks(input: BuildSiteFooterLinksInput): SiteFoot
     legal: {
       privacy: { label: "Privacy", ...ossHref("/privacy", input) },
       terms: { label: "Terms", ...ossHref("/terms", input) },
+      accessibility: { label: "Accessibility", ...ossHref("/accessibility", input) },
     },
     blurb:
       "Agent action governance — evaluate, allow, deny, and audit tool calls before they land.",
