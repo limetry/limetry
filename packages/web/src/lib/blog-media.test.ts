@@ -54,6 +54,17 @@ describe("blog media", () => {
     }
   })
 
+  it("gives every post its own cover and at least one inline figure", () => {
+    const covers = new Set<string>()
+    for (const post of BLOG_POSTS) {
+      assert.ok(post.cover, `${post.slug} has a cover`)
+      assert.ok(inlineImages(post.content).length > 0, `${post.slug} has an inline figure`)
+      const source = byFile.get(post.cover.src)?.sourceUrl
+      assert.ok(source && !covers.has(source), `${post.slug} cover photo is not reused`)
+      covers.add(source)
+    }
+  })
+
   it("backs every post cover and inline image with a manifest entry", () => {
     for (const post of BLOG_POSTS) {
       if (post.cover) {

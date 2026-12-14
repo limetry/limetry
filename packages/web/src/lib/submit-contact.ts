@@ -11,6 +11,8 @@ export type ContactSubmitFields = {
   message: string
   source: string
   turnstileToken?: string
+  website?: string
+  formElapsedMs?: number
 }
 
 /**
@@ -44,6 +46,8 @@ export async function submitContactMessage(
       source: input.source,
       ...(input.company ? { company: input.company } : {}),
       ...(input.turnstileToken ? { turnstileToken: input.turnstileToken } : {}),
+      ...(input.website ? { website: input.website } : {}),
+      ...(typeof input.formElapsedMs === "number" ? { formElapsedMs: input.formElapsedMs } : {}),
     },
     config: {
       formspreeFormId: process.env.NEXT_PUBLIC_FORMSPREE_FORM_ID,

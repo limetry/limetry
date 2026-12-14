@@ -9,6 +9,7 @@ import {
   contactOptionsFromEnv,
   createContactProvider,
 } from "./contact/index.js"
+import { assessContactSpam } from "./contact/spam.js"
 import { parseContactMessage } from "./contact/validate.js"
 import { logContactSubmitEvent } from "./site-audit-log.js"
 import {
@@ -32,6 +33,10 @@ const contactBodyJsonSchema = {
     message: { type: "string", minLength: 10, maxLength: 5_000 },
     source: { type: "string", maxLength: 80 },
     turnstileToken: { type: "string", maxLength: 2048 },
+    /** Hidden honeypot field; people never fill it in. */
+    website: { type: "string", maxLength: 2048 },
+    /** Milliseconds between the form loading and the submit click. */
+    formElapsedMs: { type: "number", minimum: 0 },
   },
 } as const
 
@@ -94,6 +99,40 @@ export const contactRoutes: FastifyPluginAsync = async (app) => {
       const parsed = parseContactMessage(request.body)
       if (!parsed.ok) {
         return reply.status(400).send({ error: parsed.error })
+      }
+
+      const spamReasons = assessContactSpam({
+        honeypot: body?.website,
+        elapsedMs: body?.formElapsedMs,
+        textFields: [parsed.message.name, parsed.message.company, parsed.message.message],
+      })
+      if (spamReasons.length > 0) {
+        // Answer like a normal send so bots learn nothing; nothing is emailed.
+        console.warn("contact.flagged", {
+          reasons: spamReasons.join(","),
+          source: parsed.message.source ?? null,
+        })
+        try {
+          // Keep the submission in the site audit log so a false positive can be found.
+          await logContactSubmitEvent({
+            name: parsed.message.name,
+            email: parsed.message.email,
+            company: parsed.message.company,
+            message: parsed.message.message,
+            source: parsed.message.source,
+            messageId: null,
+            provider: "none",
+            flagged: true,
+            spamReasons: spamReasons.join(","),
+          })
+        } catch (logError) {
+          console.error("[api] contact site-audit log failed", logError)
+        }
+        return {
+          ok: true as const,
+          detail: "Contact form received",
+          messageId: null,
+        }
       }
 
       const provider = createContactProvider(contactOptionsFromEnv(process.env))
