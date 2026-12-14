@@ -5,6 +5,15 @@
 import type { ContactAdapter } from "./contact-types.js"
 
 /**
+ * Maps the hidden honeypot onto Formspree's own `_gotcha` field, so Formspree
+ * drops bot submissions on this path too, and leaves out the fill-time field.
+ */
+export function toFormspreeFields(fields: Record<string, unknown>): Record<string, unknown> {
+  const { website, formElapsedMs: _formElapsedMs, ...rest } = fields
+  return typeof website === "string" && website.trim() ? { ...rest, _gotcha: website } : rest
+}
+
+/**
  * Posts contact fields directly to Formspree when configured.
  */
 export const formspreeContactAdapter: ContactAdapter = {
@@ -29,7 +38,7 @@ export const formspreeContactAdapter: ContactAdapter = {
           Accept: "application/json",
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(fields),
+        body: JSON.stringify(toFormspreeFields(fields)),
       })
       if (!response.ok) {
         return {
