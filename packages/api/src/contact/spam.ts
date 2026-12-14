@@ -35,8 +35,8 @@ export function looksLikeRandomToken(value: string): boolean {
   }
   let flips = 0
   for (let index = 1; index < trimmed.length; index += 1) {
-    const previous = trimmed[index - 1] ?? ""
-    const current = trimmed[index] ?? ""
+    const previous = trimmed.charAt(index - 1)
+    const current = trimmed.charAt(index)
     if (previous === previous.toLowerCase() && current !== current.toLowerCase()) {
       flips += 1
     }
