@@ -2,15 +2,23 @@
  * Formspree contact adapter for static-only fallbacks without a Brevo backend.
  */
 
+import { assessContactSpam } from "../contact/spam.js"
 import type { ContactAdapter } from "./contact-types.js"
 
 /**
- * Maps the hidden honeypot onto Formspree's own `_gotcha` field, so Formspree
- * drops bot submissions on this path too, and leaves out the fill-time field.
+ * Runs the same spam checks as `/api/contact` before posting to Formspree, so
+ * a filled honeypot, a too-fast submit or random-letter text is never emailed
+ * on this path either. Returns the fields to send, or null to drop the submit.
  */
-export function toFormspreeFields(fields: Record<string, unknown>): Record<string, unknown> {
-  const { website, formElapsedMs: _formElapsedMs, ...rest } = fields
-  return typeof website === "string" && website.trim() ? { ...rest, _gotcha: website } : rest
+export function toFormspreeFields(fields: Record<string, unknown>): Record<string, unknown> | null {
+  const { website, formElapsedMs, ...rest } = fields
+  const text = (key: string) => (typeof rest[key] === "string" ? (rest[key] as string) : undefined)
+  const reasons = assessContactSpam({
+    honeypot: website,
+    elapsedMs: formElapsedMs,
+    textFields: [text("name"), text("company"), text("message")],
+  })
+  return reasons.length > 0 ? null : rest
 }
 
 /**
@@ -31,6 +39,11 @@ export const formspreeContactAdapter: ContactAdapter = {
         error: "Formspree is not configured for this site",
       }
     }
+    const body = toFormspreeFields(fields)
+    if (!body) {
+      // Answer like a normal send so bots learn nothing; nothing is emailed.
+      return { ok: true, detail: "Contact form received" }
+    }
     try {
       const response = await fetch(`https://formspree.io/f/${formId}`, {
         method: "POST",
@@ -38,7 +51,7 @@ export const formspreeContactAdapter: ContactAdapter = {
           Accept: "application/json",
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(toFormspreeFields(fields)),
+        body: JSON.stringify(body),
       })
       if (!response.ok) {
         return {
