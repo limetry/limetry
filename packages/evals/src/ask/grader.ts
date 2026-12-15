@@ -9,7 +9,8 @@ import { z } from "zod"
 import type { AskGrade, AskQuestion } from "./dataset.js"
 
 /** Grader model (override with `LIMETRY_EVAL_GRADER_MODEL`). */
-export const DEFAULT_GRADER_MODEL = "claude-opus-5-5"
+// export const DEFAULT_GRADER_MODEL = "claude-opus-5-5"
+export const DEFAULT_GRADER_MODEL = "claude-haiku-5-5"
 
 const gradeSchema = z.object({
   refused: z.boolean(),
