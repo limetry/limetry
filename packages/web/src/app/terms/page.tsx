@@ -35,7 +35,7 @@ export default function TermsPage(): React.JSX.Element {
           <h1 className="mt-2 text-3xl font-black tracking-tight text-foreground sm:text-4xl">
             Terms of Service
           </h1>
-          <p className="mt-3 text-sm text-muted-foreground">Last updated: July 21, 2026</p>
+          <p className="mt-3 text-sm text-muted-foreground">Last updated: December 15, 2026</p>
 
           <div className="
             prose-neutral
@@ -84,6 +84,12 @@ export default function TermsPage(): React.JSX.Element {
               To the maximum extent permitted by law, Limetry and its contributors are not liable for
               indirect, incidental, or consequential damages, including unauthorized agent actions or
               financial loss from misconfigured policies.
+            </p>
+
+            <h2>Governing law</h2>
+            <p>
+              These terms are governed by the laws of the State of Oregon, United States, without
+              regard to its conflict of law rules.
             </p>
 
             <h2>Contact</h2>
