@@ -165,7 +165,7 @@ pulumi config set --secret jwtSecret "$(openssl rand -hex 32)"
 pulumi config set --secret decisionHmacSecret "$(openssl rand -hex 32)"
 pulumi config set --secret databasePassword "$(openssl rand -hex 32)"
 pulumi config set --secret neonApiKey YOUR_NEON_API_KEY
-pulumi config set --secret databaseUrl "postgresql://USER:PASSWORD@HOST/neondb?sslmode=verify-full"
+pulumi config set --secret databaseUrl "postgresql://USER@HOST/neondb?sslmode=verify-full"
 ```
 
 Useful settings include:
@@ -191,8 +191,8 @@ pulumi config set bedrockModelId us.anthropic.claude-sonnet-4-6
 pulumi config set bedrockEmbedModelId amazon.titan-embed-text-v2:0
 pulumi config set bedrockGuardrailId YOUR_GUARDRAIL_ID
 pulumi config set bedrockRegion us-east-1
-pulumi config set --secret openaiApiKey sk-...
-pulumi config set --secret anthropicApiKey sk-ant-...
+pulumi config set --secret openaiApiKey YOUR_OPENAI_API_KEY
+pulumi config set --secret anthropicApiKey YOUR_ANTHROPIC_API_KEY
 ```
 
 See `docs/assistant/README.md` for corpus ingest and eval notes.
