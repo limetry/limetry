@@ -8,14 +8,14 @@ permissions:
 
 env:
   NODE_VERSION: "22"
-  LIMETRY_BEARER_TOKEN: ci-limetry-bearer-token-min-32-chars
-  JWT_SECRET: ci-limetry-jwt-secret-min-32-characters
-  DECISION_HMAC_SECRET: ci-limetry-decision-hmac-secret-32ch
+  LIMETRY_BEARER_TOKEN: "fake-test-api-key-for-ci-only-000"
+  JWT_SECRET: "fake-test-jwt-secret-for-ci-only-000000"
+  DECISION_HMAC_SECRET: "fake-test-hmac-secret-for-ci-only-00000"
   THROTTLE_MAX_REQUESTS_PER_MINUTE: "60"
-  INPUT_LIMETRY_API_KEY: ci-limetry-bearer-token-min-32-chars
+  INPUT_LIMETRY_API_KEY: "fake-test-api-key-for-ci-only-000"
   INPUT_LIMETRY_BASE_URL: http://127.0.0.1:3810
   INPUT_AGENT_ID: sql_agent
-  DATABASE_URL: postgresql://limetry:limetry@127.0.0.1:5432/limetry
+  DATABASE_URL: postgresql://limetry@127.0.0.1:5432/limetry
 
 jobs:
   evaluate:
@@ -26,7 +26,7 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_USER: limetry
-          POSTGRES_PASSWORD: limetry
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: limetry
         ports:
           - 5432:5432
