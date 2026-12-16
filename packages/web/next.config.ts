@@ -119,7 +119,7 @@ const config: NextConfig = {
           || `http://127.0.0.1:${
             process.env.API_PORT
             || process.env.ASSISTANT_PORT
-            || "3815"
+            || "3870"
           }`
         ).replace(/\/$/, "")
         return [

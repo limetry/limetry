@@ -2,10 +2,10 @@
  * Citation + conversational-quality smoke checks against Ask Limetry.
  *
  * Usage: node scripts/eval-assistant-smoke.mjs [baseUrl]
- * Default baseUrl is the local assistant HTTP server (port 3815).
+ * Default baseUrl is the local assistant HTTP server (port 3870).
  */
 
-const baseUrl = (process.argv[2] || "http://127.0.0.1:3815").replace(/\/$/, "")
+const baseUrl = (process.argv[2] || "http://127.0.0.1:3870").replace(/\/$/, "")
 
 const questions = [
   "How do I get started with the Limetry SDK?",

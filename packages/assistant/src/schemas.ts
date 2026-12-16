@@ -124,6 +124,6 @@ export const assistantEnvJsonSchema = {
     AWS_EXECUTION_ENV: { type: "string" },
     AWS_LAMBDA_FUNCTION_NAME: { type: "string" },
     DATABASE_URL: { type: "string" },
-    ASSISTANT_PORT: { type: ["string", "number"], default: 3815 },
+    ASSISTANT_PORT: { type: ["string", "number"], default: 3870 },
   },
 } as const

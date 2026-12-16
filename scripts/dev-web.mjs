@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Local limetry.org: Next web + `@limetry/api` (Ask Limetry + contact on :3815).
+ * Local limetry.org: Next web + `@limetry/api` (Ask Limetry + contact on :3870).
  *
  * Usage: yarn dev:web  (from repo root)
  *
@@ -106,6 +106,6 @@ process.on("SIGINT", () => shutdown(0))
 process.on("SIGTERM", () => shutdown(0))
 process.on("SIGHUP", () => shutdown(0))
 
-console.log("[dev-web] starting Limetry public API (:3815) + @limetry/web")
+console.log("[dev-web] starting Limetry public API (:3870) + @limetry/web")
 startWorkspace("@limetry/api", "dev", "api")
 startWorkspace("@limetry/web", "dev", "web")
