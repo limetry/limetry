@@ -118,7 +118,7 @@ async function resolvePortableAiSdkModel(env: AssistantEnv): Promise<AiSdkModel 
   if (env.ANTHROPIC_API_KEY) {
     const { createAnthropic } = await import("@ai-sdk/anthropic")
     const anthropic = createAnthropic({ apiKey: env.ANTHROPIC_API_KEY })
-    const modelId = env.LIMETRY_ASSISTANT_MODEL || "claude-sonnet-4-20250514"
+    const modelId = env.LIMETRY_ASSISTANT_MODEL || "us.anthropic.claude-sonnet-5-5"
     return { model: anthropic(modelId), modelId }
   }
   if (env.OPENAI_API_KEY) {

@@ -9,7 +9,7 @@ import { formatContext } from "./prompt.js"
 import type { AssistantChatRequest, AssistantSource } from "./types.js"
 
 /** Default Bedrock inference profile when `LIMETRY_BEDROCK_MODEL_ID` is unset. */
-export const DEFAULT_BEDROCK_MODEL_ID = "us.anthropic.claude-sonnet-4-6"
+export const DEFAULT_BEDROCK_MODEL_ID = "us.anthropic.claude-sonnet-5-5"
 
 /**
  * Resolves Bedrock region for Runtime clients.
