@@ -5,7 +5,7 @@
   (or let the regenerator bot track PyPI).
 #}
 {% set name = "limetry" %}
-{% set version = "1.2.132" %}
+{% set version = "1.2.133-beta.0" %}
 
 package:
   name: {{ name|lower }}
