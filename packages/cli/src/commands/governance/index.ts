@@ -253,7 +253,7 @@ export async function approvalsResolveCommand(options: {
     logError(`Approval ${options.decision} failed (${status}): ${JSON.stringify(json)}`)
     process.exit(1)
   }
-  logSuccess(`Approval ${options.approvalId} ${options.decision}d`)
+  logSuccess(`Approval ${options.approvalId} ${options.decision === "deny" ? "denied" : "approved"}`)
   console.log(JSON.stringify(json, null, 2))
 }
 

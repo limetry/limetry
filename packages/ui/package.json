@@ -119,6 +119,7 @@
     "@babel/core": "^8.1.7",
     "@react-native/metro-config": "^0.89.0",
     "@types/react": "~19.3.3",
+    "happy-dom": "^21.0.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-native": "0.89.0",

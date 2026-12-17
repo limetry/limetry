@@ -40,3 +40,28 @@ describe("signed-token", () => {
     expect(isExpired({}, 2)).toBe(true)
   })
 })
+
+describe("signed-token edge cases", () => {
+  it("rejects short packets and non-object payloads", async () => {
+    const { createCipheriv, createHash, randomBytes } = await import("node:crypto")
+    expect(verifyToken("plain-token", "s")).toBeNull()
+    expect(verifyToken(`${SEALED_TOKEN_PREFIX}${Buffer.alloc(10).toString("base64url")}`, "s")).toBeNull()
+
+    // Seal a JSON array with the same scheme to reach the non-object branch.
+    const sealArray = (secret: string) => {
+      const key = createHash("sha256").update("limetry-mcp-oauth-v1\0").update(secret).digest()
+      const iv = randomBytes(12)
+      const cipher = createCipheriv("aes-256-gcm", key, iv)
+      const body = Buffer.concat([cipher.update("[1,2]"), cipher.final()])
+      return `${SEALED_TOKEN_PREFIX}${Buffer.concat([iv, body, cipher.getAuthTag()]).toString("base64url")}`
+    }
+    expect(verifyToken(sealArray("s"), "s")).toBeNull()
+  })
+
+  it("compares secrets in constant time", async () => {
+    const { safeEqualString } = await import("./oauth/signed-token.js")
+    expect(safeEqualString("abc", "abc")).toBe(true)
+    expect(safeEqualString("abc", "abd")).toBe(false)
+    expect(safeEqualString("abc", "abcd")).toBe(false)
+  })
+})
