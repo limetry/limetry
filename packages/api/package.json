@@ -1,6 +1,6 @@
 {
   "name": "@limetry/api",
-  "version": "1.2.127",
+  "version": "1.2.128",
   "private": true,
   "description": "Limetry.org public HTTP API (Ask Limetry + contact) for local and Lambda",
   "type": "module",
@@ -27,20 +27,20 @@
     "typecheck": "yarn run -T tsgo -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.1189.0",
+    "@aws-sdk/client-dynamodb": "^3.1192.0",
     "@fastify/aws-lambda": "^6.4.2",
     "@fastify/swagger": "^9.10.0",
     "@limetry/assistant": "^1.2.127",
-    "@limetry/preflight": "^1.2.127",
-    "@limetry/sdk": "^1.2.127",
-    "fastify": "^5.12.9"
+    "@limetry/preflight": "^1.2.128",
+    "@limetry/sdk": "^1.2.128",
+    "fastify": "^5.12.10"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.165",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
-    "typescript": "^5.8.2",
+    "typescript": "^6.0.3",
     "vitest": "5.1.2"
   },
   "engines": {

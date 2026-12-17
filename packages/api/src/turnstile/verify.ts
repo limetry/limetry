@@ -10,7 +10,10 @@ const MAX_TOKEN_LENGTH = 2048
 export type TurnstileVerifyInput = {
   token: unknown
   secret: string
-  /** Expected `action` stamped by the client widget (e.g. `contact`). */
+  /**
+   * Expected `action` stamped by the client widget (e.g. `contact`).
+   * Skipped when using Cloudflare test secrets (siteverify omits `action`).
+   */
   expectedAction: string
   /**
    * Hostnames allowed in the siteverify response.
@@ -119,12 +122,11 @@ export async function verifyTurnstileToken(
     return { ok: false, error: `Turnstile verification failed (${codes})`, status: 403 }
   }
 
-  if (result.action !== input.expectedAction) {
-    return { ok: false, error: "Turnstile action mismatch", status: 403 }
-  }
-
-  // Test secrets always report hostname `example.com` — skip allowlist there.
+  // Test secrets always report hostname `example.com` and omit `action`.
   if (!isTurnstileTestSecret(input.secret)) {
+    if (result.action !== input.expectedAction) {
+      return { ok: false, error: "Turnstile action mismatch", status: 403 }
+    }
     const hostname = (result.hostname || "").toLowerCase()
     if (input.expectedHostnames.size === 0) {
       return { ok: false, error: "Turnstile hostnames are not configured", status: 403 }
