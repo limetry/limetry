@@ -68,23 +68,22 @@ async function runLifecycle(command: string | undefined, env: Record<string, str
   Object.assign(process.env, env)
   process.argv = ["node", "lifecycle.ts", ...(command ? [command] : [])]
 
-  const log = vi.spyOn(console, "log").mockImplementation(() => undefined)
-  const error = vi.spyOn(console, "error").mockImplementation(() => undefined)
-  let resolveExit: (code: number | undefined) => void = () => undefined
-  const exited = new Promise<number | undefined>((resolve) => {
-    resolveExit = resolve
+  // main() always ends in exactly one console.log (success) or process.exit (failure),
+  // so either call marks completion.
+  let finish: (code: number | undefined) => void = () => undefined
+  const finished = new Promise<number | undefined>((resolve) => {
+    finish = resolve
   })
+  const log = vi.spyOn(console, "log").mockImplementation(() => finish(undefined))
+  const error = vi.spyOn(console, "error").mockImplementation(() => undefined)
   vi.spyOn(process, "exit").mockImplementation(((code?: number) => {
-    resolveExit(code)
+    finish(code)
     return undefined as never
   }) as typeof process.exit)
 
   vi.resetModules()
   await import("./lifecycle.js")
-  const exitCode = await Promise.race([
-    exited,
-    new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 50)),
-  ])
+  const exitCode = await finished
   const result = {
     exitCode,
     logs: log.mock.calls.map((call) => String(call[0])),

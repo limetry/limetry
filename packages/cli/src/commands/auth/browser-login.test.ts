@@ -3,11 +3,9 @@ import { join } from "node:path"
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const home = vi.hoisted(() => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { mkdtempSync } = require("node:fs") as typeof import("node:fs")
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { tmpdir } = require("node:os") as typeof import("node:os")
+const home = await vi.hoisted(async () => {
+  const { mkdtempSync } = await import("node:fs")
+  const { tmpdir } = await import("node:os")
   const dir = mkdtempSync(`${tmpdir()}/limetry-browser-home-`)
   process.env.HOME = dir
   process.env.USERPROFILE = dir

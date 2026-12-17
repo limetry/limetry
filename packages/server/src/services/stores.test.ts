@@ -2,6 +2,13 @@ import express from "express"
 import request from "supertest"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+const fsMocks = vi.hoisted(() => ({ existsSync: vi.fn() }))
+vi.mock("node:fs", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs")>()
+  fsMocks.existsSync.mockImplementation(actual.existsSync)
+  return { ...actual, existsSync: fsMocks.existsSync }
+})
+
 import { createReplayWindowMiddleware } from "../middleware/replay-window.js"
 import { prefersHtml, resolvePublicStatusPage, sendStatusHtml } from "../presentation/status-html.js"
 import { testServerEnv } from "../test-env.js"
@@ -175,14 +182,9 @@ describe("status html helpers", () => {
   })
 
   it("returns false when no status page exists", () => {
-    const cwd = vi.spyOn(process, "cwd").mockReturnValue("/nonexistent-dir")
-    try {
-      // The module-relative candidate still resolves inside the package, so
-      // only assert the helper returns a boolean without throwing.
-      const response = { status: vi.fn().mockReturnThis(), type: vi.fn().mockReturnThis(), send: vi.fn() }
-      expect(typeof sendStatusHtml(response as never, 500, "500.html")).toBe("boolean")
-    } finally {
-      cwd.mockRestore()
-    }
+    fsMocks.existsSync.mockReturnValueOnce(false).mockReturnValueOnce(false)
+    const response = { status: vi.fn().mockReturnThis(), type: vi.fn().mockReturnThis(), send: vi.fn() }
+    expect(sendStatusHtml(response as never, 500, "500.html")).toBe(false)
+    expect(response.send).not.toHaveBeenCalled()
   })
 })
