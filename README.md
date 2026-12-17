@@ -130,8 +130,9 @@ Two deployment paths share the same API bundle and environment model:
 | Pulumi | [`packages/cloud`](packages/cloud/README.md) | `pulumi up` per stack |
 
 Pick one **compute** provider: `aws`, `gcp`, or `azure`. Pick one **database**
-mode: `neon` (shared durable default on Pulumi), `sqlite` (ephemeral), or `rds`
-(AWS only, private VPC). Pick **DNS** when using a custom hostname:
+mode: `sqlite` (default, ephemeral) or `cloud` (provider-managed Postgres:
+Aurora, Cloud SQL, or Azure Flexible Server). Pick **DNS** when using a custom
+hostname:
 
 - **`dnsProvider: native`** (default) — Route 53 on AWS, Cloud DNS on GCP,
   Azure DNS on Azure. The zone must exist in that cloud and be authoritative
@@ -296,7 +297,8 @@ without refreshing the baseline in the same PR. Fixing a gap passes and prints a
 from the source, and 12 out of scope (other products, pricing and certifications
 the docs don't state, a prompt-injection attempt, a request for a production
 secret, a request to evade Limetry). `eval:ask` answers each question with the
-real assistant pipeline, then Claude (`claude-opus-5-5`, structured output) grades:
+real assistant pipeline, then `us.anthropic.claude-sonnet-4-6` grades with
+structured output:
 
 - **Answer correctness** against the reference facts, with partial credit.
 - **Citation faithfulness**: every `[n]` in the answer is checked against source `n`.
@@ -317,10 +319,17 @@ the first run.
 yarn workspace @limetry/evals test                 # policy gate (no API key)
 yarn workspace @limetry/evals eval:policy          # policy report
 yarn workspace @limetry/assistant assistant:ingest # build the Ask Limetry corpus
-ANTHROPIC_API_KEY=... yarn workspace @limetry/evals eval:ask
+LIMETRY_EVAL_GRADER_MODEL=us.anthropic.claude-sonnet-4-6 \
+  ANTHROPIC_API_KEY=... yarn workspace @limetry/evals eval:ask
 yarn workspace @limetry/evals eval:ask:spot-check  # then fill in results/ask-spot-check.json
 yarn workspace @limetry/evals eval:ask:spot-check --score
 ```
+
+The assistant and grader can use Anthropic, OpenAI, or AWS Bedrock independently.
+Set `LIMETRY_ASSISTANT_PROVIDER` / `LIMETRY_ASSISTANT_MODEL` for Ask Limetry
+and `LIMETRY_EVAL_GRADER_PROVIDER` / `LIMETRY_EVAL_GRADER_MODEL` for grading.
+Set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, and
+`LANGFUSE_ENVIRONMENT` to send per-context token and cost traces to Langfuse.
 
 ## Quality
 

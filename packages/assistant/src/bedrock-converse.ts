@@ -2,6 +2,7 @@
  * Bedrock chat via AWS SDK Converse / ConverseStream (not AI SDK).
  */
 
+import { DEFAULT_SONNET_BEDROCK_MODEL } from "./ai/models.js"
 import type { AssistantEnv } from "./env.js"
 import { hasAwsCredentials } from "./env.js"
 import { ASSISTANT_SYSTEM_PROMPT } from "./prompt.js"
@@ -9,7 +10,7 @@ import { formatContext } from "./prompt.js"
 import type { AssistantChatRequest, AssistantSource } from "./types.js"
 
 /** Default Bedrock inference profile when `LIMETRY_BEDROCK_MODEL_ID` is unset. */
-export const DEFAULT_BEDROCK_MODEL_ID = "us.anthropic.claude-sonnet-5-5"
+export const DEFAULT_BEDROCK_MODEL_ID = DEFAULT_SONNET_BEDROCK_MODEL
 
 /**
  * Resolves Bedrock region for Runtime clients.

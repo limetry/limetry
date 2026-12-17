@@ -14,10 +14,10 @@
     "eval:ask:spot-check": "tsx src/ask/spot-check.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
     "@limetry/assistant": "workspace:*",
     "@limetry/ci": "workspace:*",
     "@limetry/evaluate": "workspace:*",
+    "@limetry/preflight": "workspace:*",
     "@limetry/sdk": "workspace:*",
     "@limetry/shopify": "workspace:*",
     "@limetry/sql": "workspace:*",

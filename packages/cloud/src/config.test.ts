@@ -23,9 +23,8 @@ describe("serverless configuration", () => {
     expect(buildServerlessConfig({ cloudProvider: "aws" })).toMatchObject({
       cloudProvider: "aws",
       location: "us-west-2",
-      databaseProvider: "neon",
-      managedDatabase: true,
-      neonProjectName: "limetry-serverless",
+      databaseProvider: "sqlite",
+      managedDatabase: false,
       sqliteDatabasePath: "/tmp/limetry.sqlite",
     })
     expect(buildServerlessConfig({ allowPublicDatabase: true }).allowPublicDatabase).toBe(true)
@@ -80,10 +79,10 @@ describe("serverless configuration", () => {
     expect(() => buildServerlessConfig({ memoryMb: 64 })).toThrow("memoryMb")
   })
 
-  /** Verifies Neon, RDS, and SQLite runtime environments. */
+  /** Verifies SQLite and cloud-managed Postgres runtime environments. */
   it("builds persistence-specific server environments", () => {
     const sqliteConfig = buildServerlessConfig({ databaseProvider: "sqlite" })
-    const managedConfig = buildServerlessConfig({ databaseProvider: "neon" })
+    const managedConfig = buildServerlessConfig({ databaseProvider: "cloud" })
     const secrets = {
       bearerToken: "bearer",
       decisionHmacSecret: "hmac",
@@ -114,14 +113,17 @@ describe("serverless configuration", () => {
     }).dnsProvider).toBe("cloudflare")
   })
 
-  /** Verifies database provider defaults and AWS-only RDS validation. */
+  /** Verifies database provider defaults and legacy aliases. */
   it("selects database providers by configuration", () => {
-    expect(parseDatabaseProvider(undefined)).toBe("neon")
+    expect(parseDatabaseProvider(undefined)).toBe("sqlite")
     expect(parseDatabaseProvider(undefined, false)).toBe("sqlite")
-    expect(parseDatabaseProvider("rds")).toBe("rds")
-    expect(() => buildServerlessConfig({
+    expect(parseDatabaseProvider(undefined, true)).toBe("cloud")
+    expect(parseDatabaseProvider("cloud")).toBe("cloud")
+    expect(parseDatabaseProvider("rds")).toBe("cloud")
+    expect(() => parseDatabaseProvider("neon")).toThrow("no longer supported")
+    expect(buildServerlessConfig({
       cloudProvider: "gcp",
-      databaseProvider: "rds",
-    })).toThrow("requires cloudProvider=aws")
+      databaseProvider: "cloud",
+    }).databaseProvider).toBe("cloud")
   })
 })

@@ -60,7 +60,7 @@ await esbuild.build({
   entryPoints: [join(packageRoot, "src", "lambda.ts")],
   bundle: true,
   platform: "node",
-  target: "node20",
+  target: "node22",
   format: "cjs",
   outfile: join(outDir, "lambda.js"),
   sourcemap: true,

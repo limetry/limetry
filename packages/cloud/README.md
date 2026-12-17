@@ -12,17 +12,7 @@ compute providers:
 - Azure Container Apps
 
 Select exactly one provider with `cloudProvider`. New stacks use AWS in
-`us-east-1` unless you choose another provider and location.
-
-## Monorepo install
-
-`packages/cloud` is not part of the root Yarn workspace (it vendors the Neon
-provider via `file:../../pulumi-neon`). From the repo root:
-
-```sh
-cd packages/pulumi-neon && yarn build
-cd ../cloud && yarn install
-```
+`us-west-2` unless you choose another provider and location.
 
 ## Initialize a stack
 
@@ -31,7 +21,7 @@ Use the package wrapper to initialize a stack and apply safe defaults:
 
 ```sh
 cd packages/cloud
-yarn init:stack dev aws us-east-1
+yarn init:stack dev aws us-west-2
 # or: yarn init:stack dev gcp us-central1
 # or: yarn init:stack dev azure westus2
 ```
@@ -46,23 +36,24 @@ configuration.
 | Layer | Options | Pulumi keys / notes |
 | --- | --- | --- |
 | Compute | `aws`, `gcp`, `azure` | `cloudProvider`, `location` |
-| Database | `neon`, `sqlite`, `rds` | `databaseProvider`; `rds` requires `aws`; Neon needs `neonApiKey` or `databaseUrl` |
+| Database | `sqlite`, `cloud` | `databaseProvider`; `cloud` provisions Aurora, Cloud SQL, or Azure Flexible Server |
 | DNS | native, cloudflare, manual | `manageDns`, `dnsProvider`; native = Route 53 / Cloud DNS / Azure DNS |
 
 See [Custom API domains and DNS](#custom-api-domains-and-dns) for per-cloud DNS
 
 ## Persistence defaults
 
-The code default is Neon Serverless Postgres:
+The default is SQLite on the serverless instance filesystem:
 
 ```text
-databaseProvider=neon
-neonRegion=aws-us-east-1
+databaseProvider=sqlite
+sqliteDatabasePath=/tmp/limetry.sqlite
 NODE_ENV=serverless
 ```
 
 A newly initialized stack uses SQLite so a fresh preview needs no external
-database credentials. Set `databaseProvider=neon` for shared durable state.
+database credentials. Set `databaseProvider=cloud` for shared durable Postgres
+on the selected compute provider.
 
 The `/tmp` filesystem is ephemeral and local to one serverless instance. It
 is suitable for demos and single-instance evaluation only. It is not a
@@ -73,12 +64,16 @@ The `serverless` runtime marker keeps SQLite-compatible startup preflight
 enabled while still requiring production-strength bearer, JWT, and HMAC
 secrets.
 
-Set `databaseProvider=sqlite` for ephemeral local storage, or
-`databaseProvider=rds` with `cloudProvider=aws` to provision:
+Set `databaseProvider=cloud` to provision provider-managed Postgres:
 
-AWS provisions Aurora Serverless v2, starting at 0.5 ACU, in the default VPC.
-Neon is managed outside the selected compute provider and uses a pooled
-connection string. RDS uses private AWS connectivity from Lambda.
+- **AWS** — Aurora Serverless v2 (from 0.5 ACU) in the default VPC, with
+  private connectivity from Lambda
+- **GCP** — Cloud SQL PostgreSQL with a Unix socket mount into Cloud Run
+- **Azure** — PostgreSQL Flexible Server (public access only when
+  `allowPublicDatabase=true`)
+
+Legacy `databaseProvider=rds` is accepted as an alias for `cloud`. Neon is no
+longer supported in this public stack.
 
 Managed PostgreSQL adds ongoing charges even when request volume is low. Review
 the current provider pricing before enabling it. `pulumi destroy` removes the
@@ -105,7 +100,7 @@ Azure adapters build and push the API container from
 aws login
 aws sts get-caller-identity
 cd packages/cloud
-yarn init:stack dev aws us-east-1
+yarn init:stack dev aws us-west-2
 pulumi config set apiDomain api.dev.example.com
 pulumi config set apiDomainZone example.com
 pulumi config set cloudProvider aws
@@ -114,7 +109,7 @@ pulumi up
 ```
 
 The AWS identity needs permissions for Lambda, API Gateway, IAM, VPC
-descriptions, security groups, and, when `databaseProvider=rds`, Aurora and
+descriptions, security groups, and, when `databaseProvider=cloud`, Aurora and
 subnet resources. The managed database uses the default VPC and private
 security-group access from Lambda.
 
@@ -132,7 +127,7 @@ pulumi up
 ```
 
 The Google identity needs permissions for Artifact Registry, Cloud Run,
-service accounts, IAM, and Neon API access when the default database is used.
+service accounts, IAM, and Cloud SQL when `databaseProvider=cloud`.
 
 ## Azure
 
@@ -147,16 +142,16 @@ pulumi up
 ```
 
 The Azure identity needs permissions for resource groups, Container Apps,
-Container Registry, and Neon API access when the default database is used.
+Container Registry, and PostgreSQL Flexible Server when
+`databaseProvider=cloud`.
 
 ## Secrets and configuration
 
 The stack generates encrypted Pulumi secrets for `bearerToken`, `jwtSecret`,
-and `decisionHmacSecret`. RDS also generates `databasePassword` when it is
-selected. Neon provisions a project when encrypted `neonApiKey` is set, or uses
-an existing pooled connection from encrypted `databaseUrl`. Configure secrets
-only through Pulumi (not shell environment variables) so local `.env` values
-never leak into deployed stacks.
+and `decisionHmacSecret`. Provider-managed Postgres also generates
+`databasePassword` when `databaseProvider=cloud`. Configure secrets only
+through Pulumi (not shell environment variables) so local `.env` values never
+leak into deployed stacks.
 Provide stable values explicitly when rotating or restoring a deployment:
 
 ```sh
@@ -164,8 +159,6 @@ pulumi config set --secret bearerToken "$(openssl rand -hex 32)"
 pulumi config set --secret jwtSecret "$(openssl rand -hex 32)"
 pulumi config set --secret decisionHmacSecret "$(openssl rand -hex 32)"
 pulumi config set --secret databasePassword "$(openssl rand -hex 32)"
-pulumi config set --secret neonApiKey YOUR_NEON_API_KEY
-pulumi config set --secret databaseUrl "postgresql://USER@HOST/neondb?sslmode=verify-full"
 ```
 
 Useful settings include:
@@ -187,10 +180,10 @@ Env vars are injected via `buildServerEnvironment`. Configure as needed:
 pulumi config set assistantBackend pgvector   # or memory | bedrock-kb
 pulumi config set assistantPublic true
 pulumi config set bedrockKbId YOUR_KB_ID
-pulumi config set bedrockModelId us.anthropic.claude-sonnet-5-5
+pulumi config set bedrockModelId us.anthropic.claude-sonnet-4-6
 pulumi config set bedrockEmbedModelId amazon.titan-embed-text-v2:0
 pulumi config set bedrockGuardrailId YOUR_GUARDRAIL_ID
-pulumi config set bedrockRegion us-east-1
+pulumi config set bedrockRegion us-west-2
 pulumi config set --secret openaiApiKey YOUR_OPENAI_API_KEY
 pulumi config set --secret anthropicApiKey YOUR_ANTHROPIC_API_KEY
 ```
@@ -307,7 +300,7 @@ does not delete an existing image repository configured with
     Follow the prompts to set your:
     - Project name
     - Project description
-    - AWS region (defaults to `us-east-1`)
+    - AWS region (defaults to `us-west-2`)
 
  2. Preview and deploy your infrastructure:
 
@@ -334,7 +327,7 @@ does not delete an existing image repository configured with
 
  | Key           | Description                             | Default     |
  | ------------- | --------------------------------------- | ----------- |
- | `aws:region`  | The AWS region to deploy resources into | `us-east-1` |
+ | `aws:region`  | The AWS region to deploy resources into | `us-west-2` |
 
  Use `pulumi config set <key> <value>` to customize configuration.
 

@@ -18,7 +18,7 @@ jobs:
     name: Build and test all packages
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Setup Node + Yarn
         uses: ./.github/actions/setup-node-yarn
@@ -54,7 +54,7 @@ jobs:
           node packages/cli/dist/index.js --help
 
       - name: Upload package builds
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: package-dist
           if-no-files-found: error
@@ -81,21 +81,31 @@ jobs:
       matrix:
         package: [sdk, ci, cli, mcp, preflight, shopify, sql, ui]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Enable Corepack
         run: corepack enable
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: ${{ env.PUBLISH_NODE_VERSION }}
           package-manager-cache: false
 
-      - name: Enable npm Trusted Publishing support
-        run: npm install --global npm@11.21.0
+      - name: Check npm supports Trusted Publishing
+        # Node 24 bundles npm 11, which supports Trusted Publishing (>= 11.5.1).
+        # Using the bundled npm avoids an unpinned `npm install --global`
+        # (OpenSSF Scorecard Pinned-Dependencies).
+        run: |
+          version="$(npm --version)"
+          echo "npm $version"
+          node -e '
+            const [maj, min, pat] = process.argv[1].split(".").map(Number)
+            const ok = maj > 11 || (maj === 11 && (min > 5 || (min === 5 && pat >= 1)))
+            if (!ok) { console.error("npm >= 11.5.1 is required for Trusted Publishing"); process.exit(1) }
+          ' "$version"
 
       - name: Download package builds
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: package-dist
           path: packages

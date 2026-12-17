@@ -4,6 +4,9 @@
 
 import { createHash } from "node:crypto"
 
+import { startGenerationObservation } from "./ai/telemetry.js"
+import type { AssistantEnv } from "./env.js"
+
 /** Fixed dimensionality for local hash embeddings. */
 export const LOCAL_EMBED_DIM = 256
 
@@ -86,27 +89,45 @@ export async function openAiEmbedding(
   text: string,
   apiKey: string,
   model = "text-embedding-3-small",
+  telemetryEnv?: AssistantEnv,
 ): Promise<number[]> {
-  const response = await fetch("https://api.openai.com/v1/embeddings", {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${apiKey}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({ model, input: text }),
-  })
-  if (!response.ok) {
-    const body = await response.text()
-    throw new Error(`OpenAI embeddings failed (${response.status}): ${body}`)
+  const observation = telemetryEnv
+    ? startGenerationObservation(telemetryEnv, {
+      context: "embed",
+      provider: "openai",
+      model,
+    })
+    : undefined
+  try {
+    const response = await fetch("https://api.openai.com/v1/embeddings", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ model, input: text }),
+    })
+    if (!response.ok) {
+      const body = await response.text()
+      throw new Error(`OpenAI embeddings failed (${response.status}): ${body}`)
+    }
+    const json = await response.json() as {
+      data?: Array<{ embedding?: number[] }>
+      usage?: { prompt_tokens?: number, total_tokens?: number }
+    }
+    const embedding = json.data?.[0]?.embedding
+    if (!embedding) {
+      throw new Error("OpenAI embeddings response missing vector")
+    }
+    observation?.finish(embedding.length, {
+      inputTokens: json.usage?.prompt_tokens,
+      totalTokens: json.usage?.total_tokens,
+    })
+    return embedding
+  } catch (error) {
+    observation?.fail(error)
+    throw error
   }
-  const json = await response.json() as {
-    data?: Array<{ embedding?: number[] }>
-  }
-  const embedding = json.data?.[0]?.embedding
-  if (!embedding) {
-    throw new Error("OpenAI embeddings response missing vector")
-  }
-  return embedding
 }
 
 /**
@@ -124,24 +145,41 @@ export async function bedrockTitanEmbedding(
   text: string,
   modelId: string,
   region: string,
+  telemetryEnv?: AssistantEnv,
 ): Promise<number[]> {
-  const { BedrockRuntimeClient, InvokeModelCommand } = await import(
-    "@aws-sdk/client-bedrock-runtime"
-  )
-  const client = new BedrockRuntimeClient({ region })
-  const result = await client.send(new InvokeModelCommand({
-    modelId,
-    contentType: "application/json",
-    accept: "application/json",
-    body: Buffer.from(JSON.stringify({
-      inputText: text.slice(0, 8_000),
-    })),
-  }))
-  const payload = JSON.parse(Buffer.from(result.body).toString("utf8")) as {
-    embedding?: number[]
+  const observation = telemetryEnv
+    ? startGenerationObservation(telemetryEnv, {
+      context: "embed",
+      provider: "bedrock",
+      model: modelId,
+    })
+    : undefined
+  try {
+    const { BedrockRuntimeClient, InvokeModelCommand } = await import(
+      "@aws-sdk/client-bedrock-runtime"
+    )
+    const client = new BedrockRuntimeClient({ region })
+    const result = await client.send(new InvokeModelCommand({
+      modelId,
+      contentType: "application/json",
+      accept: "application/json",
+      body: Buffer.from(JSON.stringify({
+        inputText: text.slice(0, 8_000),
+      })),
+    }))
+    const payload = JSON.parse(Buffer.from(result.body).toString("utf8")) as {
+      embedding?: number[]
+      inputTextTokenCount?: number
+    }
+    if (!payload.embedding) {
+      throw new Error("Bedrock Titan Embed response missing embedding")
+    }
+    observation?.finish(payload.embedding.length, {
+      inputTokens: payload.inputTextTokenCount,
+    })
+    return payload.embedding
+  } catch (error) {
+    observation?.fail(error)
+    throw error
   }
-  if (!payload.embedding) {
-    throw new Error("Bedrock Titan Embed response missing embedding")
-  }
-  return payload.embedding
 }

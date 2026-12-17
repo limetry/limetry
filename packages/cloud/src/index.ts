@@ -41,12 +41,6 @@ const serverlessConfig = buildServerlessConfig({
   databaseUsername: config.get("databaseUsername"),
   databaseProvider: config.get("databaseProvider"),
   location: config.get("location"),
-  neonBranchName: config.get("neonBranchName"),
-  neonDatabaseName: config.get("neonDatabaseName"),
-  neonOrgId: config.get("neonOrgId"),
-  neonProjectName: config.get("neonProjectName"),
-  neonRegion: config.get("neonRegion"),
-  neonRoleName: config.get("neonRoleName"),
   managedDatabase: config.getBoolean("managedDatabase"),
   maxInstances: config.getNumber("maxInstances"),
   memoryMb: config.getNumber("memoryMb"),
@@ -88,15 +82,9 @@ const jwtSecret = resolveSecret("jwtSecret", 64)
 const decisionHmacSecret = resolveSecret("decisionHmacSecret", 64)
 
 /** Database password created only when managed PostgreSQL is enabled. */
-const databasePassword = serverlessConfig.databaseProvider === "rds"
+const databasePassword = serverlessConfig.databaseProvider === "cloud"
   ? resolveSecret("databasePassword", 40)
   : pulumi.secret("")
-const configuredDatabaseUrl = serverlessConfig.databaseProvider === "neon"
-  ? config.getSecret("databaseUrl")
-  : undefined
-const neonApiKey = serverlessConfig.databaseProvider === "neon"
-  ? config.getSecret("neonApiKey")
-  : undefined
 
 /** Environment variables shared by all serverless provider adapters. */
 const environment = buildServerEnvironment(
@@ -135,10 +123,8 @@ const providerArgs: ServerlessProviderArgs = {
   secrets: {
     bearerToken,
     databasePassword,
-    databaseUrl: configuredDatabaseUrl,
     decisionHmacSecret,
     jwtSecret,
-    neonApiKey,
   },
 }
 
@@ -168,7 +154,7 @@ export const databaseMode = serverlessConfig.databaseProvider
 /** Managed database connection string, hidden unless Pulumi shows secrets. */
 const resolvedDatabaseUrl = provider.managedDatabaseConnection ?? pulumi.secret("")
 
-/** Database URL created by the selected managed provider or supplied in Pulumi config. */
+/** Database URL created by the selected managed provider. */
 export const databaseUrl = resolvedDatabaseUrl
 
 /** Backwards-compatible alias for the managed database connection output. */
