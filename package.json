@@ -1,6 +1,6 @@
 {
   "name": "limetry",
-  "version": "1.2.130",
+  "version": "1.2.131",
   "private": true,
   "type": "module",
   "packageManager": "yarn@4.13.0",
