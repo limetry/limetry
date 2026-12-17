@@ -309,8 +309,8 @@ To keep the grader honest, `eval:ask:spot-check` draws a stable 20% sample
 
 **Results: not run yet.** The run needs an `ANTHROPIC_API_KEY` repository secret.
 The [Ask Limetry evals](.github/workflows/ask-limetry-evals.yml) workflow then runs
-it on demand, weekly, and on pull requests that touch the assistant, the docs it
-reads, or the question set. The numbers and spot-check agreement go here after
+it on demand and weekly, on `main` only. It does not run on pull requests or on
+other branches, so PR code never gets the API key. The numbers and spot-check agreement go here after
 the first run.
 
 ```bash
