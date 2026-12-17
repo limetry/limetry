@@ -3,7 +3,6 @@ import type { RegistryArgs } from "@pulumi/docker-build/types/input"
 import * as gcp from "@pulumi/gcp"
 import * as pulumi from "@pulumi/pulumi"
 
-import { createNeonDatabase } from "./neon"
 import type { ServerlessProviderArgs, ServerlessProviderResources } from "./types"
 import type { ServerlessDnsRecord, ServerlessDnsRecordType } from "./types"
 
@@ -68,13 +67,10 @@ export function createGcpProvider(args: ServerlessProviderArgs): ServerlessProvi
   })
 
   /** Optional Cloud SQL PostgreSQL connection details. */
-  const cloudSqlDatabase = args.config.databaseProvider === "rds"
+  const cloudSqlDatabase = args.config.databaseProvider === "cloud"
     ? createGcpDatabase(args, project, serviceAccount)
     : undefined
-  const neonDatabase = args.config.databaseProvider === "neon"
-    ? createNeonDatabase(args)
-    : undefined
-  const database = cloudSqlDatabase ?? neonDatabase
+  const database = cloudSqlDatabase
 
   /** Cloud Run environment variables for the selected persistence mode. */
   const environment = database
@@ -164,7 +160,7 @@ export function createGcpProvider(args: ServerlessProviderArgs): ServerlessProvi
     apiUrl: args.config.apiDomain
       ? pulumi.interpolate`https://${args.config.apiDomain}`
       : service.uri,
-    managedDatabaseConnection: cloudSqlDatabase?.connectionString ?? neonDatabase?.connectionString,
+    managedDatabaseConnection: cloudSqlDatabase?.connectionString,
   }
 }
 

@@ -7,10 +7,10 @@ export type ServerlessProvider = "aws" | "gcp" | "azure"
 export const SERVERLESS_PROVIDERS: ServerlessProvider[] = ["aws", "gcp", "azure"]
 
 /** Database providers supported by this stack. */
-export type DatabaseProvider = "neon" | "rds" | "sqlite"
+export type DatabaseProvider = "sqlite" | "cloud"
 
 /** Supported database provider identifiers. */
-export const DATABASE_PROVIDERS: DatabaseProvider[] = ["neon", "rds", "sqlite"]
+export const DATABASE_PROVIDERS: DatabaseProvider[] = ["sqlite", "cloud"]
 
 /** DNS management backends when `manageDns` is true. */
 export type DnsProvider = "native" | "cloudflare"
@@ -38,12 +38,6 @@ export type ServerlessConfig = {
   databaseName: string
   databaseUsername: string
   location: string
-  neonBranchName: string
-  neonDatabaseName: string
-  neonOrgId?: string
-  neonProjectName: string
-  neonRegion: string
-  neonRoleName: string
   managedDatabase: boolean
   maxInstances: number
   memoryMb: number
@@ -83,16 +77,25 @@ export function parseDatabaseProvider(
   value: string | undefined,
   legacyManagedDatabase?: boolean,
 ): DatabaseProvider {
-  if (value === "neon" || value === "rds" || value === "sqlite") {
+  if (value === "sqlite" || value === "cloud") {
     return value
   }
+  if (value === "rds") {
+    return "cloud"
+  }
+  if (value === "neon") {
+    throw new Error(
+      'databaseProvider=neon is no longer supported. Use "sqlite" (default) or "cloud" '
+      + "(provider-managed Postgres: Aurora, Cloud SQL, or Azure Flexible Server).",
+    )
+  }
   if (value) {
-    throw new Error(`Unsupported databaseProvider "${value}". Use neon, rds, or sqlite.`)
+    throw new Error(`Unsupported databaseProvider "${value}". Use sqlite or cloud.`)
   }
   if (legacyManagedDatabase !== undefined) {
-    return legacyManagedDatabase ? "neon" : "sqlite"
+    return legacyManagedDatabase ? "cloud" : "sqlite"
   }
-  return "neon"
+  return "sqlite"
 }
 
 /**
@@ -120,12 +123,6 @@ export function buildServerlessConfig(values: {
   databaseName?: string
   databaseUsername?: string
   location?: string
-  neonBranchName?: string
-  neonDatabaseName?: string
-  neonOrgId?: string
-  neonProjectName?: string
-  neonRegion?: string
-  neonRoleName?: string
   managedDatabase?: boolean
   maxInstances?: number
   memoryMb?: number
@@ -135,9 +132,6 @@ export function buildServerlessConfig(values: {
 }): ServerlessConfig {
   const cloudProvider = parseServerlessProvider(values.cloudProvider)
   const databaseProvider = parseDatabaseProvider(values.databaseProvider, values.managedDatabase)
-  if (databaseProvider === "rds" && cloudProvider !== "aws") {
-    throw new Error("databaseProvider=rds requires cloudProvider=aws")
-  }
   const defaults = {
     azure: { location: "westus2", memoryMb: 512 },
     aws: { location: "us-west-2", memoryMb: 1024 },
@@ -189,12 +183,6 @@ export function buildServerlessConfig(values: {
     databaseName: values.databaseName?.trim() || "limetry",
     databaseUsername: values.databaseUsername?.trim() || "limetry",
     location: values.location?.trim() || defaults.location,
-    neonBranchName: values.neonBranchName?.trim() || "main",
-    neonDatabaseName: values.neonDatabaseName?.trim() || values.databaseName?.trim() || "limetry",
-    neonOrgId: values.neonOrgId?.trim() || undefined,
-    neonProjectName: values.neonProjectName?.trim() || "limetry-serverless",
-    neonRegion: values.neonRegion?.trim() || "aws-us-west-2",
-    neonRoleName: values.neonRoleName?.trim() || values.databaseUsername?.trim() || "limetry",
     managedDatabase: databaseProvider !== "sqlite",
     maxInstances,
     memoryMb,
@@ -240,7 +228,6 @@ function normalizeApiDomain(value: string | undefined): string | undefined {
  * @param value - Raw dnsProvider value.
  * @param legacyManageCloudflare - Deprecated manageCloudflare flag.
  * @param manageDns - Whether DNS is managed by the stack.
- * @param cloudProvider - Selected compute provider.
  * @returns Native or Cloudflare DNS management.
  */
 export function parseDnsProvider(

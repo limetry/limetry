@@ -130,8 +130,9 @@ Two deployment paths share the same API bundle and environment model:
 | Pulumi | [`packages/cloud`](packages/cloud/README.md) | `pulumi up` per stack |
 
 Pick one **compute** provider: `aws`, `gcp`, or `azure`. Pick one **database**
-mode: `neon` (shared durable default on Pulumi), `sqlite` (ephemeral), or `rds`
-(AWS only, private VPC). Pick **DNS** when using a custom hostname:
+mode: `sqlite` (default, ephemeral) or `cloud` (provider-managed Postgres:
+Aurora, Cloud SQL, or Azure Flexible Server). Pick **DNS** when using a custom
+hostname:
 
 - **`dnsProvider: native`** (default) — Route 53 on AWS, Cloud DNS on GCP,
   Azure DNS on Azure. The zone must exist in that cloud and be authoritative

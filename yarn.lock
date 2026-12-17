@@ -4167,7 +4167,6 @@ __metadata:
     "@pulumi/cloudflare": "npm:^6.25.0"
     "@pulumi/docker-build": "npm:^0.0.23"
     "@pulumi/gcp": "npm:^10.5.0"
-    "@pulumi/neon": "file:../pulumi-neon"
     "@pulumi/pulumi": "npm:^3.280.0"
     "@pulumi/random": "npm:^4.21.2"
     "@types/node": "npm:^26.6.12"
@@ -5752,17 +5751,6 @@ __metadata:
     "@pulumi/pulumi": "npm:^3.269.0"
     "@types/express": "npm:^4.16.0"
   checksum: 10c0/fe92f8ca1c9d8628ab90546529ef5fdb7d6cfd9b754fa48b7ad4e34aa66c35b11514d43845c3d85a5e0c1423af39e53f5bfc3bf61e9d41f71b49613cd46c33e6
-  languageName: node
-  linkType: hard
-
-"@pulumi/neon@file:../pulumi-neon::locator=%40limetry%2Fcloud%40workspace%3Apackages%2Fcloud":
-  version: 0.18.0
-  resolution: "@pulumi/neon@file:../pulumi-neon#../pulumi-neon::hash=eceb98&locator=%40limetry%2Fcloud%40workspace%3Apackages%2Fcloud"
-  dependencies:
-    "@pulumi/pulumi": "npm:^3.280.0"
-    "@types/node": "npm:^26"
-    typescript: "npm:^4.7.0"
-  checksum: 10c0/30784a9a878b65f3430cd910def642b5db8c63204bd620291f62e8e609029a84b700884fc2b8ed3319d5fe426cc8b48970fb9c8bcf380f153a0bacca9c572536
   languageName: node
   linkType: hard
 
@@ -8579,15 +8567,6 @@ __metadata:
   dependencies:
     undici-types: "npm:~8.9.0"
   checksum: 10c0/5cb63f644f6e85a257a9cd2403cbcbe196760e2a35fd3ec9fb8b5cff663e14cc832b198cc17b53f870a2e30900ed45a1fb3f53e6589aba26b8e8c484aa672053
-  languageName: node
-  linkType: hard
-
-"@types/node@npm:^26":
-  version: 26.6.11
-  resolution: "@types/node@npm:26.6.11"
-  dependencies:
-    undici-types: "npm:~8.9.0"
-  checksum: 10c0/9771f1140557ee98f65de05fdc50a4da8d0e602bbbedf206b41f679f95fb52c9a39d854ad813dc3e4f1fb9a4c22f1b4d324607eb299670c515d3ab093701e815
   languageName: node
   linkType: hard
 
@@ -19489,16 +19468,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"typescript@npm:^4.7.0":
-  version: 4.9.5
-  resolution: "typescript@npm:4.9.5"
-  bin:
-    tsc: bin/tsc
-    tsserver: bin/tsserver
-  checksum: 10c0/5f6cad2e728a8a063521328e612d7876e12f0d8a8390d3b3aaa452a6a65e24e9ac8ea22beb72a924fd96ea0a49ea63bb4e251fb922b12eedfb7f7a26475e5c56
-  languageName: node
-  linkType: hard
-
 "typescript@npm:^5.3.3, typescript@npm:^5.8.2":
   version: 5.9.3
   resolution: "typescript@npm:5.9.3"
@@ -19516,16 +19485,6 @@ __metadata:
     tsc: bin/tsc
     tsserver: bin/tsserver
   checksum: 10c0/4a25ff5045b984370f48f196b3a0120779b1b343d40b9a68d114ea5e5fff099809b2bb777576991a63a5cd59cf7bffd96ff6fe10afcefbcb8bd6fb96ad4b6606
-  languageName: node
-  linkType: hard
-
-"typescript@patch:typescript@npm%3A^4.7.0#optional!builtin<compat/typescript>":
-  version: 4.9.5
-  resolution: "typescript@patch:typescript@npm%3A4.9.5#optional!builtin<compat/typescript>::version=4.9.5&hash=289587"
-  bin:
-    tsc: bin/tsc
-    tsserver: bin/tsserver
-  checksum: 10c0/e3333f887c6829dfe0ab6c1dbe0dd1e3e2aeb56c66460cb85c5440c566f900c833d370ca34eb47558c0c69e78ced4bfe09b8f4f98b6de7afed9b84b8d1dd06a1
   languageName: node
   linkType: hard
 

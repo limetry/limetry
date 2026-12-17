@@ -62,7 +62,6 @@ export default tseslint.config(
       "archive/**",
       "docs/api/**",
       "packages/cloud/**",
-      "packages/pulumi-neon/**",
       "target/**",
       "limetry-wt-*/**",
     ],

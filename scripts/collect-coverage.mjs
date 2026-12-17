@@ -94,8 +94,8 @@ for (const name of VITEST_PACKAGES) {
   if (name === "cli") {
     args.push("--passWithNoTests")
   }
-  // Soft-fail per package so one broken workspace (e.g. cloud/@pulumi/neon under
-  // coverage remapping) does not block Codecov artifacts for the rest.
+  // Soft-fail per package so one broken workspace under coverage remapping does
+  // not block Codecov artifacts for the rest.
   run("yarn", args, { allowFailure: true })
 }
 
