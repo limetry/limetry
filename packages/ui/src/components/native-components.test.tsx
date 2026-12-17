@@ -15,7 +15,7 @@ import { ChartIcon, HomeIcon, KeyIcon, MenuIcon, RulesIcon, ShieldIcon, Terminal
 import { SiteHeader } from "./site-header"
 import { ThemeToggle } from "./theme-toggle"
 
-;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  ; (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let container: HTMLDivElement
 let root: Root
@@ -29,7 +29,7 @@ async function render(node: ReactNode): Promise<void> {
 async function press(element: Element | null | undefined): Promise<void> {
   if (!element) throw new Error("element not found")
   await act(async () => {
-    ;(element as HTMLElement).click()
+    ; (element as HTMLElement).click()
   })
 }
 
