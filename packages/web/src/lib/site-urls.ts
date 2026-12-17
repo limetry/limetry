@@ -82,7 +82,7 @@ export const siteUrls = {
   ),
   cloudWeb: clientSafeOrigin(
     process.env.NEXT_PUBLIC_CLOUD_WEB_URL
-      ?? (process.env.NODE_ENV === "development" ? "http://localhost:3812" : undefined),
+      ?? (process.env.NODE_ENV === "development" ? "http://localhost:3850" : undefined),
     LIMETRY_CLOUD_ORIGINS.web,
   ),
   github: trimTrailingSlash(process.env.NEXT_PUBLIC_GITHUB_URL || "https://github.com/limetry/limetry"),

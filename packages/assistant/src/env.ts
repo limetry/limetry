@@ -118,7 +118,7 @@ export function loadAssistantEnv(
     AWS_EXECUTION_ENV: data.AWS_EXECUTION_ENV as string | undefined,
     AWS_LAMBDA_FUNCTION_NAME: data.AWS_LAMBDA_FUNCTION_NAME as string | undefined,
     DATABASE_URL: data.DATABASE_URL as string | undefined,
-    ASSISTANT_PORT: Number(portRaw ?? 3815),
+    ASSISTANT_PORT: Number(portRaw ?? 3870),
   }
 }
 

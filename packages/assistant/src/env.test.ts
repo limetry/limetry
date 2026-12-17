@@ -12,7 +12,7 @@ describe("assistant env / Bedrock gating", () => {
     expect(env.LIMETRY_BEDROCK_MODEL_ID).toBeUndefined()
     expect(hasAwsCredentials(env)).toBe(true)
     expect(canUseBedrockConverse(env)).toBe(true)
-    expect(resolveBedrockModelId(env)).toBe("us.anthropic.claude-sonnet-4-6")
+    expect(resolveBedrockModelId(env)).toBe("us.anthropic.claude-sonnet-5-5")
   })
 
   it("treats AWS web identity env as available credentials", () => {

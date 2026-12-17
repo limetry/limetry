@@ -169,7 +169,7 @@ async function readChatJson(
   const contentType = response.headers.get("content-type") || ""
   const raw = await response.text()
   const localHint = process.env.NODE_ENV === "development"
-    ? " Is `yarn dev:api` running on :3815?"
+    ? " Is `yarn dev:api` running on :3870?"
     : ""
   if (!contentType.includes("application/json")) {
     throw new Error(

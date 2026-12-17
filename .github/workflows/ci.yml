@@ -13,7 +13,7 @@ permissions:
 env:
   NODE_VERSION: "22"
   PYTHON_VERSION: "3.12"
-  DATABASE_URL: postgresql://limetry:limetry@localhost:5432/limetry
+  DATABASE_URL: postgresql://limetry@localhost:5432/limetry
   REDIS_URL: redis://localhost:6379
 
 jobs:
@@ -78,7 +78,7 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_USER: limetry
-          POSTGRES_PASSWORD: limetry
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: limetry
         ports:
           - 5432:5432

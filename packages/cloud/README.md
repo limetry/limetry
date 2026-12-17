@@ -165,7 +165,7 @@ pulumi config set --secret jwtSecret "$(openssl rand -hex 32)"
 pulumi config set --secret decisionHmacSecret "$(openssl rand -hex 32)"
 pulumi config set --secret databasePassword "$(openssl rand -hex 32)"
 pulumi config set --secret neonApiKey YOUR_NEON_API_KEY
-pulumi config set --secret databaseUrl "postgresql://USER:PASSWORD@HOST/neondb?sslmode=verify-full"
+pulumi config set --secret databaseUrl "postgresql://USER@HOST/neondb?sslmode=verify-full"
 ```
 
 Useful settings include:
@@ -187,12 +187,12 @@ Env vars are injected via `buildServerEnvironment`. Configure as needed:
 pulumi config set assistantBackend pgvector   # or memory | bedrock-kb
 pulumi config set assistantPublic true
 pulumi config set bedrockKbId YOUR_KB_ID
-pulumi config set bedrockModelId us.anthropic.claude-sonnet-4-6
+pulumi config set bedrockModelId us.anthropic.claude-sonnet-5-5
 pulumi config set bedrockEmbedModelId amazon.titan-embed-text-v2:0
 pulumi config set bedrockGuardrailId YOUR_GUARDRAIL_ID
 pulumi config set bedrockRegion us-east-1
-pulumi config set --secret openaiApiKey sk-...
-pulumi config set --secret anthropicApiKey sk-ant-...
+pulumi config set --secret openaiApiKey YOUR_OPENAI_API_KEY
+pulumi config set --secret anthropicApiKey YOUR_ANTHROPIC_API_KEY
 ```
 
 See `docs/assistant/README.md` for corpus ingest and eval notes.
@@ -285,17 +285,18 @@ pulumi destroy
 Do not remove the Pulumi stack until `pulumi destroy` completes. The stack
 does not delete an existing image repository configured with
 `apiImageRepository`.
- # AWS TypeScript Pulumi Template
+
+## AWS TypeScript Pulumi Template
 
  A minimal Pulumi template for provisioning AWS infrastructure using TypeScript. This template creates an Amazon S3 bucket and exports its name.
 
- ## Prerequisites
+### Prerequisites for Template
 
- - Pulumi CLI (>= v3): https://www.pulumi.com/docs/get-started/install/
- - Node.js (>= 14): https://nodejs.org/
- - AWS credentials configured (e.g., via `aws configure` or environment variables)
+- Pulumi CLI (>= v3): <https://www.pulumi.com/docs/get-started/install/>
+- Node.js (>= 14): <https://nodejs.org/>
+- AWS credentials configured (e.g., via `aws configure` or environment variables)
 
- ## Getting Started
+### Getting Started
 
  1. Initialize a new Pulumi project:
 
@@ -322,14 +323,14 @@ does not delete an existing image repository configured with
     pulumi stack rm
     ```
 
- ## Project Layout
+## Project Layout
 
- - `Pulumi.yaml` — Pulumi project and template metadata
- - `index.ts` — Main Pulumi program (creates an S3 bucket)
- - `package.json` — Node.js dependencies
- - `tsconfig.json` — TypeScript compiler options
+- `Pulumi.yaml` — Pulumi project and template metadata
+- `index.ts` — Main Pulumi program (creates an S3 bucket)
+- `package.json` — Node.js dependencies
+- `tsconfig.json` — TypeScript compiler options
 
- ## Configuration
+## Configuration
 
  | Key           | Description                             | Default     |
  | ------------- | --------------------------------------- | ----------- |
@@ -337,12 +338,12 @@ does not delete an existing image repository configured with
 
  Use `pulumi config set <key> <value>` to customize configuration.
 
- ## Next Steps
+## Next Steps
 
- - Extend `index.ts` to provision additional resources (e.g., VPCs, Lambda functions, DynamoDB tables).
- - Explore [Pulumi AWSX](https://www.pulumi.com/docs/reference/pkg/awsx/) for higher-level AWS components.
- - Consult the [Pulumi documentation](https://www.pulumi.com/docs/) for more examples and best practices.
+- Extend `index.ts` to provision additional resources (e.g., VPCs, Lambda functions, DynamoDB tables).
+- Explore [Pulumi AWSX](https://www.pulumi.com/docs/reference/pkg/awsx/) for higher-level AWS components.
+- Consult the [Pulumi documentation](https://www.pulumi.com/docs/) for more examples and best practices.
 
- ## Getting Help
+## Getting Help
 
  If you encounter any issues or have suggestions, please open an issue in this repository.
