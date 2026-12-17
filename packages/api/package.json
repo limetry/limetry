@@ -1,6 +1,6 @@
 {
   "name": "@limetry/api",
-  "version": "1.2.131",
+  "version": "1.2.132",
   "private": true,
   "description": "Limetry.org public HTTP API (Ask Limetry + contact) for local and Lambda",
   "type": "module",
@@ -30,9 +30,9 @@
     "@aws-sdk/client-dynamodb": "^3.1192.0",
     "@fastify/aws-lambda": "^6.4.2",
     "@fastify/swagger": "^9.10.0",
-    "@limetry/assistant": "^1.2.131",
-    "@limetry/preflight": "^1.2.131",
-    "@limetry/sdk": "^1.2.131",
+    "@limetry/assistant": "^1.2.132",
+    "@limetry/preflight": "^1.2.132",
+    "@limetry/sdk": "^1.2.132",
     "fastify": "^5.12.10"
   },
   "devDependencies": {
