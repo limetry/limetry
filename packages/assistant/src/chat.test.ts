@@ -53,6 +53,7 @@ vi.mock("pg", () => ({
   },
 }))
 
+import { DEFAULT_SONNET_ANTHROPIC_MODEL, DEFAULT_SONNET_BEDROCK_MODEL } from "./ai/models.js"
 import { canUseBedrockConverse, generateWithBedrockConverse, streamWithBedrockConverse } from "./bedrock-converse.js"
 import { retrieveAndGenerateBedrock, retrieveBedrockKnowledgeBase } from "./bedrock-kb.js"
 import {
@@ -76,6 +77,8 @@ function env(overrides: Partial<AssistantEnv> = {}): AssistantEnv {
     LIMETRY_ASSISTANT_CORPUS_PATH: fixture,
     LIMETRY_ASSISTANT_PUBLIC: true,
     ASSISTANT_PORT: 3870,
+    LIMETRY_ASSISTANT_PROVIDER: "auto",
+    LIMETRY_EVAL_GRADER_PROVIDER: "auto",
     ...overrides,
   }
 }
@@ -289,7 +292,7 @@ describe("Bedrock Converse", () => {
       .mockResolvedValueOnce({ output: { message: { content: [] } } })
       .mockRejectedValueOnce(new Error("throttled"))
     const history = [{ role: "user" as const, content: "earlier" }]
-    expect(await generateWithBedrockConverse(aws, "q", [], history)).toEqual({ text: "Hello there", model: "us.anthropic.claude-sonnet-5-5" })
+    expect(await generateWithBedrockConverse(aws, "q", [], history)).toEqual({ text: "Hello there", model: DEFAULT_SONNET_BEDROCK_MODEL })
     expect(sdk.runtimeSend.mock.calls[0]![0].input.messages[0]).toEqual({ role: "user", content: [{ text: "earlier" }] })
     expect(await generateWithBedrockConverse(aws, "q", [])).toBeNull()
     expect(await generateWithBedrockConverse(aws, "q", [])).toBeNull()
@@ -365,18 +368,29 @@ describe("runAssistantChat", () => {
       message: "install?",
       history: [{ role: "assistant", content: "hi" }],
     })
-    expect(result).toMatchObject({ answer: "from claude", model: "us.anthropic.claude-sonnet-5-5" })
+    expect(result).toMatchObject({ answer: "from claude", model: DEFAULT_SONNET_ANTHROPIC_MODEL })
     expect(sdk.generateText.mock.calls[0]![0].messages[0]).toEqual({ role: "assistant", content: "hi" })
   })
 
-  it("uses OpenAI and falls back to Bedrock when the AI SDK fails", async () => {
+  it("uses OpenAI, falls back to an extractive answer when it fails, and honors an explicit Bedrock provider", async () => {
     sdk.generateText.mockResolvedValueOnce({ text: "from gpt" })
     expect((await runAssistantChat(env({ OPENAI_API_KEY: "sk", LIMETRY_ASSISTANT_MODEL: "gpt-x" }), { message: "q" })).model).toBe("gpt-x")
 
+    // Auto picks the first provider with credentials (OpenAI here); a failure
+    // falls back to the extractive answer, not to another provider.
     sdk.generateText.mockRejectedValueOnce(new Error("rate limited"))
-    sdk.runtimeSend.mockResolvedValueOnce({ output: { message: { content: [{ text: "from bedrock" }] } } })
     const fallback = await runAssistantChat(env({ OPENAI_API_KEY: "sk", AWS_ACCESS_KEY_ID: "AKIA" }), { message: "q" })
-    expect(fallback.answer).toBe("from bedrock")
+    expect(fallback.model).toBeUndefined()
+    expect(fallback.answer.length).toBeGreaterThan(0)
+    expect(sdk.runtimeSend).not.toHaveBeenCalled()
+
+    sdk.runtimeSend.mockResolvedValueOnce({ output: { message: { content: [{ text: "from bedrock" }] } } })
+    const bedrock = await runAssistantChat(env({
+      OPENAI_API_KEY: "sk",
+      AWS_ACCESS_KEY_ID: "AKIA",
+      LIMETRY_ASSISTANT_PROVIDER: "bedrock",
+    }), { message: "q" })
+    expect(bedrock).toMatchObject({ answer: "from bedrock", model: DEFAULT_SONNET_BEDROCK_MODEL })
   })
 
   it("prefers Bedrock RetrieveAndGenerate for the bedrock-kb backend, with fallback on errors", async () => {
@@ -403,22 +417,29 @@ describe("prepareAssistantChatStream", () => {
       yield "x"
       yield "y"
     }
-    sdk.streamText.mockReturnValue({ textStream: text() })
+    sdk.streamText.mockReturnValue({ textStream: text(), usage: Promise.resolve({ inputTokens: 1, outputTokens: 2 }) })
     const prepared = await prepareAssistantChatStream(env({ ANTHROPIC_API_KEY: "k" }), { message: "install" })
-    expect(prepared.model).toBe("us.anthropic.claude-sonnet-5-5")
+    expect(prepared.model).toBe(DEFAULT_SONNET_ANTHROPIC_MODEL)
     expect(await collect(prepared.textStream)).toBe("xy")
     expect(prepared.fallbackAnswer.length).toBeGreaterThan(0)
   })
 
-  it("falls back to Bedrock streaming, then to no stream", async () => {
+  it("streams from Bedrock when selected, and returns no stream when the provider fails or none is set", async () => {
     sdk.streamText.mockImplementation(() => {
       throw new Error("bad model")
     })
+    const failed = await prepareAssistantChatStream(env({ OPENAI_API_KEY: "k", AWS_PROFILE: "p" }), { message: "q" })
+    expect(failed.textStream).toBeNull()
+    expect(failed.fallbackAnswer.length).toBeGreaterThan(0)
+
     async function* events() {
       yield { contentBlockDelta: { delta: { text: "bedrock" } } }
     }
     sdk.runtimeSend.mockResolvedValueOnce({ stream: events() })
-    const viaBedrock = await prepareAssistantChatStream(env({ OPENAI_API_KEY: "k", AWS_PROFILE: "p" }), { message: "q" })
+    const viaBedrock = await prepareAssistantChatStream(
+      env({ OPENAI_API_KEY: "k", AWS_PROFILE: "p", LIMETRY_ASSISTANT_PROVIDER: "bedrock" }),
+      { message: "q" },
+    )
     expect(await collect(viaBedrock.textStream)).toBe("bedrock")
 
     const none = await prepareAssistantChatStream(env(), { message: "q" })

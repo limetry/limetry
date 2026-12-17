@@ -21,7 +21,6 @@ import { createAwsProvider } from "./aws"
 import { createAzureProvider } from "./azure"
 import { createGcpProvider } from "./gcp"
 import { createServerlessProvider } from "./index"
-import { createNeonDatabase } from "./neon"
 import type { ServerlessDnsRecord, ServerlessProviderArgs } from "./types"
 
 type Created = { type: string; name: string; inputs: Record<string, unknown> }
@@ -131,23 +130,10 @@ function args(config: Parameters<typeof buildServerlessConfig>[0], extra: Partia
       databasePassword: "pw",
       decisionHmacSecret: "h",
       jwtSecret: "j",
-      neonApiKey: "neon-key",
     },
     ...extra,
   }
 }
-
-describe("createNeonDatabase", () => {
-  it("uses a configured database URL, creates a Neon project, or fails without credentials", async () => {
-    const configured = createNeonDatabase(args({}, { secrets: { ...args({}).secrets, databaseUrl: "postgres://configured" } }))
-    expect(await value(configured.connectionString)).toBe("postgres://configured")
-
-    const managed = createNeonDatabase(args({}))
-    expect(await value(managed.connectionString)).toBe("postgresql://stub/neondb")
-
-    expect(() => createNeonDatabase(args({}, { secrets: { ...args({}).secrets, neonApiKey: undefined } }))).toThrow(/requires neonApiKey/)
-  })
-})
 
 describe("createAwsProvider", () => {
   it("deploys a Lambda behind API Gateway with SQLite and no domain", async () => {
@@ -169,7 +155,7 @@ describe("createAwsProvider", () => {
   it("creates Aurora in the VPC and Route 53 records for a native DNS domain", async () => {
     const result = createAwsProvider(args({
       cloudProvider: "aws",
-      databaseProvider: "rds",
+      databaseProvider: "cloud",
       apiDomain: "api.example.com",
       dnsProvider: "native",
     }))
@@ -223,7 +209,7 @@ describe("createGcpProvider", () => {
     expect(await value(result.apiImageReference)).toBe("registry/image@sha256:abc")
     const records = await value(result.apiDnsRecords) as ServerlessDnsRecord[]
     expect(records.map((r) => r.type)).toEqual(["A", "A", "CNAME"])
-    expect(await value(result.managedDatabaseConnection)).toBe("postgresql://stub/neondb")
+    expect(result.managedDatabaseConnection).toBeUndefined()
     await settle()
     const recordSets = created.filter((r) => r.type === "gcp:dns/recordSet:RecordSet")
     expect(recordSets.map((r) => r.inputs.name)).toEqual(["api.example.com.", "api.", "api.example.com."])
@@ -262,19 +248,18 @@ describe("createAzureProvider", () => {
   })
 
   it("serves from the revision FQDN and supports a public Postgres flexible server", async () => {
-    // buildServerlessConfig only allows rds on AWS, so build the Azure config by hand.
-    const config = {
-      ...buildServerlessConfig({ cloudProvider: "aws", databaseProvider: "rds", allowPublicDatabase: true, apiImageRepository: "ghcr.io/x/api" }),
-      cloudProvider: "azure" as const,
-    }
-    const result = createAzureProvider({ ...args({ cloudProvider: "azure" }), config })
+    const result = createAzureProvider(args({
+      cloudProvider: "azure",
+      databaseProvider: "cloud",
+      allowPublicDatabase: true,
+      apiImageRepository: "ghcr.io/x/api",
+    }))
     expect(await value(result.apiUrl)).toBe("https://app.azurecontainerapps.io")
     expect(await value(result.managedDatabaseConnection)).toContain("pg.postgres.database.azure.com")
   })
 
   it("requires allowPublicDatabase for managed Postgres", () => {
-    const config = { ...buildServerlessConfig({ cloudProvider: "aws", databaseProvider: "rds" }), cloudProvider: "azure" as const }
-    expect(() => createAzureProvider({ ...args({ cloudProvider: "azure" }), config })).toThrow(/allowPublicDatabase=true/)
+    expect(() => createAzureProvider(args({ cloudProvider: "azure", databaseProvider: "cloud" }))).toThrow(/allowPublicDatabase=true/)
   })
 
   it("hands domain records to Cloudflare", () => {

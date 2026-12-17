@@ -55,13 +55,12 @@ beforeAll(async () => {
   pulumi.runtime.setAllConfig({
     "limetry-serverless:name": "lt",
     "limetry-serverless:cloudProvider": "aws",
-    "limetry-serverless:databaseProvider": "neon",
-    "limetry-serverless:databaseUrl": "postgres://neon.example/db",
+    "limetry-serverless:databaseProvider": "sqlite",
     "limetry-serverless:apiDomain": "api.example.com",
     "limetry-serverless:dnsProvider": "cloudflare",
     "limetry-serverless:jwtSecret": "configured-jwt-secret",
     "cloudflare:apiToken": "cf-token",
-  }, ["limetry-serverless:databaseUrl", "limetry-serverless:jwtSecret", "cloudflare:apiToken"])
+  }, ["limetry-serverless:jwtSecret", "cloudflare:apiToken"])
 })
 
 describe("serverless stack program", () => {
@@ -69,10 +68,10 @@ describe("serverless stack program", () => {
     const stack = await import("./index.js")
     expect(stack.cloudProvider).toBe("aws")
     expect(stack.dnsProvider).toBe("cloudflare")
-    expect(stack.databaseMode).toBe("neon")
+    expect(stack.databaseMode).toBe("sqlite")
     expect(await value(stack.apiUrl)).toBe("https://api.example.com")
-    expect(await value(stack.databaseUrl)).toBe("postgres://neon.example/db")
-    expect(await value(stack.databaseConnection)).toBe("postgres://neon.example/db")
+    expect(await value(stack.databaseUrl)).toBe("")
+    expect(await value(stack.databaseConnection)).toBe("")
     expect(stack.apiImageReference).toBe("lambda-bundle")
     await value(stack.apiDnsRecords)
     for (let i = 0; i < 10; i += 1) await new Promise((resolve) => setTimeout(resolve, 0))
@@ -80,6 +79,8 @@ describe("serverless stack program", () => {
     // Unset secrets are generated; configured ones are used as-is.
     const passwords = created.filter((r) => r.type === "random:index/randomPassword:RandomPassword").map((r) => r.name)
     expect(passwords).toEqual(expect.arrayContaining(["lt-bearerToken", "lt-decisionHmacSecret"]))
+    // SQLite needs no database password.
+    expect(passwords).not.toContain("lt-databasePassword")
     expect(passwords).not.toContain("lt-jwtSecret")
 
     const dnsRecords = created.filter((r) => r.type === "cloudflare:index/dnsRecord:DnsRecord")
