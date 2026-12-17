@@ -10,6 +10,7 @@ import {
   chatBodyJsonSchema,
   chatSuccessJsonSchema,
   errorJsonSchema,
+  flushAiTelemetry,
   prepareAssistantChatStream,
   runAssistantChat,
 } from "@limetry/assistant"
@@ -194,6 +195,7 @@ export const assistantRoutes: FastifyPluginAsync<AssistantRoutesOpts> = async (
               console.error("[api] assistant stream site-audit log failed", logError)
             }
             writeSse(reply, { type: "done" })
+            await flushAiTelemetry()
             reply.raw.end()
             return
           }
@@ -214,12 +216,14 @@ export const assistantRoutes: FastifyPluginAsync<AssistantRoutesOpts> = async (
           console.error("[api] assistant stream site-audit log failed", logError)
         }
         writeSse(reply, { type: "done" })
+        await flushAiTelemetry()
         reply.raw.end()
       } catch (error) {
         const message = error instanceof Error ? error.message : "chat_failed"
         if (reply.raw.headersSent) {
           writeSse(reply, { type: "error", message })
           writeSse(reply, { type: "done" })
+          await flushAiTelemetry()
           reply.raw.end()
           return
         }

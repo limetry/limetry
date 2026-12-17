@@ -5,7 +5,6 @@ import { join } from "node:path"
 import * as aws from "@pulumi/aws"
 import * as pulumi from "@pulumi/pulumi"
 
-import { createNeonDatabase } from "./neon"
 import type {
   ServerlessDnsRecord,
   ServerlessProviderArgs,
@@ -44,7 +43,7 @@ export function createAwsProvider(args: ServerlessProviderArgs): ServerlessProvi
   })
 
   /** VPC networking permissions used only when Aurora is enabled. */
-  const vpcExecutionPolicy = args.config.databaseProvider === "rds"
+  const vpcExecutionPolicy = args.config.databaseProvider === "cloud"
     ? new aws.iam.RolePolicyAttachment(`${args.name}-lambda-vpc-policy`, {
       policyArn: aws.iam.ManagedPolicy.AWSLambdaVPCAccessExecutionRole,
       role: lambdaRole.name,
@@ -52,19 +51,15 @@ export function createAwsProvider(args: ServerlessProviderArgs): ServerlessProvi
     : undefined
 
   /** Optional Aurora Serverless v2 database connection details. */
-  const rdsDatabase = args.config.databaseProvider === "rds"
+  const cloudDatabase = args.config.databaseProvider === "cloud"
     ? createAwsDatabase(args)
     : undefined
-  const neonDatabase = args.config.databaseProvider === "neon"
-    ? createNeonDatabase(args)
-    : undefined
-  const database = rdsDatabase ?? neonDatabase
 
   /** Lambda environment including the selected persistence configuration. */
-  const environment = database
+  const environment = cloudDatabase
     ? {
       ...args.environment,
-      DATABASE_URL: database.connectionString,
+      DATABASE_URL: cloudDatabase.connectionString,
       USE_POSTGRES_STORE: "true",
     }
     : args.environment
@@ -79,10 +74,10 @@ export function createAwsProvider(args: ServerlessProviderArgs): ServerlessProvi
     role: lambdaRole.arn,
     runtime: "nodejs22.x",
     timeout: args.config.timeoutSeconds,
-    vpcConfig: rdsDatabase
+    vpcConfig: cloudDatabase
       ? {
-        securityGroupIds: [rdsDatabase.lambdaSecurityGroup.id],
-        subnetIds: rdsDatabase.subnetIds,
+        securityGroupIds: [cloudDatabase.lambdaSecurityGroup.id],
+        subnetIds: cloudDatabase.subnetIds,
       }
       : undefined,
   }, {
@@ -199,7 +194,7 @@ export function createAwsProvider(args: ServerlessProviderArgs): ServerlessProvi
     apiUrl: args.config.apiDomain
       ? pulumi.interpolate`https://${args.config.apiDomain}`
       : api.apiEndpoint,
-    managedDatabaseConnection: rdsDatabase?.connectionString ?? neonDatabase?.connectionString,
+    managedDatabaseConnection: cloudDatabase?.connectionString,
   }
 }
 

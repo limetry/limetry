@@ -5,7 +5,7 @@
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
-import { loadAssistantEnv } from "@limetry/assistant"
+import { loadAssistantEnv, shutdownAiTelemetry } from "@limetry/assistant"
 import { loadMonorepoDotenv, seedDevVersionEnv } from "@limetry/preflight"
 import { AppVersion } from "@limetry/sdk"
 
@@ -18,6 +18,12 @@ seedDevVersionEnv(repoRoot)
 const env = loadAssistantEnv()
 const app = await createApiApp(env)
 const port = env.ASSISTANT_PORT
+
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.once(signal, () => {
+    void shutdownAiTelemetry()
+  })
+}
 
 await app.listen({ port, host: "127.0.0.1" })
 console.log(`[api] Limetry public API listening on http://127.0.0.1:${port} (${AppVersion()})`)

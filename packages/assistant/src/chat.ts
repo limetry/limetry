@@ -5,15 +5,12 @@
  * Converse / ConverseStream only (never `@ai-sdk/amazon-bedrock`).
  */
 
-import {
-  generateWithBedrockConverse,
-  streamWithBedrockConverse,
-} from "./bedrock-converse.js"
+import { generateLlmText, streamLlmText } from "./ai/client.js"
+import { resolveLlmTarget } from "./ai/models.js"
 import { enrichSources } from "./citations.js"
 import { loadCorpus, retrieveFromChunks } from "./corpus.js"
-import type { AssistantEnv } from "./env.js"
-import { hasAwsCredentials } from "./env.js"
-import { ASSISTANT_SYSTEM_PROMPT, extractiveAnswer, formatContext } from "./prompt.js"
+import { type AssistantEnv,hasAwsCredentials } from "./env.js"
+import { ASSISTANT_SYSTEM_PROMPT, extractiveAnswer } from "./prompt.js"
 import type {
   AssistantBackendName,
   AssistantChatRequest,
@@ -42,11 +39,7 @@ export function resolveAssistantBackend(env: AssistantEnv): AssistantBackendName
  * @returns True when Anthropic, OpenAI, or usable Bedrock credentials exist.
  */
 export function hasLlmProvider(env: AssistantEnv): boolean {
-  if (env.ANTHROPIC_API_KEY || env.OPENAI_API_KEY) {
-    return true
-  }
-  // Bedrock Converse uses a package default model when LIMETRY_BEDROCK_MODEL_ID is unset.
-  return hasAwsCredentials(env)
+  return resolveLlmTarget(env, "ask") !== null
 }
 
 /**
@@ -75,125 +68,6 @@ export async function retrieveSources(
   }
   const chunks = loadCorpus(env.LIMETRY_ASSISTANT_CORPUS_PATH)
   return retrieveFromChunks(message, chunks)
-}
-
-/**
- * Builds AI SDK messages for a grounded chat turn.
- *
- * @param message - User question.
- * @param sources - Retrieved evidence.
- * @param history - Optional prior turns.
- * @returns Chat messages.
- */
-function buildMessages(
-  message: string,
-  sources: AssistantSource[],
-  history: AssistantChatRequest["history"] = [],
-): Array<{ role: "user" | "assistant", content: string }> {
-  const context = formatContext(sources)
-  return [
-    ...(history ?? []).map((turn) => ({
-      role: turn.role,
-      content: turn.content,
-    })),
-    {
-      role: "user" as const,
-      content: `Question:\n${message}\n\nSources:\n${context}`,
-    },
-  ]
-}
-
-type AiSdkModel = {
-  model: unknown
-  modelId: string
-}
-
-/**
- * Resolves an AI SDK model for Anthropic or OpenAI API keys only.
- *
- * @param env - Assistant env.
- * @returns Model handle or null.
- */
-async function resolvePortableAiSdkModel(env: AssistantEnv): Promise<AiSdkModel | null> {
-  if (env.ANTHROPIC_API_KEY) {
-    const { createAnthropic } = await import("@ai-sdk/anthropic")
-    const anthropic = createAnthropic({ apiKey: env.ANTHROPIC_API_KEY })
-    const modelId = env.LIMETRY_ASSISTANT_MODEL || "us.anthropic.claude-sonnet-5-5"
-    return { model: anthropic(modelId), modelId }
-  }
-  if (env.OPENAI_API_KEY) {
-    const { createOpenAI } = await import("@ai-sdk/openai")
-    const openai = createOpenAI({ apiKey: env.OPENAI_API_KEY })
-    const modelId = env.LIMETRY_ASSISTANT_MODEL || "gpt-4o-mini"
-    return { model: openai(modelId), modelId }
-  }
-  return null
-}
-
-/**
- * Generates an answer with AI SDK (Anthropic/OpenAI) when keys are set.
- *
- * @param env - Assistant env.
- * @param message - User question.
- * @param sources - Retrieved evidence.
- * @param history - Optional prior turns.
- * @returns Model text + model id, or null.
- */
-async function generateWithPortableAiSdk(
-  env: AssistantEnv,
-  message: string,
-  sources: AssistantSource[],
-  history: AssistantChatRequest["history"] = [],
-): Promise<{ text: string, model: string } | null> {
-  const resolved = await resolvePortableAiSdkModel(env)
-  if (!resolved) {
-    return null
-  }
-  try {
-    const { generateText } = await import("ai")
-    const result = await generateText({
-      model: resolved.model as never,
-      system: ASSISTANT_SYSTEM_PROMPT,
-      messages: buildMessages(message, sources, history),
-    })
-    return { text: result.text, model: resolved.modelId }
-  } catch (error) {
-    console.warn("[assistant] AI SDK generation failed; falling back", error)
-    return null
-  }
-}
-
-/**
- * Streams an answer with AI SDK (Anthropic/OpenAI) when keys are set.
- *
- * @param env - Assistant env.
- * @param message - User question.
- * @param sources - Retrieved evidence.
- * @param history - Optional prior turns.
- * @returns Async text stream + model id, or null.
- */
-async function streamWithPortableAiSdk(
-  env: AssistantEnv,
-  message: string,
-  sources: AssistantSource[],
-  history: AssistantChatRequest["history"] = [],
-): Promise<{ textStream: AsyncIterable<string>, model: string } | null> {
-  const resolved = await resolvePortableAiSdkModel(env)
-  if (!resolved) {
-    return null
-  }
-  try {
-    const { streamText } = await import("ai")
-    const result = streamText({
-      model: resolved.model as never,
-      system: ASSISTANT_SYSTEM_PROMPT,
-      messages: buildMessages(message, sources, history),
-    })
-    return { textStream: result.textStream, model: resolved.modelId }
-  } catch (error) {
-    console.warn("[assistant] AI SDK streaming failed; falling back", error)
-    return null
-  }
 }
 
 /**
@@ -230,23 +104,21 @@ export async function runAssistantChat(
   }
 
   const sources = await retrieveSources(env, message)
-  const portable = await generateWithPortableAiSdk(env, message, sources, request.history)
-  if (portable) {
+  const generated = await generateLlmText(env, "ask", {
+    system: ASSISTANT_SYSTEM_PROMPT,
+    message,
+    sources,
+    history: request.history,
+  }).catch((error) => {
+    console.warn("[assistant] LLM generation failed; falling back", error)
+    return null
+  })
+  if (generated) {
     return {
-      answer: portable.text,
+      answer: generated.text,
       sources,
       backend,
-      model: portable.model,
-    }
-  }
-
-  const bedrock = await generateWithBedrockConverse(env, message, sources, request.history)
-  if (bedrock) {
-    return {
-      answer: bedrock.text,
-      sources,
-      backend,
-      model: bedrock.model,
+      model: generated.model,
     }
   }
 
@@ -287,24 +159,21 @@ export async function prepareAssistantChatStream(
   const backend = resolveAssistantBackend(env)
   const sources = await retrieveSources(env, message)
 
-  const portable = await streamWithPortableAiSdk(env, message, sources, request.history)
-  if (portable) {
+  const generated = await streamLlmText(env, "ask", {
+    system: ASSISTANT_SYSTEM_PROMPT,
+    message,
+    sources,
+    history: request.history,
+  }).catch((error) => {
+    console.warn("[assistant] LLM streaming failed; falling back", error)
+    return null
+  })
+  if (generated) {
     return {
       sources,
       backend,
-      model: portable.model,
-      textStream: portable.textStream,
-      fallbackAnswer: extractiveAnswer(message, sources),
-    }
-  }
-
-  const bedrock = await streamWithBedrockConverse(env, message, sources, request.history)
-  if (bedrock) {
-    return {
-      sources,
-      backend,
-      model: bedrock.model,
-      textStream: bedrock.textStream,
+      model: generated.model,
+      textStream: generated.textStream,
       fallbackAnswer: extractiveAnswer(message, sources),
     }
   }

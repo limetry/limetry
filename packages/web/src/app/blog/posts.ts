@@ -1757,14 +1757,14 @@ One gap to plan around: in Postgres mode, approvals still use an in-memory store
 | Layer | Options | Notes |
 | --- | --- | --- |
 | Compute | \`aws\`, \`gcp\`, \`azure\` | Lambda with an API Gateway HTTP API, Cloud Run, or Container Apps |
-| Database | \`neon\`, \`sqlite\`, \`rds\` | \`rds\` provisions Aurora Serverless v2 and requires \`aws\` |
+| Database | \`sqlite\`, \`cloud\` | \`cloud\` provisions Aurora, Cloud SQL, or Azure Flexible Server |
 | DNS | native, \`cloudflare\`, manual | Native means Route 53, Cloud DNS, or Azure DNS |
 
 Initialize a stack through the package wrapper. It sets compute, location, storage, scaling, and manual-DNS defaults, and leaves domains and secrets for you to set explicitly:
 
 \`\`\`bash
 cd packages/cloud
-yarn init:stack dev aws us-east-1
+yarn init:stack dev aws us-west-2
 # or: yarn init:stack dev gcp us-central1
 # or: yarn init:stack dev azure westus2
 pulumi config set apiDomain api.dev.example.com
@@ -1779,7 +1779,7 @@ On AWS, Pulumi builds the Lambda bundle before hashing the archive. On Google Cl
 
 A freshly initialized stack uses SQLite so the first \`pulumi preview\` needs no database credentials. On serverless compute, that file lives in \`/tmp\`. It is local to one instance and disappears when the instance is recycled. If the platform scales to two instances, they hold two different sets of policies and audit rows.
 
-Use that mode to check that a stack deploys. For shared, durable state, set \`databaseProvider=neon\` (managed Postgres outside your compute provider, over a pooled connection) or, on AWS, \`databaseProvider=rds\` for Aurora inside the default VPC. Aurora starts at 0.5 ACU and bills even when traffic is idle. Check current pricing before you turn it on, and note that \`pulumi destroy\` doesn't remove retained snapshots.
+Use that mode to check that a stack deploys. For shared, durable state, set \`databaseProvider=cloud\` so the selected compute provider provisions managed Postgres (Aurora Serverless v2 on AWS, Cloud SQL on GCP, or Azure Flexible Server). Aurora starts at 0.5 ACU and bills even when traffic is idle. Check current pricing before you turn it on, and note that \`pulumi destroy\` doesn't remove retained snapshots.
 
 ## Production secrets stay production-strength
 
@@ -1787,9 +1787,9 @@ Serverless deploys set a \`serverless\` runtime marker. It allows SQLite at star
 
 ## Which one to pick
 
-![One instance with a disk uses SQLite, several instances use Neon or RDS, and SQLite in serverless /tmp is a demo that loses state](/blog/2026-10-self-host-any-cloud/pick-a-store.svg "Count your instances first. The cloud provider is the second question.")
+![One instance with a disk uses SQLite, several instances use provider-managed Postgres, and SQLite in serverless /tmp is a demo that loses state](/blog/2026-10-self-host-any-cloud/pick-a-store.svg "Count your instances first. The cloud provider is the second question.")
 
-RDS makes sense when you are already on AWS and want the database in your VPC. Otherwise Neon is the shorter path to shared state.
+\`databaseProvider=cloud\` makes sense when several instances must share state. It provisions the managed Postgres offering of the compute cloud you already chose.
 
 Full environment reference: [self-hosting guide](/docs/server/self-hosting). Operations and retention: [production operations](/docs/server/operations).
 `,

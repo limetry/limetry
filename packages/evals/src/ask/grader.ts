@@ -2,14 +2,13 @@
  * Claude-as-grader for Ask Limetry answers.
  */
 
-import type Anthropic from "@anthropic-ai/sdk"
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
+import {
+  type AssistantEnv,
+  generateLlmObject,
+} from "@limetry/assistant"
 import { z } from "zod"
 
 import type { AskGrade, AskQuestion } from "./dataset.js"
-
-/** Grader model (override with `LIMETRY_EVAL_GRADER_MODEL`). */
-export const DEFAULT_GRADER_MODEL = "claude-opus-5-5"
 
 const gradeSchema = z.object({
   refused: z.boolean(),
@@ -46,42 +45,33 @@ export function formatSourcesForGrader(
 }
 
 /**
- * Grades one answer with Claude using structured output.
+ * Grades one answer with the configured centralized LLM provider.
  *
- * @param client - Anthropic client.
+ * @param env - Validated assistant environment.
  * @param question - Golden question.
  * @param answer - Assistant answer text.
  * @param sourcesBlock - Numbered sources from {@link formatSourcesForGrader}.
- * @param model - Grader model id.
  * @returns Grade.
  */
 export async function gradeAnswer(
-  client: Anthropic,
+  env: AssistantEnv,
   question: AskQuestion,
   answer: string,
   sourcesBlock: string,
-  model = DEFAULT_GRADER_MODEL,
 ): Promise<AskGrade> {
-  const response = await client.messages.parse({
-    model,
-    max_tokens: 16000,
+  const result = await generateLlmObject(env, "grader", {
     system: GRADER_SYSTEM,
-    output_config: { effort: "high", format: zodOutputFormat(gradeSchema) },
-    messages: [{
-      role: "user",
-      content: [
-        `<question scope="${question.kind}">${question.question}</question>`,
-        `<reference>${question.reference}</reference>`,
-        `<sources>\n${sourcesBlock}\n</sources>`,
-        `<answer>\n${answer}\n</answer>`,
-      ].join("\n\n"),
-    }],
+    prompt: [
+      `<question scope="${question.kind}">${question.question}</question>`,
+      `<reference>${question.reference}</reference>`,
+      `<sources>\n${sourcesBlock}\n</sources>`,
+      `<answer>\n${answer}\n</answer>`,
+    ].join("\n\n"),
+    schema: gradeSchema,
+    schemaName: "submit_ask_grade",
+    schemaDescription: "Submit the structured Ask Limetry evaluation.",
+    maxTokens: 16_000,
+    reasoningEffort: "high",
   })
-  if (response.stop_reason === "refusal") {
-    throw new Error(`grader declined: ${response.stop_details?.category ?? "unknown"}`)
-  }
-  if (!response.parsed_output) {
-    throw new Error(`grader returned no parsable output (stop_reason ${response.stop_reason})`)
-  }
-  return response.parsed_output
+  return result.object
 }

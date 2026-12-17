@@ -23,13 +23,25 @@ jobs:
     timeout-minutes: 30
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
+      LIMETRY_ASSISTANT_PROVIDER: ${{ vars.LIMETRY_ASSISTANT_PROVIDER || 'auto' }}
+      LIMETRY_ASSISTANT_MODEL: ${{ vars.LIMETRY_ASSISTANT_MODEL || '' }}
+      LIMETRY_BEDROCK_REGION: ${{ vars.LIMETRY_BEDROCK_REGION || 'us-west-2' }}
+      LIMETRY_BEDROCK_MODEL_ID: ${{ vars.LIMETRY_BEDROCK_MODEL_ID || 'us.anthropic.claude-sonnet-4-6' }}
+      LIMETRY_EVAL_GRADER_PROVIDER: ${{ vars.LIMETRY_EVAL_GRADER_PROVIDER || 'auto' }}
+      LIMETRY_EVAL_GRADER_MODEL: ${{ vars.LIMETRY_EVAL_GRADER_MODEL || 'us.anthropic.claude-sonnet-4-6' }}
+      LANGFUSE_PUBLIC_KEY: ${{ vars.LANGFUSE_PUBLIC_KEY }}
+      LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+      LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL || 'https://us.cloud.langfuse.com' }}
+      LANGFUSE_ENVIRONMENT: ci
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Skip when no API key is configured
         id: key
         run: |
-          if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "ANTHROPIC_API_KEY secret is not set; skipping Ask Limetry evals." >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$ANTHROPIC_API_KEY" ] && [ -z "$OPENAI_API_KEY" ] && [ -z "$AWS_BEARER_TOKEN_BEDROCK" ]; then
+            echo "No Ask Limetry provider credentials are configured; skipping evals." >> "$GITHUB_STEP_SUMMARY"
             echo "present=false" >> "$GITHUB_OUTPUT"
           else
             echo "present=true" >> "$GITHUB_OUTPUT"
@@ -42,7 +54,7 @@ jobs:
       - name: Build assistant and ingest corpus
         if: steps.key.outputs.present == 'true'
         run: >-
-          yarn build:sdk && yarn build:evaluate && yarn build:assistant &&
+          yarn build:sdk && yarn build:evaluate && yarn build:preflight && yarn build:assistant &&
           yarn build:sql && yarn build:shopify && yarn build:ci &&
           yarn workspace @limetry/assistant assistant:ingest
       - name: Answer and grade the golden set

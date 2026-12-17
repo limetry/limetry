@@ -30,11 +30,17 @@ and commit both files. The baseline diff shows the new decision for review.
 
 ## Ask Limetry
 
-`yarn eval:ask` needs `ANTHROPIC_API_KEY` and the ingested corpus. It runs the
-assistant with the in-memory backend, then grades each answer with
-`claude-opus-5-5` (override with `LIMETRY_EVAL_GRADER_MODEL`). A grader refusal is
-recorded as an error rather than retried on another model, so every grade comes
-from the same grader. `yarn eval:ask --limit 5` is a cheap smoke run.
+`yarn eval:ask` needs a configured provider credential and the ingested corpus.
+It runs the assistant with the in-memory backend, then grades each answer with
+`us.anthropic.claude-sonnet-4-6` by default. Anthropic, OpenAI, and AWS Bedrock
+can be selected independently for the assistant and grader with
+`LIMETRY_ASSISTANT_PROVIDER`, `LIMETRY_ASSISTANT_MODEL`,
+`LIMETRY_EVAL_GRADER_PROVIDER`, and `LIMETRY_EVAL_GRADER_MODEL`.
+
+When `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set, the run records
+per-context traces, token usage, and model cost data in Langfuse. A grader
+refusal is recorded as an error rather than retried on another model, so every
+grade comes from the same grader. `yarn eval:ask --limit 5` is a cheap smoke run.
 
 Spot-check: `yarn eval:ask:spot-check` writes `results/ask-spot-check.json` with
 10 sampled answers. Fill in each `human` block

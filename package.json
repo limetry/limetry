@@ -1,12 +1,11 @@
 {
   "name": "limetry",
-  "version": "1.2.129",
+  "version": "1.2.131",
   "private": true,
   "type": "module",
   "packageManager": "yarn@4.13.0",
   "workspaces": [
     "packages/*",
-    "!packages/pulumi-neon",
     "!packages/sdk-python",
     "examples/*"
   ],

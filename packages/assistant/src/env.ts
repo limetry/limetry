@@ -19,7 +19,10 @@ export type AssistantEnv = {
   LIMETRY_ASSISTANT_EXTRA_ROOTS?: string
   LIMETRY_ASSISTANT_PUBLIC: boolean
   LIMETRY_ASSISTANT_BEARER_TOKEN?: string
+  LIMETRY_ASSISTANT_PROVIDER: "auto" | "anthropic" | "openai" | "bedrock"
   LIMETRY_ASSISTANT_MODEL?: string
+  LIMETRY_EVAL_GRADER_PROVIDER: "auto" | "anthropic" | "openai" | "bedrock"
+  LIMETRY_EVAL_GRADER_MODEL?: string
   LIMETRY_BEDROCK_KB_ID?: string
   LIMETRY_BEDROCK_MODEL_ID?: string
   LIMETRY_BEDROCK_MODEL_ARN?: string
@@ -29,6 +32,10 @@ export type AssistantEnv = {
   LIMETRY_BEDROCK_REGION?: string
   OPENAI_API_KEY?: string
   ANTHROPIC_API_KEY?: string
+  LANGFUSE_PUBLIC_KEY?: string
+  LANGFUSE_SECRET_KEY?: string
+  LANGFUSE_BASE_URL?: string
+  LANGFUSE_ENVIRONMENT?: string
   AWS_BEARER_TOKEN_BEDROCK?: string
   AWS_ACCESS_KEY_ID?: string
   AWS_PROFILE?: string
@@ -101,7 +108,12 @@ export function loadAssistantEnv(
     LIMETRY_ASSISTANT_EXTRA_ROOTS: data.LIMETRY_ASSISTANT_EXTRA_ROOTS as string | undefined,
     LIMETRY_ASSISTANT_PUBLIC: publicRaw !== "false" && publicRaw !== false,
     LIMETRY_ASSISTANT_BEARER_TOKEN: data.LIMETRY_ASSISTANT_BEARER_TOKEN as string | undefined,
+    LIMETRY_ASSISTANT_PROVIDER: (data.LIMETRY_ASSISTANT_PROVIDER as AssistantEnv["LIMETRY_ASSISTANT_PROVIDER"])
+      || "auto",
     LIMETRY_ASSISTANT_MODEL: data.LIMETRY_ASSISTANT_MODEL as string | undefined,
+    LIMETRY_EVAL_GRADER_PROVIDER: (data.LIMETRY_EVAL_GRADER_PROVIDER as AssistantEnv["LIMETRY_EVAL_GRADER_PROVIDER"])
+      || "auto",
+    LIMETRY_EVAL_GRADER_MODEL: data.LIMETRY_EVAL_GRADER_MODEL as string | undefined,
     LIMETRY_BEDROCK_KB_ID: data.LIMETRY_BEDROCK_KB_ID as string | undefined,
     LIMETRY_BEDROCK_MODEL_ID: data.LIMETRY_BEDROCK_MODEL_ID as string | undefined,
     LIMETRY_BEDROCK_MODEL_ARN: data.LIMETRY_BEDROCK_MODEL_ARN as string | undefined,
@@ -111,6 +123,10 @@ export function loadAssistantEnv(
     LIMETRY_BEDROCK_REGION: data.LIMETRY_BEDROCK_REGION as string | undefined,
     OPENAI_API_KEY: data.OPENAI_API_KEY as string | undefined,
     ANTHROPIC_API_KEY: data.ANTHROPIC_API_KEY as string | undefined,
+    LANGFUSE_PUBLIC_KEY: data.LANGFUSE_PUBLIC_KEY as string | undefined,
+    LANGFUSE_SECRET_KEY: data.LANGFUSE_SECRET_KEY as string | undefined,
+    LANGFUSE_BASE_URL: data.LANGFUSE_BASE_URL as string | undefined,
+    LANGFUSE_ENVIRONMENT: data.LANGFUSE_ENVIRONMENT as string | undefined,
     AWS_BEARER_TOKEN_BEDROCK: data.AWS_BEARER_TOKEN_BEDROCK as string | undefined,
     AWS_ACCESS_KEY_ID: data.AWS_ACCESS_KEY_ID as string | undefined,
     AWS_PROFILE: data.AWS_PROFILE as string | undefined,

@@ -4,6 +4,7 @@
  * Optional AWS showcase path (`LIMETRY_ASSISTANT_BACKEND=bedrock-kb`).
  */
 
+import { startGenerationObservation } from "./ai/telemetry.js"
 import { bedrockRegion } from "./bedrock-converse.js"
 import type { AssistantEnv } from "./env.js"
 import type { AssistantChatResponse, AssistantSource } from "./types.js"
@@ -112,7 +113,18 @@ export async function retrieveAndGenerateBedrock(
     }
   }
 
-  const result = await client.send(new RetrieveAndGenerateCommand(input))
+  const observation = startGenerationObservation(env, {
+    context: "kb",
+    provider: "bedrock",
+    model: modelArn,
+  })
+  let result
+  try {
+    result = await client.send(new RetrieveAndGenerateCommand(input))
+  } catch (error) {
+    observation.fail(error)
+    throw error
+  }
   const sources: AssistantSource[] = (result.citations ?? []).flatMap((citation, citationIndex) => (
     (citation.retrievedReferences ?? []).map((ref, refIndex) => {
       const text = ref.content?.text ?? ""
@@ -129,10 +141,12 @@ export async function retrieveAndGenerateBedrock(
     })
   ))
 
-  return {
+  const response = {
     answer: result.output?.text ?? "",
     sources,
     backend: "bedrock-kb",
     model: modelArn,
   }
+  observation.finish(response)
+  return response
 }
