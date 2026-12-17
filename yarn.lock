@@ -3796,27 +3796,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@limetry/preflight@npm:^1.2.112":
-  version: 1.2.122
-  resolution: "@limetry/preflight@npm:1.2.122"
-  dependencies:
-    pino: "npm:^10.4.0"
-  peerDependencies:
-    "@dotenvx/dotenvx": ">=1.0.0"
-    ioredis: ^5.0.0
-    pg: ^8.0.0
-  peerDependenciesMeta:
-    "@dotenvx/dotenvx":
-      optional: true
-    ioredis:
-      optional: true
-    pg:
-      optional: true
-  checksum: 10c0/b613d4dbeec948a751a2741f727ffd125b4dfec1c535f6a4de528a551150ab6d832ad59f8f6d613e5a3b9d988dd108382c75c39582242a214341d1d3dd8377ad
-  languageName: node
-  linkType: hard
-
-"@limetry/preflight@npm:^1.2.127, @limetry/preflight@workspace:*, @limetry/preflight@workspace:packages/preflight":
+"@limetry/preflight@npm:^1.2.112, @limetry/preflight@npm:^1.2.127, @limetry/preflight@workspace:*, @limetry/preflight@workspace:packages/preflight":
   version: 0.0.0-use.local
   resolution: "@limetry/preflight@workspace:packages/preflight"
   dependencies:
