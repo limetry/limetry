@@ -1,5 +1,5 @@
 import fc from "fast-check"
-import { describe, it } from "vitest"
+import { describe, expect, it } from "vitest"
 
 import { matchesResourcePattern } from "./resource-match.js"
 
@@ -10,7 +10,7 @@ describe("matchesResourcePattern (property-based)", () => {
   it("matches a literal pattern only against the identical resource", () => {
     fc.assert(
       fc.property(fc.string(), literal, (resource, pattern) => {
-        return matchesResourcePattern(resource, pattern) === (resource === pattern)
+        expect(matchesResourcePattern(resource, pattern)).toBe(resource === pattern)
       }),
     )
   })
@@ -18,7 +18,7 @@ describe("matchesResourcePattern (property-based)", () => {
   it("matches every resource against a bare wildcard", () => {
     fc.assert(
       fc.property(fc.string(), fc.string(), (resource, suffix) => {
-        return matchesResourcePattern(resource, `*${suffix}`)
+        expect(matchesResourcePattern(resource, `*${suffix}`)).toBe(true)
       }),
     )
   })
@@ -26,7 +26,7 @@ describe("matchesResourcePattern (property-based)", () => {
   it("matches any resource that extends a wildcard pattern's prefix", () => {
     fc.assert(
       fc.property(literal, fc.string(), fc.string(), (prefix, rest, tail) => {
-        return matchesResourcePattern(`${prefix}${rest}`, `${prefix}*${tail}`)
+        expect(matchesResourcePattern(`${prefix}${rest}`, `${prefix}*${tail}`)).toBe(true)
       }),
     )
   })
@@ -35,7 +35,7 @@ describe("matchesResourcePattern (property-based)", () => {
     fc.assert(
       fc.property(literal, fc.string(), fc.string(), (prefix, resource, tail) => {
         fc.pre(!resource.startsWith(prefix))
-        return !matchesResourcePattern(resource, `${prefix}*${tail}`)
+        expect(matchesResourcePattern(resource, `${prefix}*${tail}`)).toBe(false)
       }),
     )
   })
@@ -43,7 +43,7 @@ describe("matchesResourcePattern (property-based)", () => {
   it("never throws on arbitrary input", () => {
     fc.assert(
       fc.property(fc.string(), fc.string(), (resource, pattern) => {
-        return typeof matchesResourcePattern(resource, pattern) === "boolean"
+        expect(typeof matchesResourcePattern(resource, pattern)).toBe("boolean")
       }),
     )
   })

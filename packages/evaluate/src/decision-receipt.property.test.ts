@@ -1,5 +1,5 @@
 import fc from "fast-check"
-import { describe, it } from "vitest"
+import { describe, expect, it } from "vitest"
 
 import { createDecisionReceipt, verifyDecisionReceipt } from "./decision-receipt.js"
 
@@ -20,7 +20,7 @@ describe("decision receipts (property-based)", () => {
   it("verifies every receipt it creates with the same secret", () => {
     fc.assert(
       fc.property(secret, receiptInput, (key, input) => {
-        return verifyDecisionReceipt(key, createDecisionReceipt(key, input))
+        expect(verifyDecisionReceipt(key, createDecisionReceipt(key, input))).toBe(true)
       }),
     )
   })
@@ -29,7 +29,7 @@ describe("decision receipts (property-based)", () => {
     fc.assert(
       fc.property(secret, secret, receiptInput, (key, otherKey, input) => {
         fc.pre(key !== otherKey)
-        return !verifyDecisionReceipt(otherKey, createDecisionReceipt(key, input))
+        expect(verifyDecisionReceipt(otherKey, createDecisionReceipt(key, input))).toBe(false)
       }),
     )
   })
@@ -39,7 +39,7 @@ describe("decision receipts (property-based)", () => {
       fc.property(secret, receiptInput, decision, (key, input, otherDecision) => {
         fc.pre(otherDecision !== input.decision)
         const receipt = createDecisionReceipt(key, input)
-        return !verifyDecisionReceipt(key, { ...receipt, decision: otherDecision })
+        expect(verifyDecisionReceipt(key, { ...receipt, decision: otherDecision })).toBe(false)
       }),
     )
   })
@@ -49,7 +49,7 @@ describe("decision receipts (property-based)", () => {
       fc.property(secret, receiptInput, digest, (key, input, otherDigest) => {
         fc.pre(otherDigest !== input.digest)
         const receipt = createDecisionReceipt(key, input)
-        return !verifyDecisionReceipt(key, { ...receipt, digest: otherDigest })
+        expect(verifyDecisionReceipt(key, { ...receipt, digest: otherDigest })).toBe(false)
       }),
     )
   })
@@ -58,7 +58,7 @@ describe("decision receipts (property-based)", () => {
     fc.assert(
       fc.property(secret, receiptInput, fc.integer({ min: 1, max: 1_000_000 }), (key, input, extra) => {
         const receipt = createDecisionReceipt(key, input)
-        return !verifyDecisionReceipt(key, { ...receipt, exp: receipt.exp + extra })
+        expect(verifyDecisionReceipt(key, { ...receipt, exp: receipt.exp + extra })).toBe(false)
       }),
     )
   })
@@ -69,7 +69,7 @@ describe("decision receipts (property-based)", () => {
         const receipt = createDecisionReceipt(key, input)
         const flipped = receipt.sig[position] === "0" ? "1" : "0"
         const sig = receipt.sig.slice(0, position) + flipped + receipt.sig.slice(position + 1)
-        return !verifyDecisionReceipt(key, { ...receipt, sig })
+        expect(verifyDecisionReceipt(key, { ...receipt, sig })).toBe(false)
       }),
     )
   })
