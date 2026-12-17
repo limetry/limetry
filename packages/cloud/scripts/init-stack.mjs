@@ -35,20 +35,20 @@ runPulumi(["stack", "init", stackName])
 
 const config = [
   ["cloudProvider", cloudProvider],
-  ["location", location],
   ["databaseProvider", "sqlite"],
-  ["manageDns", "false"],
   ["dnsProvider", "native"],
-  ["minInstances", "0"],
+  ["location", location],
+  ["manageDns", "false"],
   ["maxInstances", "1"],
+  ["minInstances", "0"],
 ]
-
-for (const [key, value] of config) {
-  runPulumi(["config", "set", key, value])
-}
 
 if (cloudProvider === "aws") {
   runPulumi(["config", "set", "aws:region", location])
+}
+
+for (const [key, value] of config) {
+  runPulumi(["config", "set", key, value])
 }
 
 console.log("")
