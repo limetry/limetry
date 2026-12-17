@@ -25,13 +25,14 @@ import type { AssistantChunk, AssistantSource } from "./types.js"
  */
 async function embedQuery(env: AssistantEnv, text: string): Promise<number[]> {
   if (env.OPENAI_API_KEY) {
-    return openAiEmbedding(text, env.OPENAI_API_KEY)
+    return openAiEmbedding(text, env.OPENAI_API_KEY, undefined, env)
   }
   if (env.LIMETRY_BEDROCK_EMBED_MODEL_ID) {
     return bedrockTitanEmbedding(
       text,
       env.LIMETRY_BEDROCK_EMBED_MODEL_ID,
       bedrockRegion(env),
+      env,
     )
   }
   return localHashEmbedding(text)

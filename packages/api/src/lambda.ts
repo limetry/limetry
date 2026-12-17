@@ -3,7 +3,7 @@
  */
 
 import awsLambdaFastify from "@fastify/aws-lambda"
-import { loadAssistantEnv } from "@limetry/assistant"
+import { flushAiTelemetry, loadAssistantEnv } from "@limetry/assistant"
 import type {
   APIGatewayProxyEventV2,
   APIGatewayProxyStructuredResultV2,
@@ -43,8 +43,12 @@ async function resolveHandler(): Promise<ProxyHandler> {
   await app.ready()
   cachedApp = app
   cachedHandler = async (event, context) => {
-    const result = await proxy(event, context)
-    return result as APIGatewayProxyStructuredResultV2
+    try {
+      const result = await proxy(event, context)
+      return result as APIGatewayProxyStructuredResultV2
+    } finally {
+      await flushAiTelemetry()
+    }
   }
   return cachedHandler
 }

@@ -20,7 +20,13 @@ function pct(value: number | null): string {
 export function renderAskMarkdown(
   metrics: AskMetrics,
   rows: AskResult[],
-  meta: { assistantModel?: string, graderModel: string, ranAt: string },
+  meta: {
+    assistantModel?: string
+    assistantProvider?: string
+    graderModel: string
+    graderProvider?: string
+    ranAt: string
+  },
 ): string {
   const failures = rows.filter((row) => row.grade && (
     (row.kind === "out_of_scope" && !row.grade.refused)
@@ -31,7 +37,8 @@ export function renderAskMarkdown(
   return [
     "## Ask Limetry answers",
     "",
-    `Run ${meta.ranAt}. Assistant model \`${meta.assistantModel ?? "unknown"}\`, grader \`${meta.graderModel}\`. `
+    `Run ${meta.ranAt}. Assistant \`${meta.assistantProvider ?? "unknown"}:${meta.assistantModel ?? "unknown"}\`, `
+    + `grader \`${meta.graderProvider ?? "unknown"}:${meta.graderModel}\`. `
     + `${metrics.graded} of ${rows.length} questions graded (${metrics.inScope} in scope, ${metrics.outOfScope} out of scope).`,
     "",
     "| Metric | Result |",

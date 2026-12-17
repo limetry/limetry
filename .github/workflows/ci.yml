@@ -15,6 +15,7 @@ env:
   PYTHON_VERSION: "3.12"
   DATABASE_URL: postgresql://limetry@localhost:5432/limetry
   REDIS_URL: redis://localhost:6379
+  LIMETRY_EVAL_GRADER_MODEL: ${{ vars.LIMETRY_EVAL_GRADER_MODEL || 'us.anthropic.claude-sonnet-4-6' }}
 
 jobs:
   node:
@@ -44,6 +45,7 @@ jobs:
       - name: Run TypeScript tests
         run: >-
           yarn test:preflight && yarn test:sdk && yarn test:server && yarn test:cli &&
+          yarn workspace @limetry/assistant test &&
           yarn workspace @limetry/ci test &&
           yarn workspace @limetry/sql test &&
           yarn workspace @limetry/shopify test &&
