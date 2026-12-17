@@ -1,0 +1,47 @@
+name: CodeQL
+
+# Static analysis (OpenSSF Scorecard SAST). Runs on PRs, pushes to main and
+# weekly so new queries catch older code.
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+    branches: ['main']
+  schedule:
+    - cron: '27 5 * * 1'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read  # Read workflow run metadata.
+      contents: read  # Check out the code.
+      security-events: write  # Upload results to code scanning.
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, javascript-typescript, python]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3  # v4.39.6
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3  # v4.39.6
+        with:
+          category: /language:${{ matrix.language }}

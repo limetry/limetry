@@ -57,3 +57,30 @@ updates:
         applies-to: security-updates
         patterns:
           - "*"
+
+  # Hash-pinned tool requirements used by CI and publish workflows
+  # (OpenSSF Scorecard Pinned-Dependencies). Regenerate with the uv command
+  # at the top of each .txt file.
+  - package-ecosystem: "pip"
+    directory: "/.github/requirements"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 1
+    groups:
+      ci-python-tools:
+        applies-to: version-updates
+        patterns:
+          - "*"
+      ci-python-tools-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # Keeps the digest-pinned base image in packages/server/Dockerfile fresh.
+  - package-ecosystem: "docker"
+    directory: "/packages/server"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 1
