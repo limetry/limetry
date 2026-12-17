@@ -1,1 +1,4 @@
 build
+# Build backend for packages/sdk-python (pyproject build-system.requires).
+# publish-pypi.yml builds with --no-isolation so this hashed copy is used.
+hatchling>=1.25
