@@ -5,12 +5,10 @@
     "build": "tsc -p tsconfig.json",
     "build:lambda": "yarn workspace @limetry/server build:lambda",
     "init:stack": "node scripts/init-stack.mjs",
-    "prepreview": "yarn build:lambda",
-    "preup": "yarn build:lambda",
-    "preview": "pulumi preview",
+    "preview": "node scripts/prepare-neon-provider.mjs && yarn build:lambda && pulumi preview",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "up": "pulumi up"
+    "up": "node scripts/prepare-neon-provider.mjs && yarn build:lambda && pulumi up"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
