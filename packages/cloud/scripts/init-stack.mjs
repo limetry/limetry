@@ -11,7 +11,7 @@ if (!stackName || stackName.startsWith("-")) {
 }
 
 const defaultLocations = {
-  aws: "us-east-1",
+  aws: "us-west-2",
   gcp: "us-central1",
   azure: "westus2",
 }

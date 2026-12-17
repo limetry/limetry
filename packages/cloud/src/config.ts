@@ -193,7 +193,7 @@ export function buildServerlessConfig(values: {
     neonDatabaseName: values.neonDatabaseName?.trim() || values.databaseName?.trim() || "limetry",
     neonOrgId: values.neonOrgId?.trim() || undefined,
     neonProjectName: values.neonProjectName?.trim() || "limetry-serverless",
-    neonRegion: values.neonRegion?.trim() || "aws-us-east-1",
+    neonRegion: values.neonRegion?.trim() || "aws-us-west-2",
     neonRoleName: values.neonRoleName?.trim() || values.databaseUsername?.trim() || "limetry",
     managedDatabase: databaseProvider !== "sqlite",
     maxInstances,

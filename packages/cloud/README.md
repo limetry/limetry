@@ -12,7 +12,7 @@ compute providers:
 - Azure Container Apps
 
 Select exactly one provider with `cloudProvider`. New stacks use AWS in
-`us-east-1` unless you choose another provider and location.
+`us-west-2` unless you choose another provider and location.
 
 ## Monorepo install
 
@@ -31,7 +31,7 @@ Use the package wrapper to initialize a stack and apply safe defaults:
 
 ```sh
 cd packages/cloud
-yarn init:stack dev aws us-east-1
+yarn init:stack dev aws us-west-2
 # or: yarn init:stack dev gcp us-central1
 # or: yarn init:stack dev azure westus2
 ```
@@ -57,7 +57,7 @@ The code default is Neon Serverless Postgres:
 
 ```text
 databaseProvider=neon
-neonRegion=aws-us-east-1
+neonRegion=aws-us-west-2
 NODE_ENV=serverless
 ```
 
@@ -105,7 +105,7 @@ Azure adapters build and push the API container from
 aws login
 aws sts get-caller-identity
 cd packages/cloud
-yarn init:stack dev aws us-east-1
+yarn init:stack dev aws us-west-2
 pulumi config set apiDomain api.dev.example.com
 pulumi config set apiDomainZone example.com
 pulumi config set cloudProvider aws
@@ -190,7 +190,7 @@ pulumi config set bedrockKbId YOUR_KB_ID
 pulumi config set bedrockModelId us.anthropic.claude-sonnet-4-6
 pulumi config set bedrockEmbedModelId amazon.titan-embed-text-v2:0
 pulumi config set bedrockGuardrailId YOUR_GUARDRAIL_ID
-pulumi config set bedrockRegion us-east-1
+pulumi config set bedrockRegion us-west-2
 pulumi config set --secret openaiApiKey YOUR_OPENAI_API_KEY
 pulumi config set --secret anthropicApiKey YOUR_ANTHROPIC_API_KEY
 ```
@@ -307,7 +307,7 @@ does not delete an existing image repository configured with
     Follow the prompts to set your:
     - Project name
     - Project description
-    - AWS region (defaults to `us-east-1`)
+    - AWS region (defaults to `us-west-2`)
 
  2. Preview and deploy your infrastructure:
 
@@ -334,7 +334,7 @@ does not delete an existing image repository configured with
 
  | Key           | Description                             | Default     |
  | ------------- | --------------------------------------- | ----------- |
- | `aws:region`  | The AWS region to deploy resources into | `us-east-1` |
+ | `aws:region`  | The AWS region to deploy resources into | `us-west-2` |
 
  Use `pulumi config set <key> <value>` to customize configuration.
 

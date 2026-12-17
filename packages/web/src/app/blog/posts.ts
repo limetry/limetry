@@ -1764,7 +1764,7 @@ Initialize a stack through the package wrapper. It sets compute, location, stora
 
 \`\`\`bash
 cd packages/cloud
-yarn init:stack dev aws us-east-1
+yarn init:stack dev aws us-west-2
 # or: yarn init:stack dev gcp us-central1
 # or: yarn init:stack dev azure westus2
 pulumi config set apiDomain api.dev.example.com
