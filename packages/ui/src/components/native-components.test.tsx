@@ -264,7 +264,9 @@ describe("native ContactForm", () => {
   }
 
   function placeholders(): string[] {
-    return [...container.querySelectorAll("input, textarea")].map((el) => el.getAttribute("placeholder") ?? "")
+    return Array.from(container.querySelectorAll("input, textarea")).map(
+      (el) => el.getAttribute("placeholder") ?? "",
+    )
   }
 
   it("submits trimmed values and shows success", async () => {
@@ -275,7 +277,7 @@ describe("native ContactForm", () => {
     await type(emailPh!, "ada@example.com")
     await type(companyPh!, "  ")
     await type(messagePh!, "Hello")
-    await press([...container.querySelectorAll("button")].at(-1))
+    await press(Array.from(container.querySelectorAll("button")).at(-1))
     expect(onSubmit).toHaveBeenCalledWith({
       name: "Ada", email: "ada@example.com", company: undefined, message: "Hello", source: "footer",
     })
@@ -284,11 +286,11 @@ describe("native ContactForm", () => {
 
   it("shows submit errors", async () => {
     await render(<ContactForm onSubmit={vi.fn().mockRejectedValue(new Error("Rate limited"))} compact />)
-    await press([...container.querySelectorAll("button")].at(-1))
+    await press(Array.from(container.querySelectorAll("button")).at(-1))
     expect(container.textContent).toContain("Rate limited")
 
     await render(<ContactForm key="2" onSubmit={vi.fn().mockRejectedValue("nope")} />)
-    await press([...container.querySelectorAll("button")].at(-1))
+    await press(Array.from(container.querySelectorAll("button")).at(-1))
     expect(container.textContent).toContain("Could not send your message")
   })
 })
