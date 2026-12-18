@@ -148,11 +148,17 @@ export const LandingPage: FC<LandingPageProps> = ({
                   <h3>1. Create a token</h3>
                   <ol>
                     <li>Install the CLI: <code>npm i -g @limetry/cli</code></li>
-                    <li>Run <code>limetry setup</code></li>
+                    <li>
+                      Run <code>limetry setup</code> (opens limetry.com — sign up or sign in)
+                    </li>
                     <li>
                       Create a token with
                       {" "}
                       <code>limetry token create --name mcp --scopes policy:evaluate actions:record</code>
+                    </li>
+                    <li>
+                      Use the secret as <code>LIMETRY_API_KEY</code> (stdio) or paste it on the
+                      OAuth consent page (remote)
                     </li>
                   </ol>
                 </article>

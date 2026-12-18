@@ -16,16 +16,22 @@ list privacy-safe audit events, and upsert action policies.
 
 ## Get started (Cloud token)
 
+New accounts sign up during setup; existing accounts sign in.
+
 ```bash
 npm install -g @limetry/cli
-limetry setup                                          # Cloud → limetry.com sign-in
+limetry setup                                          # Opens limetry.com — sign up or sign in
 limetry token create --name mcp --scopes policy:evaluate actions:record
 ```
 
+Copy the printed secret into your MCP host as `LIMETRY_API_KEY` (stdio env) or
+`Authorization: Bearer <token>` (remote custom connectors). Claude directory /
+OAuth clients paste the same token on the consent page instead of setting a header.
+
 ## Quickstart (stdio)
 
-1. Put the token in your MCP host as `LIMETRY_API_KEY` (Cloud API default
-   `https://api.limetry.com`).
+1. Put the token from `limetry token create` in your MCP host as `LIMETRY_API_KEY`
+   (Cloud API default `https://api.limetry.com`).
 2. Run `npx -y @limetry/mcp` from the host configuration.
 3. Ask the agent to call `limetry_evaluate` before irreversible tool calls; enforce deny in the loop.
 4. Call `limetry_record_action` after execute/skip/block.
