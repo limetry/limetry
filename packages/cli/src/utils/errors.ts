@@ -1,7 +1,7 @@
 /**
  * CLI error text and cancellation handling.
  *
- * Network failures from `node-fetch` sometimes end with `reason:` and an empty
+ * Network failures from `fetch` sometimes end with `reason:` and an empty
  * system message. Prompt cancellation throws `ExitPromptError` from the
  * readline SIGINT listener, which otherwise prints a stack trace.
  */
@@ -15,7 +15,7 @@ const PROMPT_CANCEL_NAMES = new Set([
   "ExitPromptError",
 ])
 
-/** Node system fields copied onto `node-fetch` `FetchError`. */
+/** Node system fields sometimes present on failed `fetch` / TypeError causes. */
 type SystemErrorFields = {
   code?: unknown
   erroredSysCall?: unknown
@@ -37,7 +37,7 @@ export function isUserCancellation(error: unknown): boolean {
 /**
  * Builds a non-empty explanation for a failed CLI request.
  *
- * When `node-fetch` reports `reason:` with no message, the system `code`
+ * When `fetch` reports `reason:` with no message, the system `code`
  * (for example `ECONNREFUSED`) is appended.
  *
  * @param error - Caught request or command error.
