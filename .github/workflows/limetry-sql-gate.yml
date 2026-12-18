@@ -20,7 +20,7 @@ env:
 jobs:
   evaluate:
     name: Allow SELECT, deny DROP and DELETE
-    runs-on: ubuntu-latest
+    runs-on: codebuild-infra-aws-ops-gha-limetry-${{ github.run_id }}-${{ github.run_attempt }}
     services:
       postgres:
         image: postgres:16

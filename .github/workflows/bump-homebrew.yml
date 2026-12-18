@@ -21,7 +21,7 @@ permissions:
 jobs:
   bump:
     name: Bump limetry/homebrew-tap
-    runs-on: ubuntu-latest
+    runs-on: codebuild-infra-aws-ops-gha-limetry-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - name: Resolve version
         id: version

@@ -16,7 +16,7 @@ env:
 jobs:
   verify:
     name: Build and test all packages
-    runs-on: ubuntu-latest
+    runs-on: codebuild-infra-aws-ops-gha-limetry-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
@@ -72,7 +72,7 @@ jobs:
     name: Publish @limetry/${{ matrix.package }}
     needs: verify
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: codebuild-infra-aws-ops-gha-limetry-${{ github.run_id }}-${{ github.run_attempt }}
     permissions:
       contents: read
       id-token: write

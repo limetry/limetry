@@ -26,7 +26,7 @@ permissions: {}
 jobs:
   analysis:
     name: 'Scorecard analysis'
-    runs-on: ubuntu-latest
+    runs-on: codebuild-infra-aws-ops-gha-limetry-${{ github.run_id }}-${{ github.run_attempt }}
     # Scorecard only supports the default branch.
     if: ${{ github.event.repository.default_branch == github.ref_name }}
     permissions:
