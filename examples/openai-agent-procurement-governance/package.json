@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@limetry/sdk": "workspace:*",
-    "openai": "^7.74.0"
+    "openai": "^7.74.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

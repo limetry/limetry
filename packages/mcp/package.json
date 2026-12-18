@@ -50,13 +50,13 @@
   },
   "dependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
-    "@hono/node-server": "^2.1.11",
+    "@hono/node-server": "^2.1.13",
     "@limetry/preflight": "^1.2.134",
     "@limetry/sdk": "^1.2.134",
     "@limetry/ui": "^1.2.134",
     "@modelcontextprotocol/hono": "^2.0.2",
     "@modelcontextprotocol/server": "^2.5.0",
-    "hono": "^4.13.23",
+    "hono": "^5.0.3",
     "pino": "^10.4.0",
     "pkce-challenge": "^6.0.1",
     "zod": "^4.6.7"
