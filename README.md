@@ -99,12 +99,13 @@ you prefer; these examples use npm.
 
 ```bash
 npm install -g @limetry/cli
+# or: brew install limetry/tap/limetry
 npm install @limetry/sdk
 npx -y @limetry/mcp
 pip install limetry
 ```
 
-Use [INSTALL.md](INSTALL.md) for local source development, self-hosting, and
+Use [INSTALL.md](INSTALL.md) for Homebrew details, local source development, self-hosting, and
 the distribution matrix. A cloned repository is a Yarn Berry 4.13 workspace:
 run `corepack enable` and `yarn install`, then use Yarn for its workspace
 scripts. npm, Yarn, and pnpm are interchangeable when installing the published

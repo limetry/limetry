@@ -10,7 +10,8 @@ channel as "available" when it actually works today.
 | --- | --- | --- |
 | Agent developer (TypeScript) | `@limetry/sdk` | `npm install @limetry/sdk` |
 | Agent developer (Python) | `limetry` | `pip install limetry` |
-| Terminal user | `@limetry/cli` | `npm install -g @limetry/cli` |
+| Terminal user (npm) | `@limetry/cli` | `npm install -g @limetry/cli` |
+| Terminal user (Homebrew) | `limetry` | `brew install limetry/tap/limetry` |
 | MCP user (Claude/Cursor) | `@limetry/mcp` | `npx -y @limetry/mcp` |
 | Operator (self-hosting) | `@limetry/server` | From source or Docker (`packages/server/Dockerfile`) |
 
@@ -23,7 +24,7 @@ channel as "available" when it actually works today.
 | PyPI | **Published** | `pip install limetry`; releases use `.github/workflows/publish-pypi.yml` |
 | conda-forge | **Published** | `conda install -c conda-forge limetry` (after first PyPI release; see `packages/sdk-python/conda-forge/`) |
 | Docker (server) | **Available** | `packages/server/Dockerfile` |
-| Homebrew (macOS / Linuxbrew) | Planned — next | Formula wrapping the npm package or release tarball |
+| Homebrew (macOS / Linuxbrew) | **Available** | `brew install limetry/tap/limetry` via [`limetry/homebrew-tap`](https://github.com/limetry/homebrew-tap) |
 | Standalone binaries (GitHub Releases) | Planned — next | Node SEA multi-arch builds |
 | winget / Scoop / Chocolatey (Windows) | Planned | Requires release binaries first |
 | deb / rpm (Linux) | Planned | Based on demand, after binaries |
@@ -38,9 +39,32 @@ For an MCP host, `npx` can be replaced with `yarn dlx` or `pnpm dlx`.
 
 ```bash
 npm install -g @limetry/cli
+# or: brew install limetry/tap/limetry
 npm install @limetry/sdk
 npx -y @limetry/mcp
 pip install limetry
+```
+
+### Homebrew (macOS / Linuxbrew)
+
+```bash
+brew install limetry/tap/limetry
+brew upgrade limetry
+limetry --version
+```
+
+The formula lives in [`limetry/homebrew-tap`](https://github.com/limetry/homebrew-tap)
+and installs the published `@limetry/cli` npm package. A bare
+`brew install limetry` (no tap path) needs acceptance into
+[homebrew-core](https://github.com/Homebrew/homebrew-core), which requires
+Homebrew's [notability](https://docs.brew.sh/Acceptable-Formulae) bar
+(typically ≥75 GitHub stars). Until then, use the tap above.
+
+If Homebrew asks you to trust the tap first (newer Homebrew tap-trust rules):
+
+```bash
+brew trust limetry/tap
+brew install limetry/tap/limetry
 ```
 
 For an adapter, install only what you use:
@@ -77,7 +101,7 @@ workspace protocols, resolutions, package extensions, and the committed
 ### macOS and Linux
 
 ```bash
-git clone https://github.com/limetrydev/limetry.git
+git clone https://github.com/limetry/limetry.git
 cd limetry
 ```
 
@@ -105,7 +129,7 @@ Limetry builds on Windows with Node.js 20+ and Yarn Berry 4.13. Use PowerShell
 or Git Bash:
 
 ```powershell
-git clone https://github.com/limetrydev/limetry.git
+git clone https://github.com/limetry/limetry.git
 cd limetry
 ```
 
@@ -227,7 +251,7 @@ secrets — see the Core Pulumi project in
 
 1. **GitHub Release binaries** — self-contained CLI executables (macOS arm64/x64, Linux arm64/x64,
    Windows x64) built with Node SEA.
-2. **Homebrew** — `brew install limetrydev/tap/limetry`, wrapping the release artifacts.
+2. **homebrew-core** — submit once notability clears so users can run plain `brew install limetry`.
 3. **Windows package managers** — winget and Scoop manifests referencing the release binaries.
 4. **Linux packages** — deb/rpm via nfpm if operator demand warrants it.
 

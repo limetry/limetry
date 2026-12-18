@@ -363,7 +363,7 @@
       "id": "ask-038",
       "kind": "in_scope",
       "question": "Is Homebrew installation available?",
-      "reference": "Not yet. Homebrew is planned (next); npm, PyPI, conda-forge and Docker are available today.",
+      "reference": "Yes. `brew install limetry/tap/limetry` from limetry/homebrew-tap. Plain `brew install limetry` needs homebrew-core acceptance later.",
       "sources": [
         "INSTALL.md"
       ]
