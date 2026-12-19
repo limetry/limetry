@@ -26,7 +26,9 @@ permissions: {}
 jobs:
   analysis:
     name: 'Scorecard analysis'
-    runs-on: codebuild-infra-aws-ops-gha-limetry-${{ github.run_id }}-${{ github.run_attempt }}
+    # Scorecard API only accepts GitHub-hosted Ubuntu runners when publishing.
+    # https://github.com/ossf/scorecard-action#workflow-restrictions
+    runs-on: ubuntu-latest
     # Scorecard only supports the default branch.
     if: ${{ github.event.repository.default_branch == github.ref_name }}
     permissions:
