@@ -94,7 +94,7 @@
     "jsonwebtoken": "^9.0.3",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
-    "typedoc": "^0.28.20",
+    "typedoc": "patch:typedoc@npm%3A0.28.20#~/.yarn/patches/typedoc-npm-0.28.20-92d0a89709.patch",
     "typedoc-plugin-markdown": "^4.14.1",
     "typescript": "^5.8.2",
     "typescript-eslint": "^8.75.0",

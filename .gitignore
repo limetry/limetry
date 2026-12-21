@@ -1,6 +1,8 @@
 target/
 limetry-wt-*/
 /.yarn/*
+!/.yarn/patches
+!/.yarn/patches/**
 !/.yarn/releases
 !/.yarn/releases/**
 **/.next
