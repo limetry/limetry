@@ -8,6 +8,7 @@
 [![PyPI](https://img.shields.io/pypi/v/limetry)](https://pypi.org/project/limetry/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Discord](https://img.shields.io/badge/Discord-community-5865F2?logo=discord&logoColor=white)](https://discord.gg/VxUWz7cZP)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18481/badge)](https://www.bestpractices.dev/projects/18481)
 
 Limetry is open-source **agent action governance**. Before an irreversible tool
 runs, your agent submits an action intent. The server checks it against your
