@@ -58,5 +58,7 @@ flag_management:
       paths: [packages/cloud/**]
     - name: assistant
       paths: [packages/assistant/**]
+    - name: mcp
+      paths: [packages/mcp/**]
     - name: web
       paths: [packages/web/**]

@@ -1,0 +1,21 @@
+name: Upload Codecov flag
+description: Upload one package lcov report to Codecov with its monorepo flag.
+inputs:
+  package:
+    description: Codecov flag and upload name
+    required: true
+  file:
+    description: Path to the package lcov.info file
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Upload ${{ inputs.package }} coverage to Codecov
+      uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
+      with:
+        use_oidc: true
+        files: ${{ inputs.file }}
+        flags: ${{ inputs.package }}
+        name: ${{ inputs.package }}
+        fail_ci_if_error: false
+        verbose: true

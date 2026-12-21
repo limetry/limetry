@@ -131,57 +131,76 @@ jobs:
       contents: read
       # OIDC upload via the Codecov GitHub App (no CODECOV_TOKEN required).
       id-token: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - package: sdk
-            file: packages/sdk/coverage/lcov.info
-          - package: sdk-python
-            file: packages/sdk-python/coverage/lcov.info
-          - package: server
-            file: packages/server/coverage/lcov.info
-          - package: cli
-            file: packages/cli/coverage/lcov.info
-          - package: ci
-            file: packages/ci/coverage/lcov.info
-          - package: sql
-            file: packages/sql/coverage/lcov.info
-          - package: shopify
-            file: packages/shopify/coverage/lcov.info
-          - package: preflight
-            file: packages/preflight/coverage/lcov.info
-          - package: evaluate
-            file: packages/evaluate/coverage/lcov.info
-          - package: ui
-            file: packages/ui/coverage/lcov.info
-          - package: db
-            file: packages/db/coverage/lcov.info
-          - package: api
-            file: packages/api/coverage/lcov.info
-          - package: cloud
-            file: packages/cloud/coverage/lcov.info
-          - package: assistant
-            file: packages/assistant/coverage/lcov.info
-          - package: mcp
-            file: packages/mcp/coverage/lcov.info
-          - package: web
-            file: packages/web/coverage/lcov.info
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Download coverage artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           name: coverage-lcov
-      - name: Upload ${{ matrix.package }} coverage to Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
+      - uses: ./.github/actions/upload-codecov
         with:
-          use_oidc: true
-          files: ${{ matrix.file }}
-          flags: ${{ matrix.package }}
-          name: ${{ matrix.package }}
-          fail_ci_if_error: false
-          verbose: true
+          package: sdk
+          file: packages/sdk/coverage/lcov.info
+      - uses: ./.github/actions/upload-codecov
+        with:
+          package: sdk-python
+          file: packages/sdk-python/coverage/lcov.info
+      - uses: ./.github/actions/upload-codecov
+        with:
+          package: server
+          file: packages/server/coverage/lcov.info
+      - uses: ./.github/actions/upload-codecov
+        with:
+          package: cli
+          file: packages/cli/coverage/lcov.info
+      - uses: ./.github/actions/upload-codecov
+        with:
+          package: ci
+          file: packages/ci/coverage/lcov.info
+      - uses: ./.github/actions/upload-codecov
+        with:
+          package: sql
+          file: packages/sql/coverage/lcov.info
+      - uses: ./.github/actions/upload-codecov
+        with:
+          package: shopify
+          file: packages/shopify/coverage/lcov.info
+      - uses: ./.github/actions/upload-codecov
+        with:
+          package: preflight
+          file: packages/preflight/coverage/lcov.info
+      - uses: ./.github/actions/upload-codecov
+        with:
+          package: evaluate
+          file: packages/evaluate/coverage/lcov.info
+      - uses: ./.github/actions/upload-codecov
+        with:
+          package: ui
+          file: packages/ui/coverage/lcov.info
+      - uses: ./.github/actions/upload-codecov
+        with:
+          package: db
+          file: packages/db/coverage/lcov.info
+      - uses: ./.github/actions/upload-codecov
+        with:
+          package: api
+          file: packages/api/coverage/lcov.info
+      - uses: ./.github/actions/upload-codecov
+        with:
+          package: cloud
+          file: packages/cloud/coverage/lcov.info
+      - uses: ./.github/actions/upload-codecov
+        with:
+          package: assistant
+          file: packages/assistant/coverage/lcov.info
+      - uses: ./.github/actions/upload-codecov
+        with:
+          package: mcp
+          file: packages/mcp/coverage/lcov.info
+      - uses: ./.github/actions/upload-codecov
+        with:
+          package: web
+          file: packages/web/coverage/lcov.info
 
   python:
     runs-on: codebuild-infra-aws-ops-gha-limetry-${{ github.run_id }}-${{ github.run_attempt }}

@@ -35,6 +35,16 @@ runs:
         cache: yarn
         cache-dependency-path: ${{ inputs.cache-dependency-path }}
 
+    - name: Restore node_modules
+      if: inputs.install == 'true'
+      id: node-modules-cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      with:
+        path: |
+          node_modules
+          .yarn/install-state.gz
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-node${{ inputs.node-version }}-${{ hashFiles(inputs.cache-dependency-path, '.yarnrc.yml', '.yarn/patches/**') }}
+
     - name: Remove macOS metadata from checkout
       if: inputs.remove-ds-store == 'true'
       shell: bash
@@ -49,3 +59,12 @@ runs:
       if: inputs.install == 'true' && inputs.focus-publish == 'true'
       shell: bash
       run: bash scripts/yarn-focus-publish.sh
+
+    - name: Save node_modules
+      if: inputs.install == 'true' && inputs.focus-publish != 'true' && steps.node-modules-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      with:
+        path: |
+          node_modules
+          .yarn/install-state.gz
+        key: ${{ steps.node-modules-cache.outputs.cache-primary-key }}
