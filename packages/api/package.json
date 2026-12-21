@@ -27,7 +27,7 @@
     "typecheck": "yarn run -T tsgo -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.1192.0",
+    "@aws-sdk/client-dynamodb": "^3.1193.0",
     "@fastify/aws-lambda": "^6.4.2",
     "@fastify/swagger": "^9.10.0",
     "@limetry/assistant": "^1.2.134",
