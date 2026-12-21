@@ -37,6 +37,12 @@ yarn test:examples:python
 - Run `python packages/sdk-python/scripts/embed_build_info.py` before publish
 - Tests: `pytest packages/sdk-python/tests` (also `yarn test:sdk:python`)
 - Example tests: `yarn test:examples:python`
+- Lint:
+
+```bash
+python -m ruff check packages/sdk-python examples \
+  --exclude examples/chatgpt-custom-gpt-payment-governance
+```
 
 ### TypeScript
 
@@ -45,7 +51,7 @@ yarn test:examples:python
 - No inline comments — comments go on the line above and explain intent, not mechanics
 - Imports grouped and alphabetized (built-ins, external, aliases)
 - Explicit return types on exported functions
-- Run `yarn typecheck` in every workspace you touch before pushing
+- Run `yarn lint` and `yarn typecheck` in every workspace you touch before pushing
 
 ### Security-Sensitive Code
 
@@ -62,6 +68,19 @@ Every behavioral change needs a test. Test descriptions start with a verb
 (`it("rejects http_post when denied by policy")`). Aim to keep coverage at or above the current
 baseline for touched packages.
 
+Run the suites that match your change:
+
+```bash
+yarn lint
+yarn typecheck
+yarn test:sdk
+yarn test:server
+yarn test:cli
+yarn test:sdk:python
+```
+
+CI runs the same lint, typecheck, and test jobs on every pull request to `main`.
+
 ### Coverage (Codecov)
 
 CI collects per-package `lcov` reports (`yarn coverage:collect`) and uploads them to Codecov with
@@ -69,8 +88,19 @@ monorepo flags from a single `codecov` job. Maintainers: add a `CODECOV_TOKEN` r
 (Codecov GitHub app / upload token) so the `codecov` job can publish. Badges in README files read
 from the `main` branch once uploads succeed.
 
+## Issues and discussion
+
+- Bugs and enhancements: https://github.com/limetry/limetry/issues
+- Questions: https://github.com/limetry/limetry/discussions
+- Vulnerabilities: follow [SECURITY.md](SECURITY.md). Do not file a public issue.
+
 ## Pull Requests
 
+Limetry uses pull requests. `main` keeps every commit between release tags, so
+review happens on the branch history and on the PR before merge.
+
 - One logical change per PR when practical
+- Add or update tests for behavioral changes
 - Update docs when you change public APIs (README, USAGE, website quick-start)
+- Update [CHANGELOG.md](CHANGELOG.md) under Unreleased when the change is user-facing
 - Link related issues

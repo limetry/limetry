@@ -171,7 +171,11 @@ limetry audit tail
 Docs: [Architecture and data dictionary](packages/web/content/docs/server/architecture.mdx) ·
 [Server package](packages/server/README.md) ·
 [CI](packages/web/content/docs/ci/index.mdx) · [SQL](packages/web/content/docs/sql/index.mdx) ·
-[Shopify](packages/web/content/docs/shopify/index.mdx) · [USAGE.md](USAGE.md) · [SECURITY.md](SECURITY.md)
+[Shopify](packages/web/content/docs/shopify/index.mdx) · [USAGE.md](USAGE.md) ·
+[CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md)
+
+Bugs and feature requests go to [GitHub Issues](https://github.com/limetry/limetry/issues).
+Questions go to [Discussions](https://github.com/limetry/limetry/discussions).
 
 ## Publishing npm packages
 
@@ -338,7 +342,10 @@ Set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, and
 | Script | Description |
 | --- | --- |
 | `yarn lint` | Root flat ESLint (`eslint.config.mjs`) across packages/examples |
+| `python -m ruff check packages/sdk-python examples` | Python SDK and example lint |
 | `yarn typecheck` | Parallel native TypeScript check (`tsgo`) across all packages and examples |
+| `yarn test:sdk` / `yarn test:server` / `yarn test:cli` | TypeScript package tests |
+| `yarn test:sdk:python` | Python SDK tests (`pytest`) |
 | `yarn docs:api` | TypeDoc Markdown under `docs/api/` (gitignored) |
 | `yarn docs:api:watch` | TypeDoc watch mode |
 | `yarn docs:check` | TypeDoc + OpenAPI sync/validate (release gate) |

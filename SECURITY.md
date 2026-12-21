@@ -6,8 +6,9 @@ Limetry is released. Security fixes land on `main` and in the most recent releas
 
 ## Reporting a Vulnerability
 
-Please report vulnerabilities privately — do not open a public issue.
+Please report vulnerabilities privately. Do not open a public issue.
 
+- GitHub private advisory: https://github.com/limetry/limetry/security/advisories/new
 - Email: security@limetry.org
 - Include reproduction steps, affected component(s), and impact assessment if possible.
 
@@ -55,7 +56,9 @@ Documented, intentional limitations that do not need a report:
 ## Cryptography (what remains)
 
 - TLS in transit
-- Password / API token hashing at rest
+- Password hashing at rest uses bcrypt (cost 12) with a per-user salt. A leftover
+  SHA-256 verify path exists only for hashes stored before bcrypt. API tokens are
+  stored as SHA-256 digests of high-entropy secrets, not as passwords.
 - HMAC-SHA256 decision receipts
 - Optional short-lived JWT for user sessions
 - Optional Ed25519 artifacts on the legacy payment authorize path
