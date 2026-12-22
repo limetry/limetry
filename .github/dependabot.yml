@@ -5,6 +5,13 @@ updates:
   # per-package PRs (see historical /apps/web and /apps/api PRs).
   - package-ecosystem: "npm"
     directory: "/"
+    ignore:
+      - dependency-name: "eslint"
+        versions: [">= 10"]
+      - dependency-name: "@eslint/js"
+        versions: [">= 10"]
+      - dependency-name: "typescript"
+        versions: [">= 7"]
     schedule:
       interval: "weekly"
       day: "monday"
