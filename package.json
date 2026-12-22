@@ -79,7 +79,7 @@
   "devDependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
     "@eslint/js": "^9.39.5",
-    "@next/eslint-plugin-next": "16.5.1",
+    "@next/eslint-plugin-next": "16.5.3",
     "@types/jsonwebtoken": "^9.0.10",
     "@typescript/native-preview": "^7.0.0-dev.20260707.2",
     "@vitest/coverage-v8": "5.1.2",
@@ -96,9 +96,9 @@
     "tsx": "^4.23.16",
     "typedoc": "patch:typedoc@npm%3A0.28.20#~/.yarn/patches/typedoc-npm-0.28.20-92d0a89709.patch",
     "typedoc-plugin-markdown": "^4.14.1",
-    "typescript": "^5.8.2",
-    "typescript-eslint": "^8.75.0",
-    "vite": "^8.4.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
     "vitest": "5.1.2"
   },
   "resolutions": {
@@ -151,6 +151,6 @@
     "@vitest/coverage-v8": "5.1.2"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "^2.5.0"
+    "@modelcontextprotocol/server": "^2.6.0"
   }
 }

@@ -8,11 +8,11 @@
   },
   "dependencies": {
     "@limetry/sdk": "workspace:*",
-    "openai": "^7.74.0"
+    "openai": "^7.80.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "typescript": "^5.3.3",
+    "typescript": "^6.0.3",
     "vitest": "5.1.2"
   }
 }
