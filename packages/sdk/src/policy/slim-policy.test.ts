@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { createSlimPolicy } from "./slim-policy.js"
+import { createSlimActionPolicy, createSlimPolicy } from "./slim-policy.js"
 
 describe("createSlimPolicy", () => {
   it("builds an active SpendingPolicy from USD limits", () => {
@@ -17,5 +17,17 @@ describe("createSlimPolicy", () => {
     expect(policy.limits.max_single_transaction_minor).toBe(5_000)
     expect(policy.destination_rules.require_merchant_allowlist).toBe(true)
     expect(policy.status).toBe("active")
+  })
+})
+
+describe("createSlimActionPolicy", () => {
+  it("carries the action types that require a cost", () => {
+    const policy = createSlimActionPolicy({
+      agentId: "agent_a",
+      allowedActionTypes: ["refund"],
+      requireCostActionTypes: ["refund"],
+    })
+
+    expect(policy.require_cost_action_types).toEqual(["refund"])
   })
 })

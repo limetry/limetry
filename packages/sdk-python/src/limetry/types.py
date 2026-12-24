@@ -136,6 +136,7 @@ class ActionPolicy(TypedDict):
     require_approval_action_types: NotRequired[list[str]]
     require_approval_resource_patterns: NotRequired[list[str]]
     approval_cost_minor: NotRequired[int]
+    require_cost_action_types: NotRequired[list[str]]
     audit_mode: NotRequired[Literal["minimal", "forensics"]]
     effective_from: NotRequired[str]
     expires_at: NotRequired[str | None]

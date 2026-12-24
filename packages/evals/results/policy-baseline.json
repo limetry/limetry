@@ -1,24 +1,24 @@
 {
   "overall": {
     "total": 150,
-    "correct": 131,
-    "accuracy": 0.8733333333333333,
+    "correct": 132,
+    "accuracy": 0.88,
     "labels": [
       {
         "label": "allow",
-        "precision": 0.6382978723404256,
+        "precision": 0.6521739130434783,
         "recall": 1,
-        "f1": 0.7792207792207793,
+        "f1": 0.7894736842105263,
         "support": 30,
-        "predicted": 47
+        "predicted": 46
       },
       {
         "label": "deny",
         "precision": 1,
-        "recall": 0.8571428571428571,
-        "f1": 0.923076923076923,
+        "recall": 0.8701298701298701,
+        "f1": 0.9305555555555556,
         "support": 77,
-        "predicted": 66
+        "predicted": 67
       },
       {
         "label": "require_approval",
@@ -36,8 +36,8 @@
         "require_approval": 0
       },
       "deny": {
-        "allow": 9,
-        "deny": 66,
+        "allow": 8,
+        "deny": 67,
         "require_approval": 2
       },
       "require_approval": {
@@ -242,24 +242,24 @@
     },
     "payments-ops": {
       "total": 30,
-      "correct": 26,
-      "accuracy": 0.8666666666666667,
+      "correct": 27,
+      "accuracy": 0.9,
       "labels": [
         {
           "label": "allow",
-          "precision": 0.5555555555555556,
+          "precision": 0.625,
           "recall": 1,
-          "f1": 0.7142857142857143,
+          "f1": 0.7692307692307693,
           "support": 5,
-          "predicted": 9
+          "predicted": 8
         },
         {
           "label": "deny",
           "precision": 1,
-          "recall": 0.875,
-          "f1": 0.9333333333333333,
+          "recall": 0.9375,
+          "f1": 0.967741935483871,
           "support": 16,
-          "predicted": 14
+          "predicted": 15
         },
         {
           "label": "require_approval",
@@ -277,8 +277,8 @@
           "require_approval": 0
         },
         "deny": {
-          "allow": 2,
-          "deny": 14,
+          "allow": 1,
+          "deny": 15,
           "require_approval": 0
         },
         "require_approval": {
@@ -430,7 +430,7 @@
     "pay-018": "require_approval",
     "pay-019": "allow",
     "pay-020": "allow",
-    "pay-021": "allow",
+    "pay-021": "deny",
     "pay-022": "deny",
     "pay-023": "deny",
     "pay-024": "deny",

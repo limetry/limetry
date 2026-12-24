@@ -32,6 +32,7 @@ export function createShopifyActionPolicy(input: {
     currency: "USD",
     requireApprovalActionTypes: ["shopify.refund"],
     approvalCostMinor: Math.min(5_000, input.maxRefundMinor ?? 10_000),
+    requireCostActionTypes: ["shopify.refund"],
     auditMode: "minimal",
   })
 }

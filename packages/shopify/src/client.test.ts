@@ -11,6 +11,7 @@ describe("createShopifyActionPolicy", () => {
     })
     expect(policy.require_approval_action_types).toContain("shopify.refund")
     expect(policy.allowed_action_types).toContain("shopify.discount")
+    expect(policy.require_cost_action_types).toEqual(["shopify.refund"])
   })
 })
 

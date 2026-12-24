@@ -42,6 +42,7 @@ export const actionPolicySchema = z.object({
   require_approval_action_types: z.array(z.string()).optional(),
   require_approval_resource_patterns: z.array(z.string()).optional(),
   approval_cost_minor: z.number().int().nonnegative().optional(),
+  require_cost_action_types: z.array(z.string()).optional(),
   audit_mode: z.enum(["minimal", "forensics"]).optional(),
   status: z.enum(["active", "suspended", "revoked"]).default("active"),
   updated_at: z.string().datetime(),
@@ -95,8 +96,8 @@ export function isActionIntent(value: unknown): value is ActionIntent {
  * Type guard distinguishing ActionPolicy from SpendingPolicy-shaped documents.
  *
  * @param policy - Policy JSON from the registry.
- * @returns `true` when `allowed_action_types` is present.
+ * @returns `true` when `allowed_action_types` is an array.
  */
 export function isActionPolicy(policy: ActionPolicy | Record<string, unknown>): policy is ActionPolicy {
-  return "allowed_action_types" in policy
+  return Array.isArray(policy.allowed_action_types)
 }
