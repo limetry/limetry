@@ -12,6 +12,12 @@ describe("createShopifyActionPolicy", () => {
     expect(policy.require_approval_action_types).toContain("shopify.refund")
     expect(policy.allowed_action_types).toContain("shopify.discount")
     expect(policy.require_cost_action_types).toEqual(["shopify.refund"])
+    expect(policy.currency).toBe("USD")
+  })
+
+  it("sets the limit currency from the input", () => {
+    const policy = createShopifyActionPolicy({ agentId: "shopify_agent", currency: "EUR" })
+    expect(policy.currency).toBe("EUR")
   })
 })
 

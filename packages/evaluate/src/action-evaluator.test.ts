@@ -400,6 +400,126 @@ describe("evaluateActionIntent with a malformed policy", () => {
   })
 })
 
+describe("evaluateActionIntent with a malformed rule field", () => {
+  const amountReason = "a finite non-negative number"
+  const listReason = "an array of strings"
+  const dateReason = "a parseable date string"
+  const priced = { ...intent, cost: { amount_minor: 100, currency: "USD" } }
+
+  /**
+   * Copies a document with the field at a dotted path replaced.
+   */
+  function withField(document: object, path: string, value: unknown): typeof policy {
+    const [key, child] = path.split(".")
+    const fields = document as Record<string, object>
+    return {
+      ...document,
+      [key]: child ? { ...fields[key], [child]: value } : value,
+    } as unknown as typeof policy
+  }
+
+  const amounts = ["500", null, Number.NaN, Number.POSITIVE_INFINITY, -1, {}]
+  const lists = ["refund", null, {}, [1], ["refund", null]]
+  const dates = ["soon", "", 0, {}]
+
+  describe.each([
+    ["max_cost_minor", amounts, amountReason],
+    ["approval_cost_minor", amounts, amountReason],
+    ["currency", [null, 840, ["USD"]], "a string"],
+    ["agent_id", [null, 7, ["agent_demo"]], "a string"],
+    ["allowed_action_types", [[1], ["refund", null]], listReason],
+    ["denied_action_types", lists, listReason],
+    ["allowed_resource_patterns", lists, listReason],
+    ["blocked_resource_patterns", lists, listReason],
+    ["require_approval_action_types", lists, listReason],
+    ["require_approval_resource_patterns", lists, listReason],
+    ["require_cost_action_types", lists, listReason],
+    ["effective_from", [...dates, null], dateReason],
+    ["expires_at", dates, `${dateReason} or null`],
+    ["effective_window", [null, {}, "2026", { expires_at: null }], "an object with effective_from"],
+  ])("action policy %s", (path, values, expected) => {
+    it.each(values.map((value) => [value]))("denies %j", (value) => {
+      const document = withField(policy, path, value)
+      const reasons = [`policy ${path} is not ${expected}`]
+      expectDeny(evaluateActionIntent(intent, document), reasons)
+      expectDeny(evaluateActionIntent(priced, document), reasons)
+    })
+  })
+
+  describe.each([
+    ["limits.max_single_transaction_minor", [-1], amountReason],
+    ["limits.max_daily_spend_minor", amounts, amountReason],
+    ["limits.max_monthly_spend_minor", amounts, amountReason],
+    ["limits.currency", [null, 840], "a string"],
+    ["agent_id", [null, 7], "a string"],
+    ["velocity", [null, "fast", []], "an object"],
+    ["velocity.max_transactions_per_minute", amounts, amountReason],
+    ["replay.require_monotonic_nonce", [null, "true"], "a boolean"],
+    ["isolation.intent_ttl_seconds", amounts, amountReason],
+    ["destination_rules.blocked_merchant_ids", lists, listReason],
+    ["effective_from", dates, dateReason],
+    ["expires_at", dates, `${dateReason} or null`],
+    ["effective_window", [null, {}, "2026"], "an object with effective_from"],
+    ["effective_window.effective_from", [...dates, null], dateReason],
+    ["effective_window.expires_at", dates, `${dateReason} or null`],
+  ])("spending policy %s", (path, values, expected) => {
+    it.each(values.map((value) => [value]))("denies %j", (value) => {
+      const document = withField(spendingPolicy, path, value)
+      const reasons = [`policy ${path} is not ${expected}`]
+      expectDeny(evaluateActionIntent(intent, document), reasons)
+      expectDeny(evaluateActionIntent(priced, document), reasons)
+    })
+  })
+
+  it("denies an action policy that also sets spending limits", () => {
+    for (const limits of [spendingPolicy.limits, {}, null]) {
+      expectDeny(evaluateActionIntent(priced, withField(policy, "limits", limits)), [
+        "policy mixes allowed_action_types with SpendingPolicy limits",
+      ])
+    }
+  })
+
+  it("denies a cost when the spending limits name no currency", () => {
+    const document = withField(spendingPolicy, "limits.currency", undefined)
+    expectDeny(evaluateActionIntent(priced, document), ["policy limits.currency is not set"])
+    expectAllow(evaluateActionIntent(intent, document))
+  })
+
+  it("applies top-level dates alongside an effective window", () => {
+    freezeAt("2026-12-11T12:00:00.000Z")
+    expectDeny(evaluateActionIntent(
+      intent,
+      withField(spendingPolicy, "expires_at", "2026-12-10T00:00:00.000Z"),
+    ), ["policy is not active"])
+  })
+
+  it("allows partial policies and undefined optional fields", () => {
+    const partial = { agent_id: "*", status: "active" }
+    const action = { ...partial, allowed_action_types: ["refund"] }
+    const spending = {
+      ...partial,
+      limits: { max_single_transaction_minor: 500, currency: "USD" },
+    }
+    for (const document of [
+      action,
+      { ...action, max_cost_minor: 500 },
+      { ...action, max_cost_minor: undefined, denied_action_types: undefined, limits: undefined },
+      spending,
+      { ...spending, effective_window: undefined, velocity: {} },
+    ]) {
+      expectAllow(evaluateActionIntent(priced, document as unknown as typeof policy))
+      expectAllow(evaluateActionIntent(intent, document as unknown as typeof policy))
+    }
+  })
+})
+
+describe("evaluateActionIntent with a malformed intent", () => {
+  it.each([[null], [undefined], ["refund"], [7], [[]]])("denies %j", (value) => {
+    expectDeny(evaluateActionIntent(value as never, policy), ["intent is not an object"])
+    expectDeny(evaluateActionIntent(value as never, spendingPolicy), ["intent is not an object"])
+  })
+})
+
 describe("evaluateActionIntent cost checks", () => {
   const amountReason = "cost amount_minor is not a non-negative safe integer"
   const currencyReason = "cost currency is not a string"

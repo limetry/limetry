@@ -4,7 +4,7 @@
 
 import { randomUUID } from "node:crypto"
 
-import type { ActionIntent, ActionPolicy, SpendingPolicy } from "@limetry/sdk"
+import type { ActionIntent, ActionPolicy, EffectiveWindow, SpendingPolicy } from "@limetry/sdk"
 
 import { matchesResourcePattern } from "./resource-match.js"
 
@@ -15,6 +15,141 @@ export type ActionEvaluationResult = {
   decision: ActionDecision
   reasons: string[]
   decision_id: string
+}
+
+type FieldCheck = {
+  valid: (value: unknown) => boolean
+  expected: string
+}
+
+const amount: FieldCheck = {
+  valid: (value) => Number.isFinite(value) && (value as number) >= 0,
+  expected: "a finite non-negative number",
+}
+
+const stringList: FieldCheck = {
+  valid: (value) => Array.isArray(value) && value.every((item) => typeof item === "string"),
+  expected: "an array of strings",
+}
+
+const text: FieldCheck = {
+  valid: (value) => typeof value === "string",
+  expected: "a string",
+}
+
+const flag: FieldCheck = {
+  valid: (value) => typeof value === "boolean",
+  expected: "a boolean",
+}
+
+const group: FieldCheck = {
+  valid: isObject,
+  expected: "an object",
+}
+
+const date: FieldCheck = {
+  valid: (value) => typeof value === "string" && !Number.isNaN(Date.parse(value)),
+  expected: "a parseable date string",
+}
+
+const dateOrNull: FieldCheck = {
+  valid: (value) => value === null || date.valid(value),
+  expected: "a parseable date string or null",
+}
+
+/**
+ * Rule fields both policy kinds share, by dotted path.
+ */
+const sharedFields: Record<string, FieldCheck> = {
+  agent_id: text,
+  effective_from: date,
+  expires_at: dateOrNull,
+  effective_window: {
+    valid: (value) => isObject(value) && value.effective_from !== undefined,
+    expected: "an object with effective_from",
+  },
+  "effective_window.effective_from": date,
+  "effective_window.expires_at": dateOrNull,
+}
+
+/**
+ * Rule fields of each policy kind, by dotted path.
+ */
+const ruleFields: Record<"action" | "spending", Record<string, FieldCheck>> = {
+  action: {
+    ...sharedFields,
+    allowed_action_types: stringList,
+    denied_action_types: stringList,
+    allowed_resource_patterns: stringList,
+    blocked_resource_patterns: stringList,
+    max_cost_minor: amount,
+    currency: text,
+    require_approval_action_types: stringList,
+    require_approval_resource_patterns: stringList,
+    approval_cost_minor: amount,
+    require_cost_action_types: stringList,
+  },
+  spending: {
+    ...sharedFields,
+    "limits.max_single_transaction_minor": amount,
+    "limits.max_daily_spend_minor": amount,
+    "limits.max_monthly_spend_minor": amount,
+    "limits.currency": text,
+    velocity: group,
+    "velocity.max_transactions_per_minute": amount,
+    "velocity.max_transactions_per_hour": amount,
+    "velocity.max_transactions_per_day": amount,
+    "velocity.max_aggregate_amount_per_hour_minor": amount,
+    replay: group,
+    "replay.nonce_window_seconds": amount,
+    "replay.max_clock_skew_seconds": amount,
+    "replay.require_monotonic_nonce": flag,
+    isolation: group,
+    "isolation.max_concurrent_pending_intents": amount,
+    "isolation.max_pending_aggregate_minor": amount,
+    "isolation.intent_ttl_seconds": amount,
+    "isolation.enforce_unique_payee_per_intent_batch": flag,
+    destination_rules: group,
+    "destination_rules.allowed_merchant_ids": stringList,
+    "destination_rules.allowed_mcc_codes": stringList,
+    "destination_rules.blocked_merchant_ids": stringList,
+    "destination_rules.require_merchant_allowlist": flag,
+  },
+}
+
+/**
+ * Narrows a value to a non-array object.
+ *
+ * @param value - Value to test.
+ * @returns Whether the value is an object with readable fields.
+ */
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+/**
+ * Checks the rule fields a policy sets. Absent and `undefined` fields pass, so
+ * partial policies stay valid.
+ *
+ * @param kind - Policy kind.
+ * @param policy - Policy document, possibly malformed.
+ * @returns One deny reason per malformed field.
+ */
+function invalidRuleReasons(kind: "action" | "spending", policy: unknown): string[] {
+  const reasons: string[] = []
+  for (const [path, check] of Object.entries(ruleFields[kind])) {
+    const value = path.split(".").reduce<unknown>(
+      (parent, key) => isObject(parent) ? parent[key] : undefined,
+      policy,
+    )
+    if (value !== undefined && !check.valid(value)) {
+      reasons.push(`policy ${path} is not ${check.expected}`)
+    }
+  }
+  if (kind === "action" && (policy as { limits?: unknown }).limits !== undefined) {
+    reasons.push("policy mixes allowed_action_types with SpendingPolicy limits")
+  }
+  return reasons
 }
 
 /**
@@ -76,26 +211,11 @@ function isPolicyActive(policy: ActionPolicy | SpendingPolicy): boolean {
   if (policy.status !== "active") {
     return false
   }
-  if ("effective_window" in policy) {
-    const now = Date.now()
-    if (now < new Date(policy.effective_window.effective_from).getTime()) {
-      return false
-    }
-    if (policy.effective_window.expires_at
-      && now >= new Date(policy.effective_window.expires_at).getTime()) {
-      return false
-    }
-    return true
-  }
-  if ("effective_from" in policy && policy.effective_from
-    && Date.now() < new Date(policy.effective_from).getTime()) {
-    return false
-  }
-  if ("expires_at" in policy && policy.expires_at
-    && Date.now() >= new Date(policy.expires_at).getTime()) {
-    return false
-  }
-  return true
+  const now = Date.now()
+  const dated = policy as Partial<EffectiveWindow> & { effective_window?: EffectiveWindow }
+  return [dated, dated.effective_window ?? {}].every(({ effective_from, expires_at }: Partial<EffectiveWindow>) =>
+    !(effective_from && now < Date.parse(effective_from))
+    && !(expires_at && now >= Date.parse(expires_at)))
 }
 
 function evaluateActionPolicy(
@@ -162,11 +282,13 @@ function evaluateSpendingPolicy(
   if (policy.agent_id !== "*" && intent.agent_id !== policy.agent_id) {
     denyReasons.push(`agent_id ${intent.agent_id} does not match policy agent ${policy.agent_id}`)
   }
-  const mismatch = intent.cost
-    ? currencyMismatchReason(intent.cost, policy.limits.currency)
-    : null
-  if (mismatch) {
-    denyReasons.push(mismatch)
+  if (intent.cost) {
+    const mismatch = policy.limits.currency === undefined
+      ? "policy limits.currency is not set"
+      : currencyMismatchReason(intent.cost, policy.limits.currency)
+    if (mismatch) {
+      denyReasons.push(mismatch)
+    }
   }
   if (intent.cost && intent.cost.amount_minor > policy.limits.max_single_transaction_minor) {
     denyReasons.push(
@@ -178,8 +300,9 @@ function evaluateSpendingPolicy(
 /**
  * Evaluates an intent against an action or spending policy.
  *
- * Fails closed: a document that is neither policy kind, or an intent cost that
- * cannot be compared with the policy limits, is denied.
+ * Fails closed: an intent that is not an object, a document that is neither
+ * policy kind or sets a malformed rule field, or an intent cost that cannot be
+ * compared with the policy limits, is denied.
  *
  * @param intent - Intent to evaluate.
  * @param policy - Policy document.
@@ -193,13 +316,19 @@ export function evaluateActionIntent(
   const approvalReasons: string[] = []
   const decision_id = randomUUID()
 
+  if (!isObject(intent)) {
+    return { approved: false, decision: "deny", reasons: ["intent is not an object"], decision_id }
+  }
   const kind = policyKind(policy)
+  const ruleReasons = kind === null ? [] : invalidRuleReasons(kind, policy)
   const costReason = invalidCostReason(intent.cost)
   if (kind === null) {
     denyReasons.push(
       "policy is neither an ActionPolicy (allowed_action_types array) "
       + "nor a SpendingPolicy (numeric limits.max_single_transaction_minor)",
     )
+  } else if (ruleReasons.length > 0) {
+    denyReasons.push(...ruleReasons)
   } else if (!isPolicyActive(policy)) {
     denyReasons.push("policy is not active")
   }
@@ -207,9 +336,9 @@ export function evaluateActionIntent(
     denyReasons.push(costReason)
   }
   const checkedIntent = costReason ? { ...intent, cost: undefined } : intent
-  if (kind === "action") {
+  if (ruleReasons.length === 0 && kind === "action") {
     evaluateActionPolicy(checkedIntent, policy as ActionPolicy, denyReasons, approvalReasons)
-  } else if (kind === "spending") {
+  } else if (ruleReasons.length === 0 && kind === "spending") {
     evaluateSpendingPolicy(checkedIntent, policy as SpendingPolicy, denyReasons)
   }
   if (denyReasons.length > 0) {

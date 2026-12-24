@@ -18,6 +18,12 @@ Release notes for every tagged version are in this file. Python SDK and example
 code are linted with Ruff in CI. Bug reports use GitHub issue templates.
 Vulnerability reports can use a private GitHub advisory or email.
 
+Upgrade note: a policy with a cost limit and a `currency` now denies costs in any
+other currency. The MCP `limetry_upsert_policy` tool defaults `currency` to `USD`,
+so set it when your costs use another one. Policies with malformed rule fields are
+now denied. Upgrade servers before policies use `require_cost_action_types`: older
+servers drop the field silently, so the rule would not apply.
+
 ## 1.2.134 (2026-12-18)
 
 The CLI can be installed from the Homebrew tap (`brew install limetry/tap/limetry`).
