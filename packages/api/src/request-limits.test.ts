@@ -9,6 +9,7 @@ import { resolveAssistantRateLimit } from "./assistant-routes.js"
 import { createApiApp } from "./create-app.js"
 import { ORIGIN_VERIFY_HEADER } from "./origin-verify.js"
 import { createRateLimiter, rateLimitClientKey, trustedClientIp } from "./turnstile/rate-limit.js"
+import * as turnstileVerify from "./turnstile/verify.js"
 
 const corpusPath = resolve(
   fileURLToPath(new URL("./fixtures/minimal-corpus.json", import.meta.url)),
@@ -138,6 +139,59 @@ describe("assistant rate limit", () => {
       expect(resolveAssistantRateLimit({ LIMETRY_ASSISTANT_RATE_LIMIT_PER_MINUTE: raw })).toBe(10)
     }
     expect(resolveAssistantRateLimit({ LIMETRY_ASSISTANT_RATE_LIMIT_PER_MINUTE: "25" })).toBe(25)
+  })
+})
+
+describe("contact rate limit", () => {
+  /** Posts a contact form that Turnstile refuses, and returns the status and forwarded IP. */
+  async function submit(app: FastifyInstance, ip: string, headers: Record<string, string>) {
+    const verify = vi.spyOn(turnstileVerify, "verifyTurnstileToken")
+      .mockResolvedValue({ ok: false, error: "Turnstile token is required", status: 400 })
+    try {
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/contact",
+        remoteAddress: ip,
+        headers,
+        payload: {
+          name: "Ada Lovelace",
+          email: "ada@example.com",
+          message: "Hello from the analytical engine era.",
+        },
+      })
+      return { status: response.statusCode, remoteIp: verify.mock.calls[0]?.[0].remoteIp }
+    } finally {
+      verify.mockRestore()
+    }
+  }
+
+  it("ignores caller-supplied address headers when the origin is not verified", async () => {
+    const app = await buildApp()
+    const statuses: number[] = []
+    for (let i = 1; i <= 6; i += 1) {
+      const result = await submit(app, "192.0.2.50", {
+        "x-forwarded-for": `198.51.100.${i}`,
+        "x-real-ip": `198.51.100.${i}`,
+        "cloudfront-viewer-address": `198.51.100.${i}:443`,
+      })
+      statuses.push(result.status)
+      expect(result.remoteIp).toBe(i <= 5 ? "192.0.2.50" : undefined)
+    }
+    expect(statuses).toEqual([400, 400, 400, 400, 400, 429])
+  })
+
+  it("counts verified IPv6 viewers by /64 and sends Turnstile the full address", async () => {
+    vi.stubEnv("LIMETRY_ORIGIN_VERIFY_SECRET", secret)
+    const app = await buildApp()
+    const from = (viewer: string) => submit(app, "192.0.2.51", {
+      [ORIGIN_VERIFY_HEADER]: secret,
+      "cloudfront-viewer-address": `${viewer}:443`,
+    })
+    for (let i = 1; i <= 5; i += 1) {
+      expect(await from(`2001:db8:0:50::${i}`)).toEqual({ status: 400, remoteIp: `2001:db8:0:50::${i}` })
+    }
+    expect((await from("2001:db8:0:50::6")).status).toBe(429)
+    expect((await from("2001:db8:0:51::1")).status).toBe(400)
   })
 })
 

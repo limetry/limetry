@@ -297,7 +297,7 @@ describe("contact route failures", () => {
     const denied = await app.inject({
       method: "POST",
       url: "/api/contact",
-      headers: { "x-real-ip": "198.51.100.1" },
+      remoteAddress: "198.51.100.1",
       payload,
     })
     expect(denied.statusCode).toBe(403)
@@ -307,7 +307,7 @@ describe("contact route failures", () => {
     const invalid = await app.inject({
       method: "POST",
       url: "/api/contact",
-      headers: { "x-real-ip": "198.51.100.2" },
+      remoteAddress: "198.51.100.2",
       payload: { ...payload, email: "not-an-email" },
     })
     expect(invalid.statusCode).toBe(400)
@@ -324,7 +324,7 @@ describe("contact route failures", () => {
     const response = await app.inject({
       method: "POST",
       url: "/api/contact",
-      headers: { "x-real-ip": "198.51.100.3" },
+      remoteAddress: "198.51.100.3",
       payload: { ...payload, formElapsedMs: 10_000 },
     })
     expect(response.statusCode).toBe(502)
@@ -344,7 +344,7 @@ describe("contact route failures", () => {
       const response = await app.inject({
         method: "POST",
         url: "/api/contact",
-        headers: { "x-forwarded-for": "203.0.113.99" },
+        remoteAddress: "203.0.113.99",
         payload,
       })
       statuses.push(response.statusCode)

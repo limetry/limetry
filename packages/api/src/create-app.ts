@@ -115,8 +115,9 @@ export async function createApiApp(
     healthHandler,
   )
 
-  await createChatRoutes(app, env, { isOriginVerified: Boolean(originVerifySecret) })
-  await createContactRoutes(app)
+  const isOriginVerified = Boolean(originVerifySecret)
+  await createChatRoutes(app, env, { isOriginVerified })
+  await createContactRoutes(app, { isOriginVerified })
 
   /**
    * POST-only routes: answer GET with 405 JSON so CloudFront customErrorResponses
