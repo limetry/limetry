@@ -291,7 +291,8 @@ export type ActionPolicy = {
    */
   max_cost_minor?: number
   /**
-   * Currency expected for cost checks when set.
+   * Currency of the cost cap and approval threshold. When set with either one,
+   * an intent cost in another currency is denied (case-insensitive).
    */
   currency?: string
   /**
@@ -306,6 +307,10 @@ export type ActionPolicy = {
    * Cost threshold (inclusive) that forces approval when intent.cost is set.
    */
   approval_cost_minor?: number
+  /**
+   * Action types that require human approval when the intent has no cost.
+   */
+  require_cost_action_types?: string[]
   /**
    * How much intent content to retain in audit storage after secret scrubbing.
    * Defaults to minimal when omitted.

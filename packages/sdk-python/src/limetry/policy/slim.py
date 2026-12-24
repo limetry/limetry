@@ -35,6 +35,7 @@ class SlimActionPolicyInput(TypedDict, total=False):
     require_approval_action_types: list[str]
     require_approval_resource_patterns: list[str]
     approval_cost_minor: int
+    require_cost_action_types: list[str]
 
 
 def _now_iso() -> str:
@@ -119,6 +120,7 @@ def create_slim_action_policy(
     require_approval_action_types: list[str] | None = None,
     require_approval_resource_patterns: list[str] | None = None,
     approval_cost_minor: int | None = None,
+    require_cost_action_types: list[str] | None = None,
 ) -> ActionPolicy:
     """Build a generic ActionPolicy from a small set of action constraints."""
     resolved_policy_id = policy_id or str(uuid4())
@@ -152,4 +154,6 @@ def create_slim_action_policy(
         policy["require_approval_resource_patterns"] = require_approval_resource_patterns
     if approval_cost_minor is not None:
         policy["approval_cost_minor"] = approval_cost_minor
+    if require_cost_action_types is not None:
+        policy["require_cost_action_types"] = require_cost_action_types
     return policy

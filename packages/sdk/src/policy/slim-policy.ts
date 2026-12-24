@@ -106,6 +106,10 @@ export type SlimActionPolicyInput = {
    * Inclusive cost threshold (minor units) that forces approval when cost is set.
    */
   approvalCostMinor?: number
+  /**
+   * Action types that require human approval when the intent has no cost.
+   */
+  requireCostActionTypes?: string[]
 }
 
 /**
@@ -197,6 +201,7 @@ export function createSlimActionPolicy(input: SlimActionPolicyInput): ActionPoli
     require_approval_action_types: input.requireApprovalActionTypes,
     require_approval_resource_patterns: input.requireApprovalResourcePatterns,
     approval_cost_minor: input.approvalCostMinor,
+    require_cost_action_types: input.requireCostActionTypes,
     audit_mode: input.auditMode ?? "minimal",
     status: "active",
     updated_at: now,

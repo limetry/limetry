@@ -23,9 +23,9 @@ repository root.
 
 ```bash
 LIMETRY_API_PORT=3810
-LIMETRY_BEARER_TOKEN=your-secure-bearer-token-min-16-chars
-JWT_SECRET=your-jwt-secret-min-32-chars
-DECISION_HMAC_SECRET=your-decision-hmac-secret-min-32-chars
+LIMETRY_BEARER_TOKEN=<openssl rand -hex 32>
+JWT_SECRET=<openssl rand -hex 32>
+DECISION_HMAC_SECRET=<openssl rand -hex 32>
 REPLAY_WINDOW_MS=300000
 THROTTLE_MAX_REQUESTS_PER_MINUTE=5
 USE_POSTGRES_STORE=false
@@ -35,6 +35,19 @@ LIMETRY_AUDIT_RETENTION_DAYS=90
 # LIMETRY_AUDIT_PURGE_INTERVAL_MS=3600000
 # REDIS_URL=redis://localhost:6379
 ```
+
+The server applies built-in placeholder secrets only when `NODE_ENV` is exactly `development`
+or `test`. For any other value, including unset, it refuses to start until
+`LIMETRY_BEARER_TOKEN`, `JWT_SECRET`, and `DECISION_HMAC_SECRET` are unique values of at least 32
+characters. Values that start with `your-` or `replace-with-` are refused as placeholders.
+`yarn dev:server` sets `NODE_ENV=development`. A `NODE_ENV` already set in the process
+environment wins over the one in `.env`.
+
+<Warning>
+Never put a server in development mode behind a proxy or tunnel, or expose it to a
+network. It accepts placeholder secrets and can create admin tokens for local
+clients, and it cannot always tell a proxy on the same machine from a local client.
+</Warning>
 
 <Info>
 `DECISION_HMAC_SECRET` signs outcome receipts so middleware can detect tampering of an allow.
@@ -78,13 +91,34 @@ repository.
 ```bash
 docker build -f packages/server/Dockerfile -t limetry-server .
 docker run --rm -p 3810:3810 \
-  -e LIMETRY_BEARER_TOKEN=your-secure-bearer-token \
-  -e DECISION_HMAC_SECRET=your-decision-hmac-secret-min-32-chars \
-  -e NODE_ENV=production \
+  -e LIMETRY_BEARER_TOKEN="$(openssl rand -hex 32)" \
+  -e JWT_SECRET="$(openssl rand -hex 32)" \
+  -e DECISION_HMAC_SECRET="$(openssl rand -hex 32)" \
   -e USE_POSTGRES_STORE=true \
   -e DATABASE_URL=postgresql://... \
   limetry-server
 ```
+
+The image runs as the non-root `node` user with `NODE_ENV=production`, which
+requires Postgres. Keep the generated secrets in your secret manager so they
+survive a restart.
+
+To try it on one machine with SQLite, set `NODE_ENV=development` and publish the
+port on loopback only:
+
+```bash
+export LIMETRY_BEARER_TOKEN="$(openssl rand -hex 32)"
+docker run --rm -p 127.0.0.1:3810:3810 \
+  -e NODE_ENV=development \
+  -e LIMETRY_BEARER_TOKEN \
+  -e JWT_SECRET="$(openssl rand -hex 32)" \
+  -v limetry-data:/home/node/.limetry \
+  limetry-server
+```
+
+The database lives in `/home/node/.limetry`. A bind mount there must be writable
+by uid 1000. `limetry setup` cannot create a browser token for a container; paste
+`LIMETRY_BEARER_TOKEN` instead.
 
 Terminate TLS in front of the container and inject secrets from your platform.
 
