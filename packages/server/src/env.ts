@@ -25,7 +25,7 @@ const WEAK_BEARER_TOKENS = new Set([
 ])
 
 /**
- * Placeholder decision HMAC secrets rejected in production-like environments.
+ * Placeholder decision HMAC secrets rejected outside development/test.
  */
 const WEAK_DECISION_SECRETS = new Set([
   "your-decision-hmac-secret-change-in-production",
@@ -90,13 +90,45 @@ const envSchema = z.object({
 export type ServerEnv = z.infer<typeof envSchema>
 
 /**
- * Returns true when `NODE_ENV` is neither development nor test (and is defined).
+ * Returns whether `NODE_ENV` explicitly selects local development or test.
+ *
+ * An unset or unrecognized value is treated as a deployment.
  *
  * @param nodeEnv - Value of `NODE_ENV`.
- * @returns Whether the process should enforce production-strength secrets.
+ * @returns `true` only for exactly `development` or `test`.
  */
-function isNonDevEnvironment(nodeEnv: string | undefined): boolean {
-  return nodeEnv !== "development" && nodeEnv !== "test" && nodeEnv !== undefined
+export function isLocalEnvironment(nodeEnv: string | undefined): boolean {
+  return nodeEnv === "development" || nodeEnv === "test"
+}
+
+/**
+ * Requires strong, non-placeholder secrets for a deployed server.
+ *
+ * @param source - Env bag supplied by the operator, before any defaults.
+ * @param nodeEnv - Value of `NODE_ENV`, reported in the error.
+ * @returns Nothing.
+ * @throws Error naming every secret that is missing, short, or a placeholder.
+ */
+function assertStrongSecrets(source: NodeJS.ProcessEnv, nodeEnv: string | undefined): void {
+  const placeholders: Record<string, Set<string>> = {
+    LIMETRY_BEARER_TOKEN: WEAK_BEARER_TOKENS,
+    JWT_SECRET: WEAK_JWT_SECRETS,
+    DECISION_HMAC_SECRET: WEAK_DECISION_SECRETS,
+  }
+  const rejected = Object.entries(placeholders)
+    .filter(([name, weak]) => {
+      const value = source[name]?.trim() ?? ""
+      return value.length < 32 || weak.has(value)
+    })
+    .map(([name]) => name)
+
+  if (rejected.length > 0) {
+    throw new Error(
+      `${rejected.join(", ")} must be set to a unique value of at least 32 characters outside development/test `
+        + `(NODE_ENV is ${nodeEnv ? `"${nodeEnv}"` : "unset"}). `
+        + "Generate each with `openssl rand -hex 32`, or set NODE_ENV=development for local use.",
+    )
+  }
 }
 
 /**
@@ -129,9 +161,10 @@ function isLoopbackUrl(value: string): boolean {
 /**
  * Parses and validates server environment from a process-env bag.
  *
- * Outside production, missing `LIMETRY_BEARER_TOKEN` / `JWT_SECRET` receive
- * weak development defaults. Production and other non-dev environments reject
- * weak secrets and require `DECISION_HMAC_SECRET`. Postgres is validated when
+ * When `NODE_ENV` is exactly `development` or `test`, missing
+ * `LIMETRY_BEARER_TOKEN` / `JWT_SECRET` receive weak local defaults. Any other
+ * value, including unset, rejects missing or weak secrets and requires
+ * `DECISION_HMAC_SECRET`. Postgres is validated when
  * explicitly selected; otherwise the durable SQLite store is used.
  *
  * @param source - Env bag to parse; defaults to `process.env`.
@@ -144,11 +177,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): ServerEnv {
   if (nodeEnv === "test" && !sourceWithDefaults.SQLITE_DATABASE_PATH) {
     sourceWithDefaults.SQLITE_DATABASE_PATH = ":memory:"
   }
-  if (!sourceWithDefaults.LIMETRY_BEARER_TOKEN && nodeEnv !== "production") {
-    sourceWithDefaults.LIMETRY_BEARER_TOKEN = "replace-with-secure-bearer-token"
-  }
-  if (!sourceWithDefaults.JWT_SECRET && nodeEnv !== "production") {
-    sourceWithDefaults.JWT_SECRET = "your-jwt-secret-change-in-production"
+  if (isLocalEnvironment(nodeEnv)) {
+    sourceWithDefaults.LIMETRY_BEARER_TOKEN ||= "replace-with-secure-bearer-token"
+    sourceWithDefaults.JWT_SECRET ||= "your-jwt-secret-change-in-production"
+  } else {
+    assertStrongSecrets(source, nodeEnv)
   }
 
   const parsed = envSchema.safeParse(sourceWithDefaults)
@@ -159,42 +192,6 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): ServerEnv {
       .join(", ")
 
     throw new Error(`Invalid server environment: ${details}`)
-  }
-
-  const jwtSecret = parsed.data.JWT_SECRET
-  const bearerToken = parsed.data.LIMETRY_BEARER_TOKEN
-  const decisionSecret = parsed.data.DECISION_HMAC_SECRET
-
-  if (isNonDevEnvironment(nodeEnv) || nodeEnv === "production") {
-    if (
-      !source.JWT_SECRET ||
-      WEAK_JWT_SECRETS.has(jwtSecret) ||
-      jwtSecret.length < 32
-    ) {
-      throw new Error(
-        "JWT_SECRET must be set to a unique value of at least 32 characters outside development/test",
-      )
-    }
-
-    if (
-      !source.LIMETRY_BEARER_TOKEN ||
-      WEAK_BEARER_TOKENS.has(bearerToken) ||
-      bearerToken.length < 32
-    ) {
-      throw new Error(
-        "LIMETRY_BEARER_TOKEN must be set to a unique value of at least 32 characters outside development/test",
-      )
-    }
-
-    if (
-      !decisionSecret ||
-      WEAK_DECISION_SECRETS.has(decisionSecret) ||
-      decisionSecret.length < 32
-    ) {
-      throw new Error(
-        "DECISION_HMAC_SECRET must be set to a unique value of at least 32 characters in production",
-      )
-    }
   }
 
   if (

@@ -116,6 +116,11 @@ From the monorepo root (Yarn Berry):
 yarn workspace @limetry/server dev
 ```
 
+`dev` sets `NODE_ENV=development`, which allows placeholder secrets and the browser
+token flow in `limetry setup`. `start` does not: unless `NODE_ENV` is `development` or
+`test`, it requires strong `LIMETRY_BEARER_TOKEN`, `JWT_SECRET`, and
+`DECISION_HMAC_SECRET` values.
+
 Environment template: repository root `.env.example`. Operator guide:
 [Self-run the server](https://limetry.org/docs/server/self-hosting).
 

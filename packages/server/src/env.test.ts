@@ -1,8 +1,53 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { loadEnv } from "./env.js"
 
 describe("server environment", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it.each(["development", "test"])("applies local default secrets when NODE_ENV is %s", (nodeEnv) => {
+    const env = loadEnv({ NODE_ENV: nodeEnv })
+
+    expect(env.LIMETRY_BEARER_TOKEN).toBeTruthy()
+    expect(env.JWT_SECRET).toBeTruthy()
+  })
+
+  it.each([undefined, "", "staging", "Development", "production"])(
+    "requires operator secrets when NODE_ENV is %j",
+    (nodeEnv) => {
+      vi.stubEnv("NODE_ENV", undefined)
+
+      expect(() => loadEnv({ NODE_ENV: nodeEnv })).toThrow(
+        /LIMETRY_BEARER_TOKEN, JWT_SECRET, DECISION_HMAC_SECRET must be set.*NODE_ENV=development/,
+      )
+    },
+  )
+
+  it("rejects placeholder and short secrets when NODE_ENV is unset", () => {
+    vi.stubEnv("NODE_ENV", undefined)
+
+    expect(() =>
+      loadEnv({
+        LIMETRY_BEARER_TOKEN: "replace-with-secure-bearer-token",
+        JWT_SECRET: "short-secret",
+        DECISION_HMAC_SECRET: "deployed-decision-secret-at-least-32-chars",
+      }),
+    ).toThrow(/^LIMETRY_BEARER_TOKEN, JWT_SECRET must be set/)
+  })
+
+  it("accepts strong secrets when NODE_ENV is unset", () => {
+    vi.stubEnv("NODE_ENV", undefined)
+    const env = loadEnv({
+      LIMETRY_BEARER_TOKEN: "deployed-bearer-token-at-least-32-chars",
+      JWT_SECRET: "deployed-jwt-secret-at-least-32-characters",
+      DECISION_HMAC_SECRET: "deployed-decision-secret-at-least-32-chars",
+    })
+
+    expect(env.USE_POSTGRES_STORE).toBe(false)
+  })
+
   it("treats empty string optional variables as undefined", () => {
     const env = loadEnv({
       NODE_ENV: "development",
