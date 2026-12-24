@@ -63,6 +63,11 @@ Avoid `bedrock:*`.
 | `LIMETRY_BEDROCK_REGION` | Overrides `AWS_REGION` for Bedrock clients |
 | `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | Portable AI SDK providers (non-AWS clouds) |
 | `LIMETRY_ASSISTANT_PUBLIC` | `true` to allow unauthenticated chat (rate-limited) |
+| `LIMETRY_ASSISTANT_RATE_LIMIT_PER_MINUTE` | Chat requests per client per minute, counted per server process (default `10`); more get `429` with `Retry-After` |
+| `LIMETRY_ORIGIN_VERIFY_SECRET` | Optional. When set, every route except `/health` and `/api/health` answers `403` unless `X-Limetry-Origin-Verify` matches. The CDN must add the header first |
+
+IPv6 clients are counted by /64. `CloudFront-Viewer-Address` identifies the client
+only when `LIMETRY_ORIGIN_VERIFY_SECRET` is set; otherwise the connecting address is used.
 
 ## Cost expectation (small scale)
 

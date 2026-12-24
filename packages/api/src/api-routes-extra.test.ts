@@ -136,6 +136,8 @@ describe("create-app fallbacks", () => {
   })
 })
 
+const chatFailedMessage = "Ask Limetry could not answer right now. Please try again."
+
 describe("assistant route failures", () => {
   it("returns 503 when private mode has no bearer token configured", async () => {
     const app = await buildApp({ LIMETRY_ASSISTANT_PUBLIC: "false" })
@@ -158,13 +160,13 @@ describe("assistant route failures", () => {
       payload: { message: "hello there" },
     })
     expect(first.statusCode).toBe(500)
-    expect(first.json()).toEqual({ error: "chat_failed", message: "model down" })
+    expect(first.json()).toEqual({ error: "chat_failed", message: chatFailedMessage })
     const second = await app.inject({
       method: "POST",
       url: "/api/assistant",
       payload: { message: "hello there" },
     })
-    expect(second.json()).toEqual({ error: "chat_failed", message: "chat_failed" })
+    expect(second.json()).toEqual({ error: "chat_failed", message: chatFailedMessage })
   })
 
   it("returns 500 JSON when stream preparation fails before headers", async () => {
@@ -177,13 +179,13 @@ describe("assistant route failures", () => {
       payload: { message: "hello there" },
     })
     expect(first.statusCode).toBe(500)
-    expect(first.json()).toEqual({ error: "chat_failed", message: "no corpus" })
+    expect(first.json()).toEqual({ error: "chat_failed", message: chatFailedMessage })
     const second = await app.inject({
       method: "POST",
       url: "/api/assistant/stream",
       payload: { message: "hello there" },
     })
-    expect(second.json().message).toBe("chat_failed")
+    expect(second.json().message).toBe(chatFailedMessage)
   })
 
   it("streams the fallback answer when there is no text stream", async () => {
@@ -232,7 +234,8 @@ describe("assistant route failures", () => {
       url: "/api/assistant/stream",
       payload: { message: "hello there" },
     })
-    expect(response.body).toContain("\"type\":\"error\",\"message\":\"throttled\"")
+    expect(response.body).toContain(`"type":"error","message":"${chatFailedMessage}"`)
+    expect(response.body).not.toContain("throttled")
     expect(response.body).toContain("\"text\":\"fallback answer\"")
     expect(logSpy).toHaveBeenCalledWith(expect.objectContaining({ streamError: "throttled" }))
   })
@@ -256,7 +259,7 @@ describe("assistant route failures", () => {
       payload: { message: "hello there" },
     })
     expect(response.body).toContain("\"text\":\"partial\"")
-    expect(response.body).toContain("\"message\":\"chat_stream_failed\"")
+    expect(response.body).toContain(`"message":"${chatFailedMessage}"`)
     expect(response.body).not.toContain("fallback answer")
   })
 

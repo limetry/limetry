@@ -229,6 +229,9 @@ describe("contact rate limit", () => {
 
   it("reads client IPs from proxy headers in priority order", () => {
     expect(clientIpFromHeaders({ "cloudfront-viewer-address": "1.2.3.4:5678" })).toBe("1.2.3.4")
+    expect(clientIpFromHeaders({ "cloudfront-viewer-address": "2001:db8:0:1::5:5678" })).toBe(
+      "2001:db8:0:1::5",
+    )
     expect(clientIpFromHeaders({ "cloudfront-viewer-address": ":99" })).toBe(":99")
     expect(clientIpFromHeaders({ "x-forwarded-for": " 5.6.7.8 , 9.9.9.9" })).toBe("5.6.7.8")
     expect(clientIpFromHeaders({ "x-forwarded-for": " ," })).toBe("unknown")
