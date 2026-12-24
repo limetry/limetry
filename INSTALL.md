@@ -261,6 +261,10 @@ The database lives in `/home/node/.limetry`. A bind mount there must be writable
 by uid 1000. `limetry setup` cannot create a browser token for a container; paste
 `LIMETRY_BEARER_TOKEN` instead.
 
+Never put a server in development mode behind a proxy or tunnel, or expose it to a
+network. It accepts placeholder secrets and can create admin tokens for local
+clients, and it cannot always tell a proxy on the same machine from a local client.
+
 The image contains the TypeScript server and its compiled dependencies; it does
 not require Rust or a separate native library. See [USAGE.md](USAGE.md),
 `.env.example`, and `.env.production.example` for production environment

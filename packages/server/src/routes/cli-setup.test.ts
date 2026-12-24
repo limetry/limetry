@@ -85,6 +85,12 @@ describe("local CLI setup", () => {
     "X-Real-IP",
     "Via",
     "CF-Connecting-IP",
+    "True-Client-IP",
+    "X-Client-IP",
+    "X-Cluster-Client-IP",
+    "Fly-Client-IP",
+    "X-Envoy-External-Address",
+    "X-Original-Forwarded-For",
   ])("refuses requests that carry %s", async (header) => {
     expect(await setupStatuses({ [header]: "127.0.0.1" })).toEqual([404, 404, 404])
   })

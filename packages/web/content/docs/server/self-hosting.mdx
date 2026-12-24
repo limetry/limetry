@@ -23,9 +23,9 @@ repository root.
 
 ```bash
 LIMETRY_API_PORT=3810
-LIMETRY_BEARER_TOKEN=your-secure-bearer-token-min-32-chars
-JWT_SECRET=your-jwt-secret-min-32-chars
-DECISION_HMAC_SECRET=your-decision-hmac-secret-min-32-chars
+LIMETRY_BEARER_TOKEN=<openssl rand -hex 32>
+JWT_SECRET=<openssl rand -hex 32>
+DECISION_HMAC_SECRET=<openssl rand -hex 32>
 REPLAY_WINDOW_MS=300000
 THROTTLE_MAX_REQUESTS_PER_MINUTE=5
 USE_POSTGRES_STORE=false
@@ -39,7 +39,15 @@ LIMETRY_AUDIT_RETENTION_DAYS=90
 The server applies built-in placeholder secrets only when `NODE_ENV` is exactly `development`
 or `test`. For any other value, including unset, it refuses to start until
 `LIMETRY_BEARER_TOKEN`, `JWT_SECRET`, and `DECISION_HMAC_SECRET` are unique values of at least 32
-characters. `yarn dev:server` sets `NODE_ENV=development`.
+characters. Values that start with `your-` or `replace-with-` are refused as placeholders.
+`yarn dev:server` sets `NODE_ENV=development`. A `NODE_ENV` already set in the process
+environment wins over the one in `.env`.
+
+<Warning>
+Never put a server in development mode behind a proxy or tunnel, or expose it to a
+network. It accepts placeholder secrets and can create admin tokens for local
+clients, and it cannot always tell a proxy on the same machine from a local client.
+</Warning>
 
 <Info>
 `DECISION_HMAC_SECRET` signs outcome receipts so middleware can detect tampering of an allow.

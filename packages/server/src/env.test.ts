@@ -37,6 +37,23 @@ describe("server environment", () => {
     ).toThrow(/^LIMETRY_BEARER_TOKEN, JWT_SECRET must be set/)
   })
 
+  it.each([
+    "your-secure-bearer-token-min-16-chars",
+    "your-secure-bearer-token-min-32-chars",
+    "your-decision-hmac-secret-min-32-chars",
+    "your-super-secret-jwt-key-min-32-characters-long-change-in-prod",
+    "Replace-With-a-unique-value-of-32-characters",
+  ])("rejects the documentation placeholder %s for every secret", (placeholder) => {
+    expect(() =>
+      loadEnv({
+        NODE_ENV: "production",
+        LIMETRY_BEARER_TOKEN: placeholder,
+        JWT_SECRET: placeholder,
+        DECISION_HMAC_SECRET: placeholder,
+      }),
+    ).toThrow(/^LIMETRY_BEARER_TOKEN, JWT_SECRET, DECISION_HMAC_SECRET must be set/)
+  })
+
   it("accepts strong secrets when NODE_ENV is unset", () => {
     vi.stubEnv("NODE_ENV", undefined)
     const env = loadEnv({

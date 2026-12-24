@@ -3,8 +3,10 @@
  * then the server mints a scoped API token for `limetry setup`.
  *
  * Enabled only when `NODE_ENV` is exactly `development` or `test`, and only for
- * direct requests to a loopback host name, so a public or proxied API cannot
- * mint credentials.
+ * loopback peers that ask for a loopback host name and send no known forwarding
+ * header. The header check is best effort: a proxy on this machine that adds no
+ * headers looks the same as a local client. Development mode must therefore
+ * never sit behind a proxy or be exposed to a network.
  */
 
 import { randomBytes } from "node:crypto"
@@ -18,7 +20,18 @@ import type { UserService } from "../services/user-service.js"
 const LOCAL_CLI_EMAIL = "cli-local@localhost"
 const CODE_TTL_MS = 2 * 60 * 1000
 const LOOPBACK_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i
-const PROXY_HEADERS = ["forwarded", "x-real-ip", "via", "cf-connecting-ip"]
+const PROXY_HEADERS = [
+  "forwarded",
+  "via",
+  "x-real-ip",
+  "x-client-ip",
+  "x-cluster-client-ip",
+  "x-original-forwarded-for",
+  "x-envoy-external-address",
+  "cf-connecting-ip",
+  "true-client-ip",
+  "fly-client-ip",
+]
 
 type PendingCode = {
   token: string
@@ -41,7 +54,9 @@ export function isLoopbackRequest(request: Request): boolean {
 }
 
 /**
- * Returns whether a request carries headers added by a proxy.
+ * Returns whether a request carries headers commonly added by a proxy.
+ *
+ * `false` does not prove that the client is local; see the file comment.
  *
  * @param request - Incoming HTTP request.
  * @returns `true` when any forwarding header is present.
@@ -149,8 +164,8 @@ export function createCliSetupRoutes(
 }
 
 /**
- * Refuses the setup routes unless a direct loopback client asks for a loopback
- * host name in local development or test.
+ * Refuses the setup routes unless a loopback peer asks for a loopback host name,
+ * without known forwarding headers, in local development or test.
  *
  * @param request - Incoming request.
  * @param response - HTTP response.

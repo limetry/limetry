@@ -18,6 +18,14 @@ Release notes for every tagged version are in this file. Python SDK and example
 code are linted with Ruff in CI. Bug reports use GitHub issue templates.
 Vulnerability reports can use a private GitHub advisory or email.
 
+**Upgrade note for self-hosted servers.** The server now needs strong, unique
+`LIMETRY_BEARER_TOKEN`, `JWT_SECRET`, and `DECISION_HMAC_SECRET` values (at least
+32 characters, no placeholders) unless `NODE_ENV` is exactly `development` or
+`test`. This includes servers where `NODE_ENV` is unset. The Docker image now
+defaults to `NODE_ENV=production`, needs Postgres, and runs as the `node` user.
+With `NODE_ENV=development` its SQLite data is in `/home/node/.limetry`, so move
+any volume mounted at `/root/.limetry`.
+
 ## 1.2.134 (2026-12-18)
 
 The CLI can be installed from the Homebrew tap (`brew install limetry/tap/limetry`).

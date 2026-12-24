@@ -121,6 +121,10 @@ token flow in `limetry setup`. `start` does not: unless `NODE_ENV` is `developme
 `test`, it requires strong `LIMETRY_BEARER_TOKEN`, `JWT_SECRET`, and
 `DECISION_HMAC_SECRET` values.
 
+Never put a server in development mode behind a proxy or tunnel, or expose it to a
+network. It accepts placeholder secrets and can create admin tokens for local
+clients, and it cannot always tell a proxy on the same machine from a local client.
+
 Environment template: repository root `.env.example`. Operator guide:
 [Self-run the server](https://limetry.org/docs/server/self-hosting).
 

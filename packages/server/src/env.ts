@@ -9,27 +9,15 @@
 import { z } from "zod"
 
 /**
- * Placeholder JWT secrets rejected outside development/test.
+ * Secrets required outside development/test.
  */
-const WEAK_JWT_SECRETS = new Set([
-  "your-jwt-secret-change-in-production",
-  "your-super-secret-jwt-key-min-32-characters-long-change-in-prod",
-])
+const REQUIRED_SECRETS = ["LIMETRY_BEARER_TOKEN", "JWT_SECRET", "DECISION_HMAC_SECRET"]
 
 /**
- * Placeholder bearer tokens rejected outside development/test.
+ * Prefixes used by documentation and template placeholders, rejected outside
+ * development/test.
  */
-const WEAK_BEARER_TOKENS = new Set([
-  "replace-with-secure-bearer-token",
-  "your-secure-bearer-token-here",
-])
-
-/**
- * Placeholder decision HMAC secrets rejected outside development/test.
- */
-const WEAK_DECISION_SECRETS = new Set([
-  "your-decision-hmac-secret-change-in-production",
-])
+const PLACEHOLDER_SECRET = /^(?:your-|replace-with-)/i
 
 /**
  * Coerces blank strings to `undefined` so optional URL fields parse cleanly.
@@ -110,17 +98,10 @@ export function isLocalEnvironment(nodeEnv: string | undefined): boolean {
  * @throws Error naming every secret that is missing, short, or a placeholder.
  */
 function assertStrongSecrets(source: NodeJS.ProcessEnv, nodeEnv: string | undefined): void {
-  const placeholders: Record<string, Set<string>> = {
-    LIMETRY_BEARER_TOKEN: WEAK_BEARER_TOKENS,
-    JWT_SECRET: WEAK_JWT_SECRETS,
-    DECISION_HMAC_SECRET: WEAK_DECISION_SECRETS,
-  }
-  const rejected = Object.entries(placeholders)
-    .filter(([name, weak]) => {
-      const value = source[name]?.trim() ?? ""
-      return value.length < 32 || weak.has(value)
-    })
-    .map(([name]) => name)
+  const rejected = REQUIRED_SECRETS.filter((name) => {
+    const value = source[name]?.trim() ?? ""
+    return value.length < 32 || PLACEHOLDER_SECRET.test(value)
+  })
 
   if (rejected.length > 0) {
     throw new Error(
