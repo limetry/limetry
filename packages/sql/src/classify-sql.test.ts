@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest"
 
-import { actionTypeForSqlClass, classifySql } from "./classify-sql.js"
+import { actionTypeForSqlClass, classifySql, countSqlStatements } from "./classify-sql.js"
 import { SqlActionGate } from "./gate.js"
+
+const LONG_TAG = `$${"a".repeat(100)}$`
 
 describe("classifySql", () => {
   it("classifies select as read", () => {
@@ -22,6 +24,48 @@ describe("classifySql", () => {
 
   it("treats unknown statements as unknown", () => {
     expect(classifySql("VACUUM FULL")).toBe("unknown")
+    expect(classifySql("")).toBe("unknown")
+    expect(classifySql("-- only a comment")).toBe("unknown")
+  })
+
+  it.each([
+    ["data-modifying CTE", "WITH x AS (DELETE FROM t RETURNING *) SELECT * FROM x", "write"],
+    ["CTE before a write", "WITH x AS (SELECT 1) INSERT INTO t SELECT * FROM x", "write"],
+    ["EXPLAIN ANALYZE of a write", "EXPLAIN (ANALYZE) DELETE FROM t", "write"],
+    ["EXPLAIN ANALYZE of CREATE TABLE AS", "EXPLAIN ANALYZE CREATE TABLE t AS SELECT 1", "ddl"],
+    ["EXPLAIN ANALYZE of a prepared statement", "EXPLAIN ANALYZE EXECUTE wipe", "write"],
+    ["SELECT INTO", "SELECT * INTO copy_of_t FROM t", "ddl"],
+    ["procedure call", "CALL rebuild()", "ddl"],
+    ["statement after a Unicode-space identifier", "SELECT 1 AS \u00a0$$; DROP TABLE t; SELECT 1 AS \u00a0$$", "ddl"],
+    ["statement after a continued escape string", "SELECT E'a'\n'\\''; DROP TABLE t --'", "ddl"],
+    [
+      "CTE between long dollar-quoted strings",
+      `WITH a AS (SELECT ${LONG_TAG} ' ${LONG_TAG}), b AS (DELETE FROM t RETURNING 1) SELECT ${LONG_TAG} ' ${LONG_TAG}`,
+      "write",
+    ],
+    ["DO block", "DO $$ BEGIN DROP TABLE t; END $$", "ddl"],
+    ["statement after a read", "SELECT 1; DROP TABLE t", "ddl"],
+    ["statement after a commented semicolon", "SELECT 1 /* ; */; DELETE FROM t", "write"],
+    ["nested comment before a write", "/* /* */ SELECT */ DELETE FROM t", "write"],
+    ["write hidden behind an escaped quote", "SELECT E'\\'' ; DROP TABLE t --'", "ddl"],
+    ["write after a string ending in a backslash", "SELECT '\\'; DROP TABLE t --'", "ddl"],
+    ["write after an identifier containing a dollar sign", "SELECT a$b$; DROP TABLE t; SELECT a$b$", "ddl"],
+  ])("does not treat a %s as a read", (_name, sql, expected) => {
+    expect(classifySql(sql)).toBe(expected)
+  })
+
+  it.each([
+    "SELECT 'delete; drop table t' AS note",
+    "SELECT \"delete\" FROM t",
+    "SELECT $q$ insert into t; $q$",
+    "SELECT updated_at, deleted_at FROM t -- update later",
+    "(SELECT 1) UNION (SELECT 2);",
+    "WITH x AS (SELECT 1) SELECT * FROM x",
+    "EXPLAIN ANALYZE SELECT * FROM t",
+    "TABLE t",
+  ])("still treats %s as a read", (sql) => {
+    expect(classifySql(sql)).toBe("read")
+    expect(countSqlStatements(sql)).toBe(1)
   })
 })
 
@@ -90,5 +134,45 @@ describe("SqlActionGate", () => {
 
     expect(result.executed).toBe(true)
     expect(result.rows).toEqual({ rows: [{ id: 1 }] })
+  })
+
+  function allowingGate(dryRun: boolean) {
+    const queryRunner = vi.fn(async () => ({ rows: [] }))
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ ok: true, approved: true, decision: "allow", reasons: [], decision_id: "dec-3" }),
+    }))
+    const gate = new SqlActionGate({
+      connectionString: "postgres://local/db",
+      apiKey: "token",
+      baseUrl: "http://localhost:3810",
+      policyId: "11111111-1111-4111-8111-111111111111",
+      dryRun,
+      fetch: fetchMock as unknown as typeof fetch,
+      queryRunner,
+    })
+    return { gate, queryRunner, fetchMock }
+  }
+
+  it("does not let a call turn off the operator's dry-run", async () => {
+    const { gate, queryRunner } = allowingGate(true)
+    const result = await gate.evaluateAndMaybeExecute({ sql: "SELECT 1", execute: true, dryRun: false })
+    expect(result).toMatchObject({ dryRun: true, executed: false })
+    expect(queryRunner).not.toHaveBeenCalled()
+  })
+
+  it("lets a call opt in to dry-run", async () => {
+    const { gate, queryRunner } = allowingGate(false)
+    const result = await gate.evaluateAndMaybeExecute({ sql: "SELECT 1", execute: true, dryRun: true })
+    expect(result).toMatchObject({ dryRun: true, executed: false })
+    expect(queryRunner).not.toHaveBeenCalled()
+  })
+
+  it("rejects several statements before evaluating them", async () => {
+    const { gate, queryRunner, fetchMock } = allowingGate(false)
+    await expect(gate.evaluateAndMaybeExecute({ sql: "SELECT 1; SELECT 2", execute: true }))
+      .rejects.toThrow("Only one SQL statement")
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(queryRunner).not.toHaveBeenCalled()
   })
 })

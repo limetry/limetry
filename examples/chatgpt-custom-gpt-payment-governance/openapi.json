@@ -285,6 +285,12 @@
           "currency": {
             "type": "string"
           },
+          "require_cost_action_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "status": {
             "type": "string",
             "enum": [

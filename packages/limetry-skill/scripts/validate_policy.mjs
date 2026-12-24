@@ -84,6 +84,21 @@ function assertType(obj, field, expectedType, parentName = "") {
   }
 }
 
+/**
+ * Records a validation error when an optional `field` is set but fails `isValid`.
+ *
+ * @param {Record<string, unknown>} obj - Object under validation.
+ * @param {string} field - Property name to check.
+ * @param {(value: unknown) => boolean} isValid - Check for a present value.
+ * @param {string} expected - What the field must be, for the error message.
+ * @returns {void}
+ */
+function assertOptional(obj, field, isValid, expected) {
+  if (obj[field] !== undefined && !isValid(obj[field])) {
+    errors.push(`Invalid value for '${field}': must be ${expected}`)
+  }
+}
+
 const isActionPolicy = Array.isArray(policy.allowed_action_types)
 const isSpendingPolicy = policy.limits !== undefined
 
@@ -105,6 +120,30 @@ if (isActionPolicy) {
   }
   assertRequired(policy, "agent_id")
   assertRequired(policy, "organization_id")
+  assertOptional(
+    policy,
+    "max_cost_minor",
+    (value) => Number.isSafeInteger(value) && value > 0,
+    "a positive integer",
+  )
+  assertOptional(
+    policy,
+    "approval_cost_minor",
+    (value) => Number.isSafeInteger(value) && value >= 0,
+    "a non-negative integer",
+  )
+  assertOptional(
+    policy,
+    "currency",
+    (value) => typeof value === "string" && value.length >= 3,
+    "a string of at least 3 characters",
+  )
+  assertOptional(
+    policy,
+    "require_cost_action_types",
+    (value) => Array.isArray(value) && value.every((item) => typeof item === "string"),
+    "an array of strings",
+  )
 } else if (isSpendingPolicy) {
   const limits = policy.limits
   assertType(limits, "max_single_transaction_minor", "number", "limits")
