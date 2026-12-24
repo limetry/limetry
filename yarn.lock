@@ -4177,7 +4177,7 @@ __metadata:
   resolution: "@limetry/db@workspace:packages/db"
   dependencies:
     "@dotenvx/dotenvx": "npm:^2.38.2"
-    "@limetry/preflight": "npm:^1.2.112"
+    "@limetry/preflight": "workspace:*"
     "@types/better-sqlite3": "npm:^9.6.0"
     "@types/node": "npm:^26.6.12"
     "@types/pg": "npm:^8.23.1"
@@ -4255,26 +4255,6 @@ __metadata:
     limetry-mcp-http: dist/http-server.js
   languageName: unknown
   linkType: soft
-
-"@limetry/preflight@npm:^1.2.112":
-  version: 1.2.132
-  resolution: "@limetry/preflight@npm:1.2.132"
-  dependencies:
-    pino: "npm:^10.4.0"
-  peerDependencies:
-    "@dotenvx/dotenvx": ">=1.0.0"
-    ioredis: ^5.0.0
-    pg: ^8.0.0
-  peerDependenciesMeta:
-    "@dotenvx/dotenvx":
-      optional: true
-    ioredis:
-      optional: true
-    pg:
-      optional: true
-  checksum: 10c0/1dfabf68be01e1c1209e7c0a5fb3e6600f17d171acdb8f2e331371ae2bad8a67a1656f1e6013b3ffed91fb57621a9b946fc4be95145ab22c2fd0f06cec781638
-  languageName: node
-  linkType: hard
 
 "@limetry/preflight@npm:^1.2.134, @limetry/preflight@workspace:*, @limetry/preflight@workspace:packages/preflight":
   version: 0.0.0-use.local
