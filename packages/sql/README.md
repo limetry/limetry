@@ -66,12 +66,19 @@ Tools:
 - `limetry_sql_list_pending` — statements that returned `approval_required`
 
 Classification is a conservative keyword heuristic (`read` / `write` / `ddl` / `unknown`).
-Statements that do not classify cleanly map to `sql.write`, so the failure mode is
-over-gating rather than an unguarded write. Postgres-compatible connection strings only.
+Anything that is not clearly a read is gated as `sql.write` or `sql.ddl`, including
+data-modifying `WITH` clauses, `EXPLAIN` of a write, and `SELECT ... FOR UPDATE`. Each call
+accepts one statement. Allowed reads run in a read-only transaction, so a function that writes
+fails instead of committing. Postgres-compatible connection strings only.
 
 > [!WARNING]
 > `LIMETRY_SQL_DRY_RUN` defaults to dry-run (on unless explicitly `"false"`). Set it to
-> `"false"` to let allowed reads actually execute.
+> `"false"` to let allowed statements actually execute. An agent can ask for dry-run on a
+> single call, but it cannot turn the operator's dry-run off.
+
+If agents only need reads, also give `DATABASE_URL` a read-only Postgres role. A read-only
+transaction does not block every side effect, such as reading server files or ending other
+sessions when the role is allowed to.
 
 ## Apply the repo policy on your evaluation server
 

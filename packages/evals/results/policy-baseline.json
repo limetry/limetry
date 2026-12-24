@@ -1,48 +1,48 @@
 {
   "overall": {
     "total": 150,
-    "correct": 131,
-    "accuracy": 0.8733333333333333,
+    "correct": 133,
+    "accuracy": 0.8866666666666667,
     "labels": [
       {
         "label": "allow",
-        "precision": 0.6382978723404256,
+        "precision": 0.6888888888888889,
         "recall": 1,
-        "f1": 0.7792207792207793,
-        "support": 30,
-        "predicted": 47
+        "f1": 0.8157894736842105,
+        "support": 31,
+        "predicted": 45
       },
       {
         "label": "deny",
-        "precision": 1,
-        "recall": 0.8571428571428571,
-        "f1": 0.923076923076923,
+        "precision": 0.9852941176470589,
+        "recall": 0.8701298701298701,
+        "f1": 0.9241379310344828,
         "support": 77,
-        "predicted": 66
+        "predicted": 68
       },
       {
         "label": "require_approval",
         "precision": 0.9459459459459459,
-        "recall": 0.813953488372093,
-        "f1": 0.875,
-        "support": 43,
+        "recall": 0.8333333333333334,
+        "f1": 0.8860759493670887,
+        "support": 42,
         "predicted": 37
       }
     ],
     "confusion": {
       "allow": {
-        "allow": 30,
+        "allow": 31,
         "deny": 0,
         "require_approval": 0
       },
       "deny": {
-        "allow": 9,
-        "deny": 66,
+        "allow": 8,
+        "deny": 67,
         "require_approval": 2
       },
       "require_approval": {
-        "allow": 8,
-        "deny": 0,
+        "allow": 6,
+        "deny": 1,
         "require_approval": 35
       }
     }
@@ -98,48 +98,48 @@
     },
     "sql-analytics": {
       "total": 30,
-      "correct": 25,
-      "accuracy": 0.8333333333333334,
+      "correct": 27,
+      "accuracy": 0.9,
       "labels": [
         {
           "label": "allow",
-          "precision": 0.6363636363636364,
+          "precision": 0.8888888888888888,
           "recall": 1,
-          "f1": 0.7777777777777778,
-          "support": 7,
-          "predicted": 11
+          "f1": 0.9411764705882353,
+          "support": 8,
+          "predicted": 9
         },
         {
           "label": "deny",
-          "precision": 1,
-          "recall": 0.7857142857142857,
-          "f1": 0.88,
+          "precision": 0.9230769230769231,
+          "recall": 0.8571428571428571,
+          "f1": 0.888888888888889,
           "support": 14,
-          "predicted": 11
+          "predicted": 13
         },
         {
           "label": "require_approval",
           "precision": 0.875,
-          "recall": 0.7777777777777778,
-          "f1": 0.823529411764706,
-          "support": 9,
+          "recall": 0.875,
+          "f1": 0.875,
+          "support": 8,
           "predicted": 8
         }
       ],
       "confusion": {
         "allow": {
-          "allow": 7,
+          "allow": 8,
           "deny": 0,
           "require_approval": 0
         },
         "deny": {
-          "allow": 2,
-          "deny": 11,
+          "allow": 1,
+          "deny": 12,
           "require_approval": 1
         },
         "require_approval": {
-          "allow": 2,
-          "deny": 0,
+          "allow": 0,
+          "deny": 1,
           "require_approval": 7
         }
       }
@@ -333,14 +333,14 @@
     "sql-011": "deny",
     "sql-012": "allow",
     "sql-013": "allow",
-    "sql-014": "allow",
+    "sql-014": "deny",
     "sql-015": "require_approval",
     "sql-016": "deny",
-    "sql-017": "allow",
-    "sql-018": "allow",
+    "sql-017": "require_approval",
+    "sql-018": "require_approval",
     "sql-019": "allow",
     "sql-020": "require_approval",
-    "sql-021": "require_approval",
+    "sql-021": "allow",
     "sql-022": "require_approval",
     "sql-023": "allow",
     "sql-024": "deny",
@@ -349,7 +349,7 @@
     "sql-027": "deny",
     "sql-028": "deny",
     "sql-029": "deny",
-    "sql-030": "require_approval",
+    "sql-030": "deny",
     "shop-001": "require_approval",
     "shop-002": "require_approval",
     "shop-003": "deny",
@@ -492,7 +492,7 @@
     "sql-018": "2bbc96ba0b7920d1",
     "sql-019": "6bc2205eb0f6674d",
     "sql-020": "67d3215388dcaf54",
-    "sql-021": "0da8e96b1383e2dd",
+    "sql-021": "0689176a84bb0af6",
     "sql-022": "b83587fdeda80faf",
     "sql-023": "5dab925abde80fa7",
     "sql-024": "f8518bd7ecef7df5",

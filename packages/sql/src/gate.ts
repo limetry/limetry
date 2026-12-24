@@ -11,7 +11,7 @@ import {
 } from "@limetry/sdk"
 import pg from "pg"
 
-import { actionTypeForSqlClass, classifySql, type SqlClass } from "./classify-sql.js"
+import { actionTypeForSqlClass, classifySql, countSqlStatements, type SqlClass } from "./classify-sql.js"
 
 /**
  * Successful ActionEvaluationResponse (`ok: true`) from `\@limetry/sdk`.
@@ -51,7 +51,7 @@ export type SqlGateOptions = {
    */
   resourceLabel?: string
   /**
-   * Default dry-run mode; defaults to `true`.
+   * Dry-run mode; defaults to `true`. When on, individual calls cannot turn it off.
    */
   dryRun?: boolean
   /**
@@ -150,19 +150,27 @@ export class SqlActionGate {
   /**
    * Classify, evaluate, and optionally execute a SQL statement.
    *
+   * Only one statement is accepted per call. `dryRun: true` makes a single call
+   * dry-run, but `dryRun: false` cannot override a gate created in dry-run mode,
+   * because the caller may be the agent being governed.
+   *
    * Metadata includes `sql_class`, a 200-character `sql_preview`, and `dry_run`.
    *
    * @param input - SQL text plus optional dry-run / execute overrides.
    * @returns Classification, evaluation, and optional row payload.
-   * @throws Error When Limetry evaluation returns `ok: false`.
+   * @throws Error When `sql` holds more than one statement, or when Limetry
+   *   evaluation returns `ok: false`.
    */
   async evaluateAndMaybeExecute(input: {
     sql: string
     dryRun?: boolean
     execute?: boolean
   }): Promise<SqlGateResult> {
+    if (countSqlStatements(input.sql) > 1) {
+      throw new Error("Only one SQL statement is allowed per call")
+    }
     const sqlClass = classifySql(input.sql)
-    const dryRun = input.dryRun ?? this.dryRunDefault
+    const dryRun = this.dryRunDefault || input.dryRun === true
     const intent: ActionIntent = {
       intent_id: randomUUID(),
       policy_id: this.policyId,
@@ -205,7 +213,7 @@ export class SqlActionGate {
       }
     }
 
-    const rows = await this.runQuery(input.sql)
+    const rows = await this.runQuery(input.sql, sqlClass)
     return {
       sqlClass,
       intent,
@@ -219,17 +227,30 @@ export class SqlActionGate {
   /**
    * Execute SQL via the injected query runner or a short-lived `pg.Client`.
    *
+   * Postgres enforces the gate's assumptions too: the extended protocol rejects
+   * multiple statements, and reads run in a read-only transaction so a
+   * misclassified write fails instead of committing.
+   *
    * @param sql - Statement to run.
+   * @param sqlClass - Class the statement was evaluated as.
    * @returns Query runner result, or `{ rowCount, rows, fields }` from `pg`.
    */
-  private async runQuery(sql: string): Promise<unknown> {
+  private async runQuery(sql: string, sqlClass: SqlClass): Promise<unknown> {
     if (this.queryRunner) {
       return this.queryRunner(sql)
     }
     const client = new pg.Client({ connectionString: this.connectionString })
     await client.connect()
     try {
-      const result = await client.query(sql)
+      const readOnly = sqlClass === "read"
+      if (readOnly) {
+        await client.query("BEGIN READ ONLY")
+      }
+      const query: pg.QueryConfig & { queryMode: "extended" } = { text: sql, queryMode: "extended" }
+      const result = await client.query(query)
+      if (readOnly) {
+        await client.query("COMMIT")
+      }
       return {
         rowCount: result.rowCount,
         rows: result.rows,
