@@ -108,7 +108,7 @@ function ossConfigurationLines(env: ServerEnv, source: NodeJS.ProcessEnv): strin
   const database = redactDatabaseUrl(env.DATABASE_URL)
   const logLevel = source.LOG_LEVEL ?? "info"
   return [
-    `NODE_ENV: ${source.NODE_ENV ?? process.env.NODE_ENV ?? "development"}`,
+    `NODE_ENV: ${source.NODE_ENV ?? process.env.NODE_ENV ?? "(unset)"}`,
     `LOG_LEVEL: ${annotated("LOG_LEVEL", logLevel, source)}`,
     `LIMETRY_API_PORT: ${String(env.LIMETRY_API_PORT)}`,
     `DB Endpoint: ${database.endpoint}`,

@@ -140,7 +140,7 @@ const DEMOS: DemoTab[] = [
       { delay: 0, line: "# Start a local evaluation node", type: "comment" },
       {
         delay: 500,
-        line: 'LIMETRY_BEARER_TOKEN="…min-32-chars…" \\',
+        line: 'NODE_ENV=development LIMETRY_BEARER_TOKEN="…min-32-chars…" \\',
         type: "cmd",
       },
       { delay: 900, line: "  yarn workspace @limetry/server start", type: "cmd" },

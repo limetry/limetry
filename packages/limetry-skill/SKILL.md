@@ -119,6 +119,7 @@ Prefer slim builders. Required ideas:
 - `allowed_action_types` / optional `denied_action_types`
 - optional `allowed_resource_patterns` / `blocked_resource_patterns`
 - optional `max_cost_minor` + `currency`
+- optional `require_cost_action_types`: approval when these types have no `cost`
 - `audit_mode`: `minimal` (default) or `forensics`
 - `status`: `active` | `suspended` | `revoked`
 
@@ -133,3 +134,6 @@ the shipped product.
 | --- | --- | --- |
 | `scripts/validate_policy.mjs` | Validate policy JSON | `node scripts/validate_policy.mjs --file <path>` |
 | `scripts/evaluate_intent.mjs` | Dry-run evaluation | `node scripts/evaluate_intent.mjs --policy p --intent i` |
+
+The dry run prints `allow`, `deny`, or `approval_required`, and exits non-zero
+unless the decision is `allow`.

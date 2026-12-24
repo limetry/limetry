@@ -77,7 +77,8 @@ const server = new McpServer({
 server.tool(
   "limetry_sql_query",
   "Classify and evaluate a Postgres/Supabase SQL statement with Limetry. " +
-    "Reads may execute when allowed and dry_run=false. Writes/DDL default to dry-run and may return approval_required.",
+    "One statement per call. Allowed statements run only when execute=true and the operator has turned off dry-run; " +
+    "dry_run=false cannot override the operator setting. Writes/DDL may return approval_required.",
   {
     sql: z.string().min(1),
     dry_run: z.boolean().optional(),
