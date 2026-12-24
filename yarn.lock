@@ -4177,7 +4177,7 @@ __metadata:
   resolution: "@limetry/db@workspace:packages/db"
   dependencies:
     "@dotenvx/dotenvx": "npm:^2.38.2"
-    "@limetry/preflight": "npm:^1.2.134"
+    "@limetry/preflight": "workspace:*"
     "@types/better-sqlite3": "npm:^9.6.0"
     "@types/node": "npm:^26.6.12"
     "@types/pg": "npm:^8.23.1"
