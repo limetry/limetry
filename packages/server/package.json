@@ -9,7 +9,7 @@
     "build": "yarn sync:openapi && rm -rf dist && tsc -p tsconfig.json",
     "build:lambda": "node scripts/build-lambda-bundle.mjs",
     "start": "yarn build && node dist/index.js",
-    "dev": "tsx watch src/index.ts",
+    "dev": "NODE_ENV=development tsx watch src/index.ts",
     "test": "yarn sync:openapi && vitest run",
     "test:critical-coverage": "vitest run src/services/action-evaluator.test.ts src/services/decision-receipt.test.ts src/routes/actions.test.ts --coverage",
     "typecheck": "yarn run -T tsgo -p tsconfig.json --noEmit"

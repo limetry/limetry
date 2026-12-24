@@ -2,18 +2,36 @@
  * Loopback-only CLI setup: a person at this machine confirms in the browser,
  * then the server mints a scoped API token for `limetry setup`.
  *
- * Disabled in production so a public API cannot mint credentials.
+ * Enabled only when `NODE_ENV` is exactly `development` or `test`, and only for
+ * loopback peers that ask for a loopback host name and send no known forwarding
+ * header. The header check is best effort: a proxy on this machine that adds no
+ * headers looks the same as a local client. Development mode must therefore
+ * never sit behind a proxy or be exposed to a network.
  */
 
 import { randomBytes } from "node:crypto"
 
 import express, { type Request, type Response, type Router } from "express"
 
+import { isLocalEnvironment } from "../env.js"
 import { ADMIN_SCOPES } from "../middleware/bearer-auth.js"
 import type { UserService } from "../services/user-service.js"
 
 const LOCAL_CLI_EMAIL = "cli-local@localhost"
 const CODE_TTL_MS = 2 * 60 * 1000
+const LOOPBACK_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i
+const PROXY_HEADERS = [
+  "forwarded",
+  "via",
+  "x-real-ip",
+  "x-client-ip",
+  "x-cluster-client-ip",
+  "x-original-forwarded-for",
+  "x-envoy-external-address",
+  "cf-connecting-ip",
+  "true-client-ip",
+  "fly-client-ip",
+]
 
 type PendingCode = {
   token: string
@@ -33,6 +51,37 @@ export function isLoopbackRequest(request: Request): boolean {
   return address === "127.0.0.1"
     || address === "::1"
     || address === "::ffff:127.0.0.1"
+}
+
+/**
+ * Returns whether a request carries headers commonly added by a proxy.
+ *
+ * `false` does not prove that the client is local; see the file comment.
+ *
+ * @param request - Incoming HTTP request.
+ * @returns `true` when any forwarding header is present.
+ */
+function isProxiedRequest(request: Request): boolean {
+  return Object.keys(request.headers).some((name) =>
+    PROXY_HEADERS.includes(name) || name.startsWith("x-forwarded-"))
+}
+
+/**
+ * Returns whether a browser sent the request from another origin.
+ *
+ * Clients that are not browsers send neither header and are not cross-site.
+ *
+ * @param request - Incoming HTTP request with a loopback `Host`.
+ * @returns `true` when `Origin` or `Sec-Fetch-Site` names another origin.
+ */
+function isCrossSiteRequest(request: Request): boolean {
+  const site = request.headers["sec-fetch-site"]
+  if (site !== undefined && site !== "same-origin" && site !== "none") {
+    return true
+  }
+  const origin = request.headers.origin
+  return origin !== undefined
+    && origin.toLowerCase() !== `http://${request.headers.host ?? ""}`.toLowerCase()
 }
 
 /**
@@ -80,6 +129,10 @@ export function createCliSetupRoutes(
     if (!allowLocalSetup(request, response)) {
       return
     }
+    if (isCrossSiteRequest(request)) {
+      response.status(403).json({ error: "Cross-site setup requests are not allowed" })
+      return
+    }
     const redirectUri = String(request.body?.redirectUri ?? request.body?.redirect_uri ?? "")
     const state = String(request.body?.state ?? "")
     if (!isLoopbackRedirect(redirectUri) || !state) {
@@ -111,15 +164,20 @@ export function createCliSetupRoutes(
 }
 
 /**
- * Refuses the setup routes outside local development.
+ * Refuses the setup routes unless a loopback peer asks for a loopback host name,
+ * without known forwarding headers, in local development or test.
  *
- * @param env - Server environment.
  * @param request - Incoming request.
  * @param response - HTTP response.
  * @returns `true` when the request may continue.
  */
 function allowLocalSetup(request: Request, response: Response): boolean {
-  if (process.env.NODE_ENV === "production" || !isLoopbackRequest(request)) {
+  if (
+    !isLocalEnvironment(process.env.NODE_ENV)
+    || !isLoopbackRequest(request)
+    || isProxiedRequest(request)
+    || !LOOPBACK_HOST.test(request.headers.host ?? "")
+  ) {
     response.status(404).json({ error: "Not found" })
     return false
   }
