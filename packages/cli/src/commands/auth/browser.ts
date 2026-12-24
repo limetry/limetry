@@ -79,7 +79,7 @@ export async function browserLoginCommand(
 
   const authorizeHref = authorizeUrl.toString()
   logInfo("Opening Limetry Cloud in your browser...")
-  logInfo("Sign in or create an account; email verification finishes CLI setup automatically.")
+  logInfo("Sign in or create an account, then press Approve on the authorization page to finish CLI setup.")
   logInfo(`If the browser does not open, visit:\n  ${authorizeHref}`)
   logInfo("Waiting for browser authentication (times out after 5 minutes)...")
 

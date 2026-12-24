@@ -20,6 +20,14 @@ RUN yarn install --immutable
 
 RUN yarn build:sdk && yarn build:evaluate && yarn build:preflight && yarn build:server
 
+# Set after the build: yarn needs devDependencies to compile the workspaces.
+ENV NODE_ENV=production
+
+# Default SQLite location (~/.limetry). A named volume mounted here inherits this owner.
+RUN install -d -o node -g node -m 700 /home/node/.limetry
+
+USER node
+
 EXPOSE 3810
 
 CMD ["node", "packages/server/dist/index.js"]

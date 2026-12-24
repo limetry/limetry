@@ -115,6 +115,7 @@ describe("actionPolicySchema", () => {
       require_approval_action_types: ["refund"],
       require_approval_resource_patterns: ["billing/*"],
       approval_cost_minor: 0,
+      require_cost_action_types: ["refund"],
       audit_mode: "forensics",
       status: "suspended",
       effective_from: "2026-01-01T00:00:00.000Z",
@@ -123,6 +124,7 @@ describe("actionPolicySchema", () => {
     expect(parsed.audit_mode).toBe("forensics")
     expect(parsed.status).toBe("suspended")
     expect(parsed.approval_cost_minor).toBe(0)
+    expect(parsed.require_cost_action_types).toEqual(["refund"])
     expect(parsed.expires_at).toBeNull()
   })
 
@@ -292,5 +294,6 @@ describe("isActionPolicy", () => {
   it("rejects a policy without allowed_action_types", () => {
     expect(isActionPolicy({ policy_id: intent.policy_id })).toBe(false)
     expect(isActionPolicy({})).toBe(false)
+    expect(isActionPolicy({ allowed_action_types: "refund" })).toBe(false)
   })
 })

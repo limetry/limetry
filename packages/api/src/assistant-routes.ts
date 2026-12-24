@@ -17,9 +17,31 @@ import {
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify"
 
 import { logAssistantChatEvent } from "./site-audit-log.js"
+import { createRateLimiter, rateLimitClientKey, trustedClientIp } from "./turnstile/rate-limit.js"
 
 type AssistantRoutesOpts = {
   env: AssistantEnv
+  /** True when every request reaching the routes is known to come from the CDN. */
+  isOriginVerified?: boolean
+}
+
+/** Questions one client may ask per minute when env does not say otherwise. */
+const DEFAULT_RATE_LIMIT_PER_MINUTE = 10
+
+/** Public text for any chat failure; details go to the server log only. */
+const CHAT_FAILED_MESSAGE = "Ask Limetry could not answer right now. Please try again."
+
+/**
+ * Resolves the per-client chat limit (`LIMETRY_ASSISTANT_RATE_LIMIT_PER_MINUTE`).
+ *
+ * @param env - Process env or override map.
+ * @returns Requests per minute; the default when unset or not a positive integer.
+ */
+export function resolveAssistantRateLimit(
+  env: Record<string, string | undefined> = process.env,
+): number {
+  const parsed = Number(env.LIMETRY_ASSISTANT_RATE_LIMIT_PER_MINUTE?.trim())
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : DEFAULT_RATE_LIMIT_PER_MINUTE
 }
 
 /**
@@ -71,7 +93,24 @@ export const assistantRoutes: FastifyPluginAsync<AssistantRoutesOpts> = async (
   app,
   opts,
 ) => {
-  const { env } = opts
+  const { env, isOriginVerified = false } = opts
+  const maxPerMinute = resolveAssistantRateLimit()
+  const consumeRateLimit = createRateLimiter()
+
+  /** Answers 429 before the body is read once a client is over its limit. */
+  const limitClient = async (request: FastifyRequest, reply: FastifyReply) => {
+    const rate = consumeRateLimit({
+      key: rateLimitClientKey(trustedClientIp(request, isOriginVerified)),
+      max: maxPerMinute,
+    })
+    if (!rate.allowed) {
+      reply.header("Retry-After", String(rate.retryAfterSec))
+      return reply.status(429).send({
+        error: "rate_limited",
+        message: `Too many questions. Try again in ${rate.retryAfterSec} seconds.`,
+      })
+    }
+  }
 
   app.addHook("preHandler", async (request, reply) => {
     if (!request.url.startsWith("/api/assistant")) {
@@ -89,6 +128,7 @@ export const assistantRoutes: FastifyPluginAsync<AssistantRoutesOpts> = async (
   app.post<{ Body: AssistantChatRequest }>(
     "/api/assistant",
     {
+      onRequest: limitClient,
       schema: {
         tags: ["assistant"],
         summary: "Ask Limetry (JSON)",
@@ -98,6 +138,7 @@ export const assistantRoutes: FastifyPluginAsync<AssistantRoutesOpts> = async (
           200: chatSuccessJsonSchema,
           400: errorJsonSchema,
           401: errorJsonSchema,
+          429: errorJsonSchema,
           500: errorJsonSchema,
           503: errorJsonSchema,
         },
@@ -119,8 +160,8 @@ export const assistantRoutes: FastifyPluginAsync<AssistantRoutesOpts> = async (
         }
         return reply.status(200).send({ ok: true, ...result })
       } catch (error) {
-        const message = error instanceof Error ? error.message : "chat_failed"
-        return reply.status(500).send({ error: "chat_failed", message })
+        console.error("[api] assistant chat failed", error)
+        return reply.status(500).send({ error: "chat_failed", message: CHAT_FAILED_MESSAGE })
       }
     },
   )
@@ -128,6 +169,7 @@ export const assistantRoutes: FastifyPluginAsync<AssistantRoutesOpts> = async (
   app.post<{ Body: AssistantChatRequest }>(
     "/api/assistant/stream",
     {
+      onRequest: limitClient,
       schema: {
         tags: ["assistant"],
         summary: "Ask Limetry (SSE stream)",
@@ -138,6 +180,7 @@ export const assistantRoutes: FastifyPluginAsync<AssistantRoutesOpts> = async (
         response: {
           400: errorJsonSchema,
           401: errorJsonSchema,
+          429: errorJsonSchema,
           500: errorJsonSchema,
           503: errorJsonSchema,
         },
@@ -177,7 +220,7 @@ export const assistantRoutes: FastifyPluginAsync<AssistantRoutesOpts> = async (
               ? streamError.message
               : "chat_stream_failed"
             console.warn("[api] stream iteration failed; emitting fallback", streamError)
-            writeSse(reply, { type: "error", message })
+            writeSse(reply, { type: "error", message: CHAT_FAILED_MESSAGE })
             if (!emittedDelta && prepared.fallbackAnswer) {
               answerParts.push(prepared.fallbackAnswer)
               writeSse(reply, { type: "delta", text: prepared.fallbackAnswer })
@@ -219,15 +262,15 @@ export const assistantRoutes: FastifyPluginAsync<AssistantRoutesOpts> = async (
         await flushAiTelemetry()
         reply.raw.end()
       } catch (error) {
-        const message = error instanceof Error ? error.message : "chat_failed"
+        console.error("[api] assistant stream failed", error)
         if (reply.raw.headersSent) {
-          writeSse(reply, { type: "error", message })
+          writeSse(reply, { type: "error", message: CHAT_FAILED_MESSAGE })
           writeSse(reply, { type: "done" })
           await flushAiTelemetry()
           reply.raw.end()
           return
         }
-        return reply.status(500).send({ error: "chat_failed", message })
+        return reply.status(500).send({ error: "chat_failed", message: CHAT_FAILED_MESSAGE })
       }
     },
   )
@@ -238,10 +281,12 @@ export const assistantRoutes: FastifyPluginAsync<AssistantRoutesOpts> = async (
  *
  * @param app - Fastify app.
  * @param env - Validated assistant env.
+ * @param options - Whether requests are known to come from the CDN.
  */
 export async function createChatRoutes(
   app: FastifyInstance,
   env: AssistantEnv,
+  options: { isOriginVerified?: boolean } = {},
 ): Promise<void> {
-  await app.register(assistantRoutes, { env })
+  await app.register(assistantRoutes, { env, ...options })
 }

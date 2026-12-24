@@ -48,7 +48,8 @@ limetry auth logout
 ```
 
 Self-hosted / OSS: choose that option in `setup` and paste `LIMETRY_BEARER_TOKEN`
-(or create a loopback browser token when the API is on this machine).
+(or create a loopback browser token when the API runs on this machine with
+`NODE_ENV=development` and no proxy in front of it).
 
 ## Policy, evaluate, approve
 
