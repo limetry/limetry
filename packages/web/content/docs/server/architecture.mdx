@@ -165,13 +165,19 @@ logical tables, SQLite persists approvals:
 | `denied_action_types` | string[] | Always deny |
 | `allowed_resource_patterns` | string[] | Glob allow |
 | `blocked_resource_patterns` | string[] | Glob deny |
-| `max_cost_minor` / `currency` | number / string | Cost ceiling |
+| `max_cost_minor` / `currency` | number / string | Cost ceiling. With `currency` set, a cost in another currency is denied |
 | `require_approval_action_types` | string[] | Force approval by type |
 | `require_approval_resource_patterns` | string[] | Force approval by resource |
 | `approval_cost_minor` | number | Force approval by cost |
+| `require_cost_action_types` | string[] | Force approval for these types when the intent has no `cost` |
 | `audit_mode` | `minimal` \| `forensics` | Audit projection depth |
 | `status` | string | Lifecycle |
 | `effective_from` / `expires_at` | string \| null | Optional window |
+
+Cost limits apply only when an intent carries a `cost`, so one policy can cover
+both spending actions and reads. List the action types that must state a cost in
+`require_cost_action_types`. A malformed cost, a document that is neither policy
+kind, or a policy with a malformed rule field is denied.
 
 ### Decision outcomes
 

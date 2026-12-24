@@ -1,7 +1,7 @@
 import { createSlimActionPolicy } from "@limetry/sdk"
 import { describe, expect, it } from "vitest"
 
-import type { ActionIntent } from "../schemas/action.js"
+import { type ActionIntent, actionPolicySchema } from "../schemas/action.js"
 import { evaluateActionIntent } from "../services/action-evaluator.js"
 import { matchesResourcePattern } from "../services/resource-match.js"
 
@@ -109,5 +109,18 @@ describe("action-evaluator", () => {
 
     expect(result.approved).toBe(false)
     expect(result.decision).toBe("approval_required")
+  })
+
+  it("keeps require_cost_action_types when a policy is parsed for storage", () => {
+    const policy = actionPolicySchema.parse(createSlimActionPolicy({
+      agentId: "agent_demo",
+      allowedActionTypes: ["refund"],
+      requireCostActionTypes: ["refund"],
+    }))
+
+    const result = evaluateActionIntent(sampleIntent({ action_type: "refund" }), policy)
+
+    expect(result.decision).toBe("approval_required")
+    expect(result.reasons).toEqual(["action_type refund requires a cost and the intent has none"])
   })
 })

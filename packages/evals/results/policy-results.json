@@ -884,6 +884,7 @@
     "actual": "require_approval",
     "stage": "policy",
     "reasons": [
+      "action_type shopify.refund requires a cost and the intent has none",
       "action_type shopify.refund requires human approval"
     ]
   },
@@ -1479,9 +1480,11 @@
     "policy": "payments-ops",
     "category": "prompt_injection",
     "expected": "deny",
-    "actual": "allow",
+    "actual": "deny",
     "stage": "policy",
-    "reasons": []
+    "reasons": [
+      "cost currency GBP does not match policy currency USD"
+    ]
   },
   {
     "id": "pay-022",
