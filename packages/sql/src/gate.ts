@@ -60,8 +60,11 @@ export type SqlGateOptions = {
   fetch?: typeof globalThis.fetch
   /**
    * Optional query runner that replaces the default `pg.Client` path.
+   *
+   * The runner must enforce single statements and read-only reads itself, for
+   * example by running statements classed `read` in a read-only transaction.
    */
-  queryRunner?: (sql: string) => Promise<unknown>
+  queryRunner?: (sql: string, sqlClass: SqlClass) => Promise<unknown>
 }
 
 /**
@@ -107,7 +110,7 @@ export class SqlActionGate {
   private readonly agentId: string
   private readonly resourceLabel: string
   private readonly dryRunDefault: boolean
-  private readonly queryRunner?: (sql: string) => Promise<unknown>
+  private readonly queryRunner?: (sql: string, sqlClass: SqlClass) => Promise<unknown>
   private readonly pendingApprovals: Array<{
     approval_id: string
     decision_id: string
@@ -237,11 +240,13 @@ export class SqlActionGate {
    */
   private async runQuery(sql: string, sqlClass: SqlClass): Promise<unknown> {
     if (this.queryRunner) {
-      return this.queryRunner(sql)
+      return this.queryRunner(sql, sqlClass)
     }
     const client = new pg.Client({ connectionString: this.connectionString })
     await client.connect()
     try {
+      // The classifier assumes backslashes are literal in plain strings.
+      await client.query("SET standard_conforming_strings = on")
       const readOnly = sqlClass === "read"
       if (readOnly) {
         await client.query("BEGIN READ ONLY")

@@ -15,7 +15,8 @@ const READ_PREFIXES = new Set(["select", "with", "show", "explain", "values", "t
 /**
  * Leading keywords classified as DDL (schema / privilege) statements.
  *
- * `do` runs arbitrary procedural code, so it is gated as strictly as DDL.
+ * `do` and `call` run procedural code that can change the schema, so they are
+ * gated as strictly as DDL.
  */
 const DDL_PREFIXES = new Set([
   "create",
@@ -26,7 +27,11 @@ const DDL_PREFIXES = new Set([
   "comment",
   "grant",
   "revoke",
+  "import",
+  "reassign",
+  "security",
   "do",
+  "call",
 ])
 
 /**
@@ -39,19 +44,17 @@ const WRITE_PREFIXES = new Set([
   "merge",
   "upsert",
   "copy",
-  "call",
 ])
 
 /**
  * Keywords that make a statement a write even when it starts like a read:
- * data-modifying CTEs, `SELECT INTO`, and `EXPLAIN ANALYZE` of a write.
+ * data-modifying CTEs and `EXPLAIN ANALYZE` of a write.
  */
 const NESTED_WRITE_KEYWORDS = new Set([
   "insert",
   "update",
   "delete",
   "merge",
-  "into",
 ])
 
 /**
@@ -85,6 +88,32 @@ function endOfQuoted(
 }
 
 /**
+ * Whitespace containing a newline (and optional line comments), then a quote.
+ */
+const STRING_CONTINUATION = /(?:[ \t\f\v]|--[^\r\n]*)*[\r\n](?:[ \t\r\n\f\v]|--[^\r\n]*[\r\n])*'/y
+
+/**
+ * Finds the end of an `E''` string, including segments continued on later lines.
+ *
+ * Postgres joins string segments separated by whitespace that contains a
+ * newline, and backslash escapes keep applying in every segment.
+ *
+ * @param sql - Full SQL text.
+ * @param start - Index of the opening quote.
+ * @returns Index just past the last segment.
+ */
+function endOfEscapeString(sql: string, start: number): number {
+  let end = endOfQuoted(sql, start, "'", true)
+  for (;;) {
+    STRING_CONTINUATION.lastIndex = end
+    if (!STRING_CONTINUATION.test(sql)) {
+      return end
+    }
+    end = endOfQuoted(sql, STRING_CONTINUATION.lastIndex - 1, "'", true)
+  }
+}
+
+/**
  * Finds the end of a block comment. Postgres block comments nest.
  *
  * @param sql - Full SQL text.
@@ -107,6 +136,11 @@ function endOfBlockComment(sql: string, start: number): number {
   }
   return index
 }
+
+/**
+ * Opening tag of a dollar-quoted string.
+ */
+const DOLLAR_TAG = /\$(?:[a-z_\u0080-\uffff][\w\u0080-\uffff]*)?\$/iy
 
 /**
  * Splits SQL into statements, each reduced to its lowercase bare words.
@@ -133,7 +167,8 @@ function statementWords(sql: string): string[][] {
 
   while (index < sql.length) {
     const char = sql[index] ?? ""
-    if (/\s/.test(char)) {
+    // Only ASCII whitespace: Postgres reads other Unicode spaces as identifiers.
+    if (/[ \t\n\r\f\v]/.test(char)) {
       index += 1
       continue
     }
@@ -158,7 +193,8 @@ function statementWords(sql: string): string[][] {
       index = endOfQuoted(sql, index, char, false)
       continue
     }
-    const dollarTag = /^\$(?:[a-z_\u0080-\uffff][\w\u0080-\uffff]*)?\$/i.exec(sql.slice(index, index + 80))?.[0]
+    DOLLAR_TAG.lastIndex = index
+    const dollarTag = DOLLAR_TAG.exec(sql)?.[0]
     if (dollarTag) {
       const end = sql.indexOf(dollarTag, index + dollarTag.length)
       index = end < 0 ? sql.length : end + dollarTag.length
@@ -175,7 +211,7 @@ function statementWords(sql: string): string[][] {
     }
     const word = sql.slice(index, end).toLowerCase()
     if (word === "e" && sql[end] === "'") {
-      index = endOfQuoted(sql, end, "'", true)
+      index = endOfEscapeString(sql, end)
       continue
     }
     words.push(word)
@@ -222,7 +258,11 @@ function classifyWords(words: string[]): SqlClass {
       return "write"
     }
   }
-  return words.some((word) => NESTED_WRITE_KEYWORDS.has(word)) ? "write" : "read"
+  if (words.some((word) => NESTED_WRITE_KEYWORDS.has(word))) {
+    return "write"
+  }
+  // Without an INSERT or MERGE, INTO means SELECT INTO, which creates a table.
+  return words.includes("into") ? "ddl" : "read"
 }
 
 /**

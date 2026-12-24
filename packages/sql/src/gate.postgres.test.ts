@@ -37,6 +37,7 @@ describe("SqlActionGate Postgres execution", () => {
   it("runs reads in a read-only transaction with the extended protocol", async () => {
     await gate().evaluateAndMaybeExecute({ sql: "SELECT wipe()", execute: true })
     expect(query.mock.calls.map(([statement]) => statement)).toEqual([
+      "SET standard_conforming_strings = on",
       "BEGIN READ ONLY",
       { text: "SELECT wipe()", queryMode: "extended" },
       "COMMIT",
@@ -45,6 +46,9 @@ describe("SqlActionGate Postgres execution", () => {
 
   it("runs allowed writes with the extended protocol", async () => {
     await gate().evaluateAndMaybeExecute({ sql: "DELETE FROM t", execute: true })
-    expect(query.mock.calls).toEqual([[{ text: "DELETE FROM t", queryMode: "extended" }]])
+    expect(query.mock.calls.map(([statement]) => statement)).toEqual([
+      "SET standard_conforming_strings = on",
+      { text: "DELETE FROM t", queryMode: "extended" },
+    ])
   })
 })

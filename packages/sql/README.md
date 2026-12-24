@@ -67,9 +67,10 @@ Tools:
 
 Classification is a conservative keyword heuristic (`read` / `write` / `ddl` / `unknown`).
 Anything that is not clearly a read is gated as `sql.write` or `sql.ddl`, including
-data-modifying `WITH` clauses, `EXPLAIN` of a write, and `SELECT ... FOR UPDATE`. Each call
+data-modifying `WITH` clauses, `EXPLAIN` of a write, and `SELECT ... FOR UPDATE`. `SELECT INTO`,
+`DO`, and `CALL` are gated as `sql.ddl` because they can change the schema. Each call
 accepts one statement. Allowed reads run in a read-only transaction, so a function that writes
-fails instead of committing. Postgres-compatible connection strings only.
+fails instead of committing. A custom `queryRunner` must enforce both rules itself. Postgres-compatible connection strings only.
 
 > [!WARNING]
 > `LIMETRY_SQL_DRY_RUN` defaults to dry-run (on unless explicitly `"false"`). Set it to

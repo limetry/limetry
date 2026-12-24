@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest"
 import { actionTypeForSqlClass, classifySql, countSqlStatements } from "./classify-sql.js"
 import { SqlActionGate } from "./gate.js"
 
+const LONG_TAG = `$${"a".repeat(100)}$`
+
 describe("classifySql", () => {
   it("classifies select as read", () => {
     expect(classifySql("SELECT * FROM users")).toBe("read")
@@ -32,7 +34,15 @@ describe("classifySql", () => {
     ["EXPLAIN ANALYZE of a write", "EXPLAIN (ANALYZE) DELETE FROM t", "write"],
     ["EXPLAIN ANALYZE of CREATE TABLE AS", "EXPLAIN ANALYZE CREATE TABLE t AS SELECT 1", "ddl"],
     ["EXPLAIN ANALYZE of a prepared statement", "EXPLAIN ANALYZE EXECUTE wipe", "write"],
-    ["SELECT INTO", "SELECT * INTO copy_of_t FROM t", "write"],
+    ["SELECT INTO", "SELECT * INTO copy_of_t FROM t", "ddl"],
+    ["procedure call", "CALL rebuild()", "ddl"],
+    ["statement after a Unicode-space identifier", "SELECT 1 AS \u00a0$$; DROP TABLE t; SELECT 1 AS \u00a0$$", "ddl"],
+    ["statement after a continued escape string", "SELECT E'a'\n'\\''; DROP TABLE t --'", "ddl"],
+    [
+      "CTE between long dollar-quoted strings",
+      `WITH a AS (SELECT ${LONG_TAG} ' ${LONG_TAG}), b AS (DELETE FROM t RETURNING 1) SELECT ${LONG_TAG} ' ${LONG_TAG}`,
+      "write",
+    ],
     ["DO block", "DO $$ BEGIN DROP TABLE t; END $$", "ddl"],
     ["statement after a read", "SELECT 1; DROP TABLE t", "ddl"],
     ["statement after a commented semicolon", "SELECT 1 /* ; */; DELETE FROM t", "write"],
