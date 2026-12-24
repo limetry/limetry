@@ -9,14 +9,16 @@ import { type ActionPolicy,createSlimActionPolicy } from "@limetry/sdk"
  *
  * Allows `shopify.refund`, `shopify.discount`, and `shopify.inventory`.
  * Refunds require approval above a cost threshold; default max refund is 10000 minor units.
+ * Limits are in `currency` (default `USD`); a refund in another currency is denied.
  *
- * @param input - Agent and organization ids plus optional refund / policy overrides.
+ * @param input - Agent and organization ids plus optional refund / currency / policy overrides.
  * @returns A slim ActionPolicy suitable for local or remote registration.
  */
 export function createShopifyActionPolicy(input: {
   agentId: string
   organizationId?: string
   maxRefundMinor?: number
+  currency?: string
   policyId?: string
 }): ActionPolicy {
   return createSlimActionPolicy({
@@ -29,9 +31,10 @@ export function createShopifyActionPolicy(input: {
       "shopify.inventory",
     ],
     maxCostMinor: input.maxRefundMinor ?? 10_000,
-    currency: "USD",
+    currency: input.currency ?? "USD",
     requireApprovalActionTypes: ["shopify.refund"],
     approvalCostMinor: Math.min(5_000, input.maxRefundMinor ?? 10_000),
+    requireCostActionTypes: ["shopify.refund"],
     auditMode: "minimal",
   })
 }

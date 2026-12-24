@@ -2,7 +2,7 @@
 /**
  * Offline dry-run evaluator for ActionIntent / legacy spend intents.
  *
- * Loads policy and intent JSON from disk, applies the same structural allow/deny
+ * Loads policy and intent JSON from disk, applies the same structural and cost
  * rules agents use locally (without calling a Limetry HTTP server), and prints a
  * JSON decision. Prefer ActionPolicy + ActionIntent. SpendingPolicy paths exist
  * for archived demos only.
@@ -57,6 +57,61 @@ function loadJson(filePath, label) {
 const policy = loadJson(args.policy, "Policy")
 const intent = loadJson(args.intent, "Intent")
 const violations = []
+const approvals = []
+
+/**
+ * Applies the ActionPolicy cost rules, matching `@limetry/evaluate`.
+ *
+ * Malformed cost fields are violations. A missing cost is allowed unless the
+ * action type is listed in `require_cost_action_types`.
+ *
+ * @returns {void}
+ */
+function checkCostRules() {
+  const { max_cost_minor: max, approval_cost_minor: threshold, currency } = policy
+  const { require_cost_action_types: requireCost = [] } = policy
+  const before = violations.length
+  for (const field of ["max_cost_minor", "approval_cost_minor"]) {
+    const limit = policy[field]
+    if (limit !== undefined && !(Number.isFinite(limit) && limit >= 0)) {
+      violations.push(`Policy ${field} is not a finite non-negative number`)
+    }
+  }
+  if (currency !== undefined && typeof currency !== "string") {
+    violations.push("Policy currency is not a string")
+  }
+  if (!Array.isArray(requireCost)
+    || !requireCost.every((item) => typeof item === "string")) {
+    violations.push("Policy require_cost_action_types is not an array of strings")
+  }
+
+  const cost = intent.cost ?? null
+  if (cost !== null && !(Number.isSafeInteger(cost.amount_minor) && cost.amount_minor >= 0)) {
+    violations.push("Cost amount_minor is not a non-negative safe integer")
+  } else if (cost !== null && typeof cost.currency !== "string") {
+    violations.push("Cost currency is not a string")
+  }
+  if (violations.length > before) {
+    return
+  }
+
+  if (cost === null) {
+    if (requireCost.includes(intent.action_type)) {
+      approvals.push(`Action type '${intent.action_type}' requires a cost and the intent has none`)
+    }
+    return
+  }
+  if ((max !== undefined || threshold !== undefined) && currency !== undefined
+    && cost.currency.toLowerCase() !== currency.toLowerCase()) {
+    violations.push(`Cost currency '${cost.currency}' does not match policy currency '${currency}'`)
+  }
+  if (max !== undefined && cost.amount_minor > max) {
+    violations.push(`Cost ${cost.amount_minor} exceeds max_cost_minor ${max}`)
+  }
+  if (threshold !== undefined && cost.amount_minor >= threshold) {
+    approvals.push(`Cost ${cost.amount_minor} meets approval_cost_minor ${threshold}`)
+  }
+}
 
 const isActionPolicy = Array.isArray(policy.allowed_action_types)
 
@@ -97,6 +152,8 @@ if (isActionPolicy) {
       violations.push(`Resource '${resource}' is not in allowed_resource_patterns`)
     }
   }
+
+  checkCostRules()
 } else {
   const ledger = args.ledger
     ? loadJson(args.ledger, "Ledger")
@@ -128,11 +185,12 @@ if (isActionPolicy) {
   }
 }
 
-if (violations.length > 0) {
+if (violations.length > 0 || approvals.length > 0) {
+  const denied = violations.length > 0
   console.log(JSON.stringify({
     ok: false,
-    decision: "deny",
-    reasons: violations,
+    decision: denied ? "deny" : "approval_required",
+    reasons: denied ? violations : approvals,
     audit_mode: policy.audit_mode ?? "minimal",
     evaluated_at: new Date().toISOString(),
   }, null, 2))

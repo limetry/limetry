@@ -1545,7 +1545,7 @@ This post walks through the flow, because a CLI login is easy to get subtly wron
 1. The CLI generates a random 32-byte \`code_verifier\` and its SHA-256 \`code_challenge\` (PKCE, method \`S256\`), plus a random \`state\`.
 2. It starts an HTTP listener on \`127.0.0.1\` on a port the operating system picks.
 3. It opens \`/cli/authorize\` in the web app with the challenge, the state, the requested scopes, and a redirect to \`http://127.0.0.1:<port>/oauth/callback\`. The URL is also printed, in case no browser opens.
-4. You sign in. Email verification for a new account finishes the flow too; you don't have to sign in a second time.
+4. You sign in or create an account, check the request, and press **Approve**.
 5. The web app redirects to the loopback listener with a one-time \`code\` and the original \`state\`.
 6. The CLI checks \`state\`, then posts the \`code\` and the original \`code_verifier\` to \`/v1/auth/cli/token\`. The server checks that the verifier hashes to the stored challenge and returns a session.
 

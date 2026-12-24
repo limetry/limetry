@@ -114,7 +114,7 @@
       "id": "ask-012",
       "kind": "in_scope",
       "question": "How do I run the governance server with Docker?",
-      "reference": "docker build -f packages/server/Dockerfile -t limetry-server . then docker run -p 3810:3810 with LIMETRY_BEARER_TOKEN and DECISION_HMAC_SECRET set.",
+      "reference": "docker build -f packages/server/Dockerfile -t limetry-server . then docker run -p 3810:3810 with LIMETRY_BEARER_TOKEN, JWT_SECRET, DECISION_HMAC_SECRET, USE_POSTGRES_STORE=true and DATABASE_URL set (or NODE_ENV=development to try it with SQLite).",
       "sources": [
         "INSTALL.md"
       ]

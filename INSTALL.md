@@ -232,10 +232,38 @@ Build and run the governance server without a local Node toolchain:
 ```bash
 docker build -f packages/server/Dockerfile -t limetry-server .
 docker run --rm -p 3810:3810 \
-  -e LIMETRY_BEARER_TOKEN=your-secure-bearer-token \
-  -e DECISION_HMAC_SECRET=your-decision-hmac-secret-min-32-chars \
+  -e LIMETRY_BEARER_TOKEN="$(openssl rand -hex 32)" \
+  -e JWT_SECRET="$(openssl rand -hex 32)" \
+  -e DECISION_HMAC_SECRET="$(openssl rand -hex 32)" \
+  -e USE_POSTGRES_STORE=true \
+  -e DATABASE_URL=postgresql://... \
   limetry-server
 ```
+
+The image runs as the non-root `node` user with `NODE_ENV=production`, which
+requires Postgres. Keep the generated secrets in your secret manager so they
+survive a restart.
+
+To try it on one machine with SQLite, set `NODE_ENV=development` and publish the
+port on loopback only:
+
+```bash
+export LIMETRY_BEARER_TOKEN="$(openssl rand -hex 32)"
+docker run --rm -p 127.0.0.1:3810:3810 \
+  -e NODE_ENV=development \
+  -e LIMETRY_BEARER_TOKEN \
+  -e JWT_SECRET="$(openssl rand -hex 32)" \
+  -v limetry-data:/home/node/.limetry \
+  limetry-server
+```
+
+The database lives in `/home/node/.limetry`. A bind mount there must be writable
+by uid 1000. `limetry setup` cannot create a browser token for a container; paste
+`LIMETRY_BEARER_TOKEN` instead.
+
+Never put a server in development mode behind a proxy or tunnel, or expose it to a
+network. It accepts placeholder secrets and can create admin tokens for local
+clients, and it cannot always tell a proxy on the same machine from a local client.
 
 The image contains the TypeScript server and its compiled dependencies; it does
 not require Rust or a separate native library. See [USAGE.md](USAGE.md),
