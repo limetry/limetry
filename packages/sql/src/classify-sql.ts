@@ -88,9 +88,32 @@ function endOfQuoted(
 }
 
 /**
- * Whitespace containing a newline (and optional line comments), then a quote.
+ * Finds a string segment that continues the one ending at `start`.
+ *
+ * @param sql - Full SQL text.
+ * @param start - Index just past the previous segment.
+ * @returns Index of the next opening quote, or -1 when the string is complete.
  */
-const STRING_CONTINUATION = /(?:[ \t\f\v]|--[^\r\n]*)*[\r\n](?:[ \t\r\n\f\v]|--[^\r\n]*[\r\n])*'/y
+function nextStringSegment(sql: string, start: number): number {
+  let index = start
+  let sawNewline = false
+  while (index < sql.length) {
+    const char = sql[index] ?? ""
+    if (char === "\n" || char === "\r") {
+      sawNewline = true
+      index += 1
+    } else if (/[ \t\f\v]/.test(char)) {
+      index += 1
+    } else if (sql.startsWith("--", index)) {
+      while (index < sql.length && sql[index] !== "\n" && sql[index] !== "\r") {
+        index += 1
+      }
+    } else {
+      return char === "'" && sawNewline ? index : -1
+    }
+  }
+  return -1
+}
 
 /**
  * Finds the end of an `E''` string, including segments continued on later lines.
@@ -105,11 +128,11 @@ const STRING_CONTINUATION = /(?:[ \t\f\v]|--[^\r\n]*)*[\r\n](?:[ \t\r\n\f\v]|--[
 function endOfEscapeString(sql: string, start: number): number {
   let end = endOfQuoted(sql, start, "'", true)
   for (;;) {
-    STRING_CONTINUATION.lastIndex = end
-    if (!STRING_CONTINUATION.test(sql)) {
+    const next = nextStringSegment(sql, end)
+    if (next < 0) {
       return end
     }
-    end = endOfQuoted(sql, STRING_CONTINUATION.lastIndex - 1, "'", true)
+    end = endOfQuoted(sql, next, "'", true)
   }
 }
 
