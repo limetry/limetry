@@ -343,7 +343,7 @@ describe("contact routes", () => {
       const response = await app.inject({
         method: "POST",
         url: "/api/contact",
-        headers: { "x-forwarded-for": "203.0.113.77" },
+        remoteAddress: "203.0.113.77",
         payload: {
           name: "Ada Lovelace",
           email: "ada@example.com",
@@ -380,7 +380,7 @@ describe("contact routes", () => {
       const response = await app.inject({
         method: "POST",
         url: "/api/contact",
-        headers: { "x-forwarded-for": "203.0.113.78" },
+        remoteAddress: "203.0.113.78",
         payload: {
           name: "Ada Lovelace",
           email: "ada@example.com",

@@ -13,14 +13,20 @@ import { assessContactSpam } from "./contact/spam.js"
 import { parseContactMessage } from "./contact/validate.js"
 import { logContactSubmitEvent } from "./site-audit-log.js"
 import {
-  clientIpFromHeaders,
   consumeContactRateLimit,
+  rateLimitClientKey,
+  trustedClientIp,
 } from "./turnstile/rate-limit.js"
 import {
   parseTurnstileHostnames,
   resolveTurnstileSecret,
   verifyTurnstileToken,
 } from "./turnstile/verify.js"
+
+type ContactRoutesOpts = {
+  /** Whether origin verification proves that requests came through the CDN. */
+  isOriginVerified?: boolean
+}
 
 const contactBodyJsonSchema = {
   type: "object",
@@ -55,8 +61,10 @@ const contactSuccessJsonSchema = {
  * Registers the public contact-form endpoint.
  *
  * @param app - Fastify instance.
+ * @param opts - Whether requests are known to come from the CDN.
  */
-export const contactRoutes: FastifyPluginAsync = async (app) => {
+export const contactRoutes: FastifyPluginAsync<ContactRoutesOpts> = async (app, opts) => {
+  const { isOriginVerified = false } = opts
   app.post(
     "/api/contact",
     {
@@ -75,10 +83,8 @@ export const contactRoutes: FastifyPluginAsync = async (app) => {
       },
     },
     async (request, reply) => {
-      const ip = clientIpFromHeaders(
-        request.headers as Record<string, string | string[] | undefined>,
-      )
-      const rate = consumeContactRateLimit({ key: `contact:${ip}` })
+      const ip = trustedClientIp(request, isOriginVerified)
+      const rate = consumeContactRateLimit({ key: `contact:${rateLimitClientKey(ip)}` })
       if (!rate.allowed) {
         reply.header("Retry-After", String(rate.retryAfterSec))
         return reply.status(429).send({ error: "Too many contact attempts — try again shortly" })
@@ -90,7 +96,7 @@ export const contactRoutes: FastifyPluginAsync = async (app) => {
         secret: resolveTurnstileSecret(process.env),
         expectedAction: "contact",
         expectedHostnames: parseTurnstileHostnames(process.env.TURNSTILE_HOSTNAMES),
-        remoteIp: ip === "unknown" ? undefined : ip,
+        remoteIp: ip,
       })
       if (!turnstile.ok) {
         return reply.status(turnstile.status).send({ error: turnstile.error })
@@ -176,7 +182,11 @@ export const contactRoutes: FastifyPluginAsync = async (app) => {
  * Registers contact routes on an existing Fastify app.
  *
  * @param app - Fastify instance.
+ * @param options - Whether requests are known to come from the CDN.
  */
-export async function createContactRoutes(app: FastifyInstance): Promise<void> {
-  await app.register(contactRoutes)
+export async function createContactRoutes(
+  app: FastifyInstance,
+  options: ContactRoutesOpts = {},
+): Promise<void> {
+  await app.register(contactRoutes, options)
 }

@@ -16,6 +16,7 @@ import Fastify, { type FastifyInstance } from "fastify"
 
 import { createChatRoutes } from "./assistant-routes.js"
 import { createContactRoutes } from "./contact-routes.js"
+import { requireOriginVerification, resolveOriginVerifySecret } from "./origin-verify.js"
 import { prefersHtml, renderAskApiStatusHtml } from "./presentation/status-html.js"
 
 /** Marketing-site Swagger UI path (outside CloudFront `/api*` → Lambda). */
@@ -27,7 +28,8 @@ export const PUBLIC_API_OPENAPI_JSON_PATH = "/api/assistant/openapi.json"
 /**
  * Builds the public HTTP app (`/api/assistant*`, `/api/contact`, health, OpenAPI).
  *
- * @param env - Validated assistant env (contact credentials read from process.env).
+ * @param env - Validated assistant env (contact credentials, origin verification and
+ *   rate limits are read from process.env).
  * @returns Configured Fastify instance (call `ready()` before inject/listen).
  */
 export async function createApiApp(
@@ -43,6 +45,11 @@ export async function createApiApp(
       },
     },
   })
+
+  const originVerifySecret = resolveOriginVerifySecret()
+  if (originVerifySecret) {
+    requireOriginVerification(app, originVerifySecret)
+  }
 
   const appVersion = AppVersion()
 
@@ -108,8 +115,9 @@ export async function createApiApp(
     healthHandler,
   )
 
-  await createChatRoutes(app, env)
-  await createContactRoutes(app)
+  const isOriginVerified = Boolean(originVerifySecret)
+  await createChatRoutes(app, env, { isOriginVerified })
+  await createContactRoutes(app, { isOriginVerified })
 
   /**
    * POST-only routes: answer GET with 405 JSON so CloudFront customErrorResponses
