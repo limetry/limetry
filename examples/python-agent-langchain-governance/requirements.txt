@@ -1,5 +1,5 @@
 # pip install -e ../../packages/sdk-python
-limetry>=1.2.134
+limetry>=1.2.135
 httpx>=0.28
 pytest>=9.0.3
 pytest-asyncio>=1.5
