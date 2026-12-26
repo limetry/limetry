@@ -9,12 +9,12 @@
     "source": "github",
     "subfolder": "packages/mcp"
   },
-  "version": "1.2.135",
+  "version": "1.2.134",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@limetry/mcp",
-      "version": "1.2.135",
+      "version": "1.2.134",
       "transport": {
         "type": "stdio"
       },
