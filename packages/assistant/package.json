@@ -21,19 +21,19 @@
     "assistant:eval": "node scripts/eval-assistant-smoke.mjs"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.120",
-    "@ai-sdk/openai": "^4.0.134",
-    "@aws-sdk/client-bedrock-agent-runtime": "^3.1189.0",
-    "@aws-sdk/client-bedrock-runtime": "^3.1189.0",
+    "@ai-sdk/anthropic": "^4.0.127",
+    "@ai-sdk/openai": "^4.0.143",
+    "@aws-sdk/client-bedrock-agent-runtime": "^3.1196.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.1196.0",
     "@langfuse/otel": "^6.2.0",
     "@langfuse/tracing": "^6.2.0",
-    "@opentelemetry/api": "~1.9.0",
-    "@opentelemetry/core": "^2.12.0",
-    "@opentelemetry/exporter-trace-otlp-http": ">=0.202.0 <0.300.0",
-    "@opentelemetry/otlp-exporter-base": ">=0.202.0 <0.300.0",
+    "@opentelemetry/api": "~1.10.0",
+    "@opentelemetry/core": "^3.2.0",
+    "@opentelemetry/exporter-trace-otlp-http": ">=0.202.0 <0.304.0",
+    "@opentelemetry/otlp-exporter-base": ">=0.202.0 <0.304.0",
     "@opentelemetry/sdk-trace-base": "^2.12.0",
     "@opentelemetry/sdk-trace-node": "^2.12.0",
-    "ai": "^7.1.5",
+    "ai": "^7.1.18",
     "ajv": "^8.20.0",
     "pg": "^8.23.0",
     "zod": "^4.6.6"
@@ -42,7 +42,7 @@
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "tsx": "^4.23.16",
-    "typescript": "^5.8.2",
+    "typescript": "^6.0.3",
     "vitest": "5.1.2"
   },
   "engines": {

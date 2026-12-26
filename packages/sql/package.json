@@ -39,15 +39,15 @@
   },
   "peerDependencies": {
     "@limetry/sdk": "*",
-    "@modelcontextprotocol/sdk": "^1.32.0"
+    "@modelcontextprotocol/sdk": "^1.32.3"
   },
   "devDependencies": {
     "@limetry/sdk": "^1.2.135",
-    "@modelcontextprotocol/sdk": "^1.32.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.11.11",
     "@vitest/coverage-v8": "5.1.2",
-    "typescript": "^5.8.2",
+    "typescript": "^6.0.3",
     "vitest": "5.1.2"
   },
   "engines": {
