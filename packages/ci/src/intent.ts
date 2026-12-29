@@ -60,7 +60,15 @@ export function buildCiIntent(input: BuildCiIntentInput): ActionIntent {
  * @param repository - GitHub `owner/repo` string.
  * @param sha - Commit SHA being gated.
  * @returns Resource string in the form `repository@sha`.
+ * @throws Error When `repository` is not `owner/repo` or `sha` is not hexadecimal,
+ *   so other text cannot reach the policy as part of the resource.
  */
 export function buildRepoShaResource(repository: string, sha: string): string {
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repository)) {
+    throw new Error("repository must be in the form owner/repo")
+  }
+  if (!/^[0-9a-f]+$/i.test(sha)) {
+    throw new Error("sha must be a hexadecimal commit SHA")
+  }
   return `${repository}@${sha}`
 }

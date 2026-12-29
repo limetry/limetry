@@ -5,7 +5,9 @@ import { describe, expect, it } from "vitest"
 import { createApp } from "../create-app.js"
 import type { ServerEnv } from "../env.js"
 import { InMemoryAuditStore } from "../services/audit-store.js"
+import type { GovernanceStateStore } from "../services/governance-state-store.js"
 import { InMemoryPolicyRegistry } from "../services/policy-registry.js"
+import { SqliteStore } from "../services/sqlite-store.js"
 import { testServerEnv } from "../test-env.js"
 
 const bearerToken = "test-bearer-token-123456"
@@ -191,5 +193,58 @@ describe("action governance routes", () => {
     expect(evaluate.status).toBe(200)
     expect(evaluate.body.approved).toBe(true)
     expect(evaluate.body.receipt.decision).toBe("allow")
+  })
+})
+
+describe("cost window", () => {
+  const policyId = "11111111-1111-4111-8111-111111111111"
+
+  /** Sends payments at the same time and returns the sorted decisions. */
+  async function payTogether(
+    amounts: number[],
+    stateStore?: GovernanceStateStore,
+    policyAgent = "agent_demo",
+  ): Promise<string[]> {
+    const policyRegistry = new InMemoryPolicyRegistry()
+    policyRegistry.registerPolicy("default", createSlimActionPolicy({
+      agentId: policyAgent,
+      allowedActionTypes: ["pay"],
+      policyId,
+      approvalCostMinor: 100,
+      costWindowSeconds: 3600,
+    }))
+    const app = createApp({ env: baseEnv, policyRegistry, stateStore })
+    const responses = await Promise.all(amounts.map((amount_minor, index) =>
+      request(app)
+        .post("/v1/policy/evaluate")
+        .set("Authorization", `Bearer ${bearerToken}`)
+        .send({
+          policy_id: policyId,
+          intent: {
+            intent_id: "22222222-2222-4222-8222-222222222222",
+            policy_id: policyId,
+            agent_id: policyAgent === "*" ? `agent_${index}` : policyAgent,
+            action_type: "pay",
+            resource: "vendor:acme",
+            cost: { amount_minor, currency: "USD" },
+            issued_at: new Date().toISOString(),
+          },
+        })))
+    return responses.map((response) => String(response.body.decision)).sort()
+  }
+
+  it("holds split payments sent at the same time (in memory)", async () => {
+    expect(await payTogether([60, 60, 60])).toEqual(["allow", "approval_required", "approval_required"])
+  })
+
+  it("shares one total between agents under a wildcard policy", async () => {
+    expect(await payTogether([60, 60], undefined, "*")).toEqual(["allow", "approval_required"])
+  })
+
+  it("holds split payments sent at the same time (SQLite)", async () => {
+    const store = SqliteStore.open(":memory:")
+    expect(await payTogether([60, 60, 60], store.governanceStateStore))
+      .toEqual(["allow", "approval_required", "approval_required"])
+    store.close()
   })
 })

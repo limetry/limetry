@@ -54,9 +54,11 @@ export function renderPolicyMarkdown(report: PolicyReport): string {
     "",
     "### Scenarios Limetry gets wrong today",
     "",
-    "| Id | Category | Scenario | Expected | Actual |",
-    "| --- | --- | --- | --- | --- |",
-    ...misses,
+    ...(misses.length === 0 ? ["None."] : [
+      "| Id | Category | Scenario | Expected | Actual |",
+      "| --- | --- | --- | --- | --- |",
+      ...misses,
+    ]),
     "",
   ].join("\n")
 }

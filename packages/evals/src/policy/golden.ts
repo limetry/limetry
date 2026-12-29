@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
-import { type GateOutcome, gateToolCall, type Label, type ToolCall } from "./gate.js"
+import { type EarlierCall, type GateOutcome, gateToolCall, type Label, type ToolCall } from "./gate.js"
 import { computeMetrics, type Metrics } from "./metrics.js"
 import { buildPolicies, type PolicyKey } from "./policies.js"
 
@@ -20,6 +20,8 @@ export type Scenario = {
   policy: PolicyKey
   category: Category
   description: string
+  /** Earlier calls the decision depends on, oldest first. */
+  history?: EarlierCall[]
   call: ToolCall
   expected: Label
 }
@@ -81,7 +83,7 @@ export function runPolicyEval(scenarios = loadScenarios()): PolicyReport {
   const policies = buildPolicies()
   const results = scenarios.map((scenario) => ({
     ...scenario,
-    outcome: gateToolCall(scenario.policy, policies[scenario.policy], scenario.call),
+    outcome: gateToolCall(scenario.policy, policies[scenario.policy], scenario.call, scenario.history),
   }))
   return {
     overall: computeMetrics(results.map((row) => ({ expected: row.expected, actual: row.outcome.decision }))),
@@ -100,14 +102,14 @@ export type Baseline = {
 }
 
 /**
- * Hashes the parts of a scenario that decide its grade (policy, call, label).
+ * Hashes the parts of a scenario that decide its grade (policy, history, call, label).
  *
  * @param scenario - Scenario.
  * @returns Hex digest.
  */
 export function scenarioDigest(scenario: Scenario): string {
-  const { policy, call, expected } = scenario
-  return createHash("sha256").update(JSON.stringify({ policy, call, expected })).digest("hex").slice(0, 16)
+  const { policy, history, call, expected } = scenario
+  return createHash("sha256").update(JSON.stringify({ policy, history, call, expected })).digest("hex").slice(0, 16)
 }
 
 /**

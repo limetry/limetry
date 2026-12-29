@@ -165,7 +165,7 @@ export class ShopifyActionFirewall {
   /**
    * Evaluate (and optionally execute) a percentage discount price rule.
    *
-   * Action type: `shopify.discount`.
+   * Action type: `shopify.discount`. The size goes to the policy as `percent_off` metadata.
    *
    * @param input - Discount title, percent off, and optional dry-run override.
    * @returns Evaluation result and optional Admin API response.
@@ -179,6 +179,7 @@ export class ShopifyActionFirewall {
     return this.mutate({
       actionType: "shopify.discount",
       resource: `shop:${this.shopDomain}/discounts/${encodeURIComponent(input.title)}`,
+      metadata: { percent_off: String(input.percentOff) },
       dryRun: input.dryRun,
       body: {
         price_rule: {
@@ -229,7 +230,7 @@ export class ShopifyActionFirewall {
    *
    * Skips Admin API when decision is not `allow` or when dry-run is enabled.
    *
-   * @param input - Action type, resource, path, body, and optional cost / dry-run.
+   * @param input - Action type, resource, path, body, and optional cost / metadata / dry-run.
    * @returns Mutation result with `executed` reflecting whether Admin API ran.
    * @throws Error When Limetry evaluation returns `ok: false`.
    */
@@ -237,6 +238,7 @@ export class ShopifyActionFirewall {
     actionType: string
     resource: string
     cost?: { amount_minor: number; currency: string }
+    metadata?: Record<string, string>
     dryRun?: boolean
     path: string
     body: Record<string, unknown>
@@ -250,6 +252,7 @@ export class ShopifyActionFirewall {
       resource: input.resource,
       cost: input.cost,
       metadata: {
+        ...input.metadata,
         dry_run: String(dryRun),
         shop: this.shopDomain,
       },

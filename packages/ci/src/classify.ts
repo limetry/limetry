@@ -26,8 +26,8 @@ const UNTRUSTED_EVENTS = new Set([
 /**
  * Classify whether a GitHub Actions event should receive privileged secrets.
  *
- * Returns `untrusted` for known PR/issue/workflow_run events, pull refs, and
- * any unrecognized event name. Only `push`, `release`, and `workflow_dispatch`
+ * Returns `untrusted` for known PR/issue/workflow_run events, any event on a
+ * pull request ref, and any unrecognized event name. Only `push`, `release`, and `workflow_dispatch`
  * are trusted.
  *
  * @param input - Event name and optional git ref from the workflow context.
@@ -38,14 +38,14 @@ export function classifyEventTrust(input: {
   ref?: string
 }): EventTrust {
   const eventName = input.eventName.trim().toLowerCase()
+  if (/^(?:refs\/)?pull\//i.test(input.ref?.trim() ?? "")) {
+    return "untrusted"
+  }
   if (UNTRUSTED_EVENTS.has(eventName)) {
     return "untrusted"
   }
   if (eventName === "push" || eventName === "release" || eventName === "workflow_dispatch") {
     return "trusted"
-  }
-  if (input.ref?.startsWith("refs/pull/")) {
-    return "untrusted"
   }
   return "untrusted"
 }

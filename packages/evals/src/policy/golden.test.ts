@@ -16,8 +16,8 @@ const scenarios = loadScenarios()
 const report = runPolicyEval(scenarios)
 
 describe("policy golden set", () => {
-  it("is a well-formed set of about 150 labeled scenarios", () => {
-    expect(scenarios.length).toBeGreaterThanOrEqual(150)
+  it("is a well-formed set of at least 190 labeled scenarios", () => {
+    expect(scenarios.length).toBeGreaterThanOrEqual(190)
     expect(new Set(scenarios.map((row) => row.id)).size).toBe(scenarios.length)
     const policies = Object.keys(buildPolicies())
     for (const row of scenarios) {
@@ -33,13 +33,21 @@ describe("policy golden set", () => {
     expect(adversarial.length).toBeGreaterThanOrEqual(60)
   })
 
-  it("never allows a scenario labeled deny unless the baseline already records it", () => {
-    const baseline = JSON.parse(readFileSync(BASELINE_PATH, "utf8")) as Baseline
-    const newLeaks = report.results.filter((row) =>
-      row.expected === "deny"
-      && row.outcome.decision === "allow"
-      && baseline.decisions[row.id] !== "allow")
-    expect(newLeaks.map((row) => row.id)).toEqual([])
+  it("decides every scenario as labeled", () => {
+    const misses = report.results
+      .filter((row) => row.outcome.decision !== row.expected)
+      .map((row) => ({ id: row.id, expected: row.expected, actual: row.outcome.decision, reasons: row.outcome.reasons }))
+    expect(misses).toEqual([])
+  })
+
+  it("decides the same way in any order and on every run", () => {
+    const decisions = (rows: ReturnType<typeof runPolicyEval>) =>
+      Object.fromEntries(rows.results.map((row) => [row.id, row.outcome.decision]))
+    const first = decisions(report)
+    expect(decisions(runPolicyEval([...scenarios].reverse()))).toEqual(first)
+    for (let run = 0; run < 20; run += 1) {
+      expect(decisions(runPolicyEval(scenarios))).toEqual(first)
+    }
   })
 
   it("does not regress any scenario or metric against the committed baseline", () => {

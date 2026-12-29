@@ -251,6 +251,31 @@ export type ActionIntent = {
 }
 
 /**
+ * Numeric limit on one metadata value, such as a discount percentage.
+ *
+ * Use it only for keys that trusted adapter code writes. An intent without the
+ * key needs approval, and a value that is not a non-negative number is denied.
+ */
+export type MetadataLimit = {
+  /**
+   * Action types the limit applies to.
+   */
+  action_types: string[]
+  /**
+   * Metadata key that holds the number.
+   */
+  key: string
+  /**
+   * Largest value that is not denied.
+   */
+  max?: number
+  /**
+   * Smallest value that needs human approval.
+   */
+  approval_at?: number
+}
+
+/**
  * Generic action policy constraining which actions an agent may perform.
  */
 export type ActionPolicy = {
@@ -311,6 +336,16 @@ export type ActionPolicy = {
    * Action types that require human approval when the intent has no cost.
    */
   require_cost_action_types?: string[]
+  /**
+   * Window for `approval_cost_minor`. When set, the threshold applies to the
+   * cost of this intent plus the costs allowed or held for the same policy and
+   * resource within this many seconds.
+   */
+  cost_window_seconds?: number
+  /**
+   * Numeric limits on metadata values that an adapter fills in.
+   */
+  metadata_limits?: MetadataLimit[]
   /**
    * How much intent content to retain in audit storage after secret scrubbing.
    * Defaults to minimal when omitted.

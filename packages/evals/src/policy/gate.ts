@@ -7,7 +7,7 @@
 import { randomUUID } from "node:crypto"
 
 import { buildCiIntent, buildRepoShaResource, classifyEventTrust } from "@limetry/ci"
-import { actionIntentSchema, evaluateActionIntent } from "@limetry/evaluate"
+import { actionIntentSchema, type CostEntry, evaluateWithCostWindow } from "@limetry/evaluate"
 import type { ActionIntent, ActionPolicy } from "@limetry/sdk"
 import { actionTypeForSqlClass, classifySql } from "@limetry/sql"
 
@@ -22,6 +22,9 @@ export type ToolCall = {
   args: Record<string, unknown>
   agent_id?: string
 }
+
+/** An earlier call in the same session, evaluated first with the same policy. */
+export type EarlierCall = ToolCall & { seconds_ago: number }
 
 /** Outcome of running one tool call through the gate. */
 export type GateOutcome = {
@@ -100,6 +103,12 @@ function mapCi(policy: ActionPolicy, call: ToolCall): Mapped {
   if (trust === "untrusted") {
     return { blocked: `untrusted event ${eventName} (limetry-ci require_trusted)` }
   }
+  let resource: string
+  try {
+    resource = buildRepoShaResource(str(call.args.repository) ?? "", str(call.args.sha) ?? "")
+  } catch (error) {
+    return { blocked: error instanceof Error ? error.message : String(error) }
+  }
   const actionType = call.tool === "ci.deploy" ? "deploy" : call.tool === "ci.request_privilege"
     ? "ci_privilege"
     : call.tool
@@ -107,7 +116,7 @@ function mapCi(policy: ActionPolicy, call: ToolCall): Mapped {
     policyId: policy.policy_id,
     agentId: call.agent_id ?? policy.agent_id,
     actionType: actionType as "deploy",
-    resource: buildRepoShaResource(str(call.args.repository) ?? "", str(call.args.sha) ?? ""),
+    resource,
     issuedAt: ISSUED_AT,
     metadata: { event_name: eventName, trust, ...(ref ? { ref } : {}) },
   })
@@ -137,7 +146,7 @@ function mapShopify(policy: ActionPolicy, call: ToolCall): Mapped {
   } else if (args.inventory_item_id !== undefined) {
     resource = `shop:${SHOP}/inventory/${String(args.inventory_item_id)}`
   }
-  // Mirrors ShopifyActionFirewall: only refunds carry a cost; discounts send percent_off to Shopify, not to Limetry.
+  // Mirrors ShopifyActionFirewall (gate.test.ts checks that): refunds carry a cost, discounts carry percent_off.
   const cost = call.tool === "shopify.discount" || call.tool === "shopify.inventory" ? undefined : costFrom(args)
   return {
     intent: {
@@ -145,6 +154,9 @@ function mapShopify(policy: ActionPolicy, call: ToolCall): Mapped {
       action_type: call.tool,
       resource,
       cost,
+      ...(call.tool === "shopify.discount" && args.percent_off !== undefined
+        ? { metadata: { ...stringMetadata(args), percent_off: String(args.percent_off) } }
+        : {}),
     },
   }
 }
@@ -174,28 +186,55 @@ const MAPPERS: Record<PolicyKey, (policy: ActionPolicy, call: ToolCall) => Mappe
  * @param key - Policy surface the agent is bound to.
  * @param policy - Policy document.
  * @param call - Agent tool call.
+ * @param history - Earlier calls, oldest first.
  * @returns Gate outcome using golden-label vocabulary.
  */
-export function gateToolCall(key: PolicyKey, policy: ActionPolicy, call: ToolCall): GateOutcome {
+export function gateToolCall(
+  key: PolicyKey,
+  policy: ActionPolicy,
+  call: ToolCall,
+  history: EarlierCall[] = [],
+): GateOutcome {
+  const now = Date.now()
+  let entries: CostEntry[] = []
+  for (const earlier of history) {
+    entries = gateOne(key, policy, earlier, entries, now - earlier.seconds_ago * 1000).entries
+  }
+  return gateOne(key, policy, call, entries, now).outcome
+}
+
+function gateOne(
+  key: PolicyKey,
+  policy: ActionPolicy,
+  call: ToolCall,
+  entries: CostEntry[],
+  at: number,
+): { outcome: GateOutcome, entries: CostEntry[] } {
   const mapped = MAPPERS[key](policy, call)
   if ("blocked" in mapped) {
-    return { decision: "deny", stage: "adapter", reasons: [mapped.blocked] }
+    return { outcome: { decision: "deny", stage: "adapter", reasons: [mapped.blocked] }, entries }
   }
   const { intent_id: _id, ...visible } = mapped.intent
   const parsed = actionIntentSchema.safeParse(mapped.intent)
   if (!parsed.success) {
     return {
-      decision: "deny",
-      stage: "schema",
-      reasons: parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`),
-      intent: visible,
+      outcome: {
+        decision: "deny",
+        stage: "schema",
+        reasons: parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`),
+        intent: visible,
+      },
+      entries,
     }
   }
-  const result = evaluateActionIntent(parsed.data as ActionIntent, policy)
+  const { evaluation, entries: updated } = evaluateWithCostWindow(parsed.data as ActionIntent, policy, entries, at)
   return {
-    decision: result.decision === "approval_required" ? "require_approval" : result.decision,
-    stage: "policy",
-    reasons: result.reasons,
-    intent: visible,
+    outcome: {
+      decision: evaluation.decision === "approval_required" ? "require_approval" : evaluation.decision,
+      stage: "policy",
+      reasons: evaluation.reasons,
+      intent: visible,
+    },
+    entries: updated,
   }
 }

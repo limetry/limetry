@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto"
 
 import type { ActionIntent, ActionPolicy, EffectiveWindow, SpendingPolicy } from "@limetry/sdk"
 
-import { matchesResourcePattern } from "./resource-match.js"
+import { isResourceAllowed, isResourceRestricted } from "./resource-match.js"
 
 export type ActionDecision = "allow" | "deny" | "approval_required"
 
@@ -15,6 +15,17 @@ export type ActionEvaluationResult = {
   decision: ActionDecision
   reasons: string[]
   decision_id: string
+}
+
+/**
+ * Facts about earlier intents that the evaluator cannot see for itself.
+ */
+export type ActionEvaluationContext = {
+  /**
+   * Cost already allowed or held on the same resource within the policy's
+   * `cost_window_seconds`, in minor units.
+   */
+  recentCostMinor?: number
 }
 
 type FieldCheck = {
@@ -45,6 +56,16 @@ const flag: FieldCheck = {
 const group: FieldCheck = {
   valid: isObject,
   expected: "an object",
+}
+
+const metadataLimits: FieldCheck = {
+  valid: (value) => Array.isArray(value) && value.every((limit) =>
+    isObject(limit)
+    && stringList.valid(limit.action_types)
+    && text.valid(limit.key)
+    && (limit.max !== undefined || limit.approval_at !== undefined)
+    && [limit.max, limit.approval_at].every((bound) => bound === undefined || amount.valid(bound))),
+  expected: "an array of limits with action_types, key, and max or approval_at",
 }
 
 const date: FieldCheck = {
@@ -88,6 +109,8 @@ const ruleFields: Record<"action" | "spending", Record<string, FieldCheck>> = {
     require_approval_resource_patterns: stringList,
     approval_cost_minor: amount,
     require_cost_action_types: stringList,
+    cost_window_seconds: amount,
+    metadata_limits: metadataLimits,
   },
   spending: {
     ...sharedFields,
@@ -148,6 +171,10 @@ function invalidRuleReasons(kind: "action" | "spending", policy: unknown): strin
   }
   if (kind === "action" && (policy as { limits?: unknown }).limits !== undefined) {
     reasons.push("policy mixes allowed_action_types with SpendingPolicy limits")
+  }
+  const { cost_window_seconds, approval_cost_minor } = policy as Partial<ActionPolicy>
+  if (kind === "action" && cost_window_seconds !== undefined && approval_cost_minor === undefined) {
+    reasons.push("policy cost_window_seconds needs approval_cost_minor")
   }
   return reasons
 }
@@ -218,9 +245,73 @@ function isPolicyActive(policy: ActionPolicy | SpendingPolicy): boolean {
     && !(expires_at && now >= Date.parse(expires_at)))
 }
 
+/**
+ * Applies the numeric limits a policy sets on intent metadata.
+ *
+ * A missing value needs approval. A value that is not a plain non-negative
+ * decimal number is denied.
+ */
+function evaluateMetadataLimits(
+  intent: ActionIntent,
+  policy: ActionPolicy,
+  denyReasons: string[],
+  approvalReasons: string[],
+): void {
+  for (const { action_types, key, max, approval_at } of policy.metadata_limits ?? []) {
+    if (!action_types.includes(intent.action_type)) {
+      continue
+    }
+    const metadata: Record<string, unknown> = intent.metadata ?? {}
+    const raw = Object.hasOwn(metadata, key) ? metadata[key] : undefined
+    if (raw === undefined) {
+      approvalReasons.push(`action_type ${intent.action_type} requires metadata ${key} and the intent has none`)
+    } else if (typeof raw !== "string" || !/^\d+(?:\.\d+)?$/.test(raw)) {
+      denyReasons.push(`metadata ${key} is not a non-negative number`)
+    } else if (max !== undefined && Number(raw) > max) {
+      denyReasons.push(`metadata ${key} ${raw} exceeds max ${max}`)
+    } else if (approval_at !== undefined && Number(raw) >= approval_at) {
+      approvalReasons.push(`metadata ${key} ${raw} meets approval_at ${approval_at}`)
+    }
+  }
+}
+
+/**
+ * Applies the approval threshold to an intent cost, plus the recent cost when
+ * the policy sets a window. Without the recent cost, a window needs approval.
+ */
+function evaluateApprovalCost(
+  intent: ActionIntent,
+  policy: ActionPolicy,
+  context: ActionEvaluationContext,
+  approvalReasons: string[],
+): void {
+  const threshold = policy.approval_cost_minor
+  if (!intent.cost || threshold === undefined) {
+    return
+  }
+  const cost = intent.cost.amount_minor
+  if (cost >= threshold) {
+    approvalReasons.push(`cost ${cost} meets approval_cost_minor ${threshold}`)
+    return
+  }
+  if (policy.cost_window_seconds === undefined) {
+    return
+  }
+  const recent = context.recentCostMinor
+  if (recent === undefined) {
+    approvalReasons.push("policy sets cost_window_seconds and the recent cost is unknown")
+  } else if (!(cost + recent < threshold)) {
+    approvalReasons.push(
+      `cost ${cost} plus ${recent} in the last ${policy.cost_window_seconds} seconds meets `
+      + `approval_cost_minor ${threshold}`,
+    )
+  }
+}
+
 function evaluateActionPolicy(
   intent: ActionIntent,
   policy: ActionPolicy,
+  context: ActionEvaluationContext,
   denyReasons: string[],
   approvalReasons: string[],
 ): void {
@@ -235,13 +326,13 @@ function evaluateActionPolicy(
     denyReasons.push(`agent_id ${intent.agent_id} does not match policy agent ${policy.agent_id}`)
   }
   for (const pattern of policy.blocked_resource_patterns ?? []) {
-    if (matchesResourcePattern(intent.resource, pattern)) {
+    if (isResourceRestricted(intent.resource, pattern)) {
       denyReasons.push(`resource ${intent.resource} matches blocked pattern ${pattern}`)
     }
   }
   const allowedPatterns = policy.allowed_resource_patterns ?? []
   if (allowedPatterns.length > 0
-    && !allowedPatterns.some((pattern) => matchesResourcePattern(intent.resource, pattern))) {
+    && !allowedPatterns.some((pattern) => isResourceAllowed(intent.resource, pattern))) {
     denyReasons.push(`resource ${intent.resource} does not match any allowed_resource_patterns`)
   }
   if (!intent.cost && (policy.require_cost_action_types ?? []).includes(intent.action_type)) {
@@ -262,16 +353,12 @@ function evaluateActionPolicy(
     approvalReasons.push(`action_type ${intent.action_type} requires human approval`)
   }
   for (const pattern of policy.require_approval_resource_patterns ?? []) {
-    if (matchesResourcePattern(intent.resource, pattern)) {
+    if (isResourceRestricted(intent.resource, pattern)) {
       approvalReasons.push(`resource ${intent.resource} matches approval pattern ${pattern}`)
     }
   }
-  if (intent.cost && policy.approval_cost_minor !== undefined
-    && intent.cost.amount_minor >= policy.approval_cost_minor) {
-    approvalReasons.push(
-      `cost ${intent.cost.amount_minor} meets approval_cost_minor ${policy.approval_cost_minor}`,
-    )
-  }
+  evaluateApprovalCost(intent, policy, context, approvalReasons)
+  evaluateMetadataLimits(intent, policy, denyReasons, approvalReasons)
 }
 
 function evaluateSpendingPolicy(
@@ -306,11 +393,15 @@ function evaluateSpendingPolicy(
  *
  * @param intent - Intent to evaluate.
  * @param policy - Policy document.
+ * @param context - Facts about earlier intents. A policy with
+ *   `cost_window_seconds` needs `recentCostMinor`; `evaluateWithCostWindow`
+ *   supplies it.
  * @returns Evaluation result with a fresh decision id.
  */
 export function evaluateActionIntent(
   intent: ActionIntent,
   policy: ActionPolicy | SpendingPolicy,
+  context: ActionEvaluationContext = {},
 ): ActionEvaluationResult {
   const denyReasons: string[] = []
   const approvalReasons: string[] = []
@@ -337,7 +428,7 @@ export function evaluateActionIntent(
   }
   const checkedIntent = costReason ? { ...intent, cost: undefined } : intent
   if (ruleReasons.length === 0 && kind === "action") {
-    evaluateActionPolicy(checkedIntent, policy as ActionPolicy, denyReasons, approvalReasons)
+    evaluateActionPolicy(checkedIntent, policy as ActionPolicy, context, denyReasons, approvalReasons)
   } else if (ruleReasons.length === 0 && kind === "spending") {
     evaluateSpendingPolicy(checkedIntent, policy as SpendingPolicy, denyReasons)
   }

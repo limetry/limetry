@@ -106,10 +106,11 @@ export class InMemoryGovernanceStateStore implements GovernanceStateStore {
     key: GovernanceStateKey,
     evaluator: (state: EvaluationState) => PolicyEvaluationResponse,
   ): Promise<PolicyEvaluationResponse> {
-    const state = structuredClone(await this.getState(key))
-    const result = evaluator(state)
+    // No await between read and write, so concurrent calls cannot interleave.
+    const stateKey = this.serializeKey(key)
+    const result = evaluator(structuredClone(this.states.get(stateKey) ?? emptyState()))
     if (result.ok && result.state) {
-      await this.saveState(key, result.state)
+      this.states.set(stateKey, structuredClone(result.state))
     }
     return result
   }

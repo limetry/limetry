@@ -43,6 +43,13 @@ export const actionPolicySchema = z.object({
   require_approval_resource_patterns: z.array(z.string()).optional(),
   approval_cost_minor: z.number().int().nonnegative().optional(),
   require_cost_action_types: z.array(z.string()).optional(),
+  cost_window_seconds: z.number().int().positive().max(31 * 24 * 60 * 60).optional(),
+  metadata_limits: z.array(z.object({
+    action_types: z.array(z.string()),
+    key: z.string().min(1),
+    max: z.number().nonnegative().optional(),
+    approval_at: z.number().nonnegative().optional(),
+  })).optional(),
   audit_mode: z.enum(["minimal", "forensics"]).optional(),
   status: z.enum(["active", "suspended", "revoked"]).default("active"),
   updated_at: z.string().datetime(),

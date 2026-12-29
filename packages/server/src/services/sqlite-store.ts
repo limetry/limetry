@@ -710,6 +710,26 @@ export class SqliteGovernanceStateStore implements GovernanceStateStore {
   constructor(private readonly db: DatabaseSync) {}
 
   async getState(key: GovernanceStateKey): Promise<EvaluationState> {
+    return this.readState(key)
+  }
+
+  async saveState(key: GovernanceStateKey, state: EvaluationState): Promise<void> {
+    this.writeState(key, state)
+  }
+
+  /**
+   * Reads and writes without yielding, so concurrent calls cannot interleave.
+   */
+  async evaluateAndSave(
+    key: GovernanceStateKey,
+    evaluator: (state: EvaluationState) => PolicyEvaluationResponse,
+  ): Promise<PolicyEvaluationResponse> {
+    const result = evaluator(this.readState(key))
+    if (result.state) this.writeState(key, result.state)
+    return result
+  }
+
+  private readState(key: GovernanceStateKey): EvaluationState {
     const row = asRow(
       this.db
         .prepare(
@@ -720,7 +740,7 @@ export class SqliteGovernanceStateStore implements GovernanceStateStore {
     return row ? parseJson<EvaluationState>(String(row.state)) : structuredClone(EMPTY_STATE)
   }
 
-  async saveState(key: GovernanceStateKey, state: EvaluationState): Promise<void> {
+  private writeState(key: GovernanceStateKey, state: EvaluationState): void {
     this.db
       .prepare(
         `INSERT INTO limetry_governance_state (tenant_id, agent_id, policy_id, state)
@@ -729,15 +749,6 @@ export class SqliteGovernanceStateStore implements GovernanceStateStore {
          DO UPDATE SET state = excluded.state`,
       )
       .run(key.tenantId, key.agentId, key.policyId, serialize(state))
-  }
-
-  async evaluateAndSave(
-    key: GovernanceStateKey,
-    evaluator: (state: EvaluationState) => PolicyEvaluationResponse,
-  ): Promise<PolicyEvaluationResponse> {
-    const result = evaluator(await this.getState(key))
-    if (result.state) await this.saveState(key, result.state)
-    return result
   }
 }
 

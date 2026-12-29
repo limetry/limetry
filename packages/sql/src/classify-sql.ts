@@ -58,6 +58,37 @@ const NESTED_WRITE_KEYWORDS = new Set([
 ])
 
 /**
+ * Functions that reach outside the database, or run SQL held in a string:
+ * server files, large object import and export, other databases, and backends.
+ * A read-only transaction does not stop them, so they are gated as DDL.
+ */
+const SERVER_ACCESS_FUNCTION = new RegExp(`^(?:${[
+  "pg_read_file",
+  "pg_read_binary_file",
+  "pg_stat_file",
+  "pg_ls_\\w+",
+  "pg_file_\\w+",
+  "pg_logdir_ls",
+  "lo_import",
+  "lo_export",
+  "dblink\\w*",
+  "query_to_xml\\w*",
+  "pg_terminate_backend",
+  "pg_cancel_backend",
+  "pg_reload_conf",
+].join("|")})$`)
+
+/**
+ * Marks a quoted identifier, so `"delete"` is not read as a keyword.
+ */
+const QUOTED = "\""
+
+/**
+ * Marks a `U&""` identifier, whose escapes can spell any name.
+ */
+const UNICODE_ESCAPED = "u&"
+
+/**
  * Finds the end of a quoted token, treating a doubled quote as an escape.
  *
  * @param sql - Full SQL text.
@@ -166,13 +197,13 @@ function endOfBlockComment(sql: string, start: number): number {
 const DOLLAR_TAG = /\$(?:[a-z_\u0080-\uffff][\w\u0080-\uffff]*)?\$/iy
 
 /**
- * Splits SQL into statements, each reduced to its lowercase bare words.
+ * Splits SQL into statements, each reduced to its lowercase words.
  *
- * Comments, string literals, dollar-quoted bodies, and quoted identifiers are
- * skipped, so keywords inside them are ignored.
+ * Comments, string literals, and dollar-quoted bodies are skipped, so keywords
+ * inside them are ignored. Quoted identifiers keep a leading {@link QUOTED}.
  *
  * @param sql - Raw SQL text.
- * @returns Bare words per non-empty statement.
+ * @returns Words per non-empty statement.
  */
 function statementWords(sql: string): string[][] {
   const statements: string[][] = []
@@ -212,8 +243,17 @@ function statementWords(sql: string): string[][] {
     }
 
     hasContent = true
-    if (char === "'" || char === "\"") {
+    if (char === "'") {
       index = endOfQuoted(sql, index, char, false)
+      continue
+    }
+    if (char === "\"") {
+      const end = endOfQuoted(sql, index, char, false)
+      words.push(QUOTED + sql.slice(index + 1, end - 1).toLowerCase())
+      if (/u&$/i.test(sql.slice(Math.max(0, index - 2), index))) {
+        words.push(UNICODE_ESCAPED)
+      }
+      index = end
       continue
     }
     DOLLAR_TAG.lastIndex = index
@@ -255,20 +295,40 @@ export function countSqlStatements(sql: string): number {
 }
 
 /**
- * Classifies the bare words of one statement.
+ * Checks whether a COPY statement names a server file or program.
  *
- * @param words - Lowercase bare words.
+ * Only `STDIN` and `STDOUT` keep the data on the client connection.
+ *
+ * @param words - Lowercase words of a statement that starts with `copy`.
+ * @returns Whether COPY reaches the database server's files or programs.
+ */
+function copiesToServer(words: string[]): boolean {
+  const isClient = (word: string | undefined): boolean => word === "stdin" || word === "stdout"
+  if (["select", "with", "values", "table", "insert", "update", "delete", "merge"].includes(words[1] ?? "")) {
+    // COPY (query) can only write out, and `TO STDOUT` is not valid inside the query.
+    return !words.some((word, index) => word === "to" && isClient(words[index + 1]))
+  }
+  const direction = words.findIndex((word) => word === "from" || word === "to")
+  return !isClient(words[direction + 1])
+}
+
+/**
+ * Classifies the words of one statement.
+ *
+ * @param words - Lowercase words.
  * @returns Statement class.
  */
 function classifyWords(words: string[]): SqlClass {
   const first = words[0] ?? ""
-  if (DDL_PREFIXES.has(first)) {
+  if (DDL_PREFIXES.has(first)
+    || words.some((word) => SERVER_ACCESS_FUNCTION.test(word.replace(QUOTED, "")))
+    || (first === "copy" && copiesToServer(words))) {
     return "ddl"
   }
   if (WRITE_PREFIXES.has(first)) {
     return "write"
   }
-  if (!READ_PREFIXES.has(first)) {
+  if (!READ_PREFIXES.has(first) || words.includes(UNICODE_ESCAPED)) {
     return "unknown"
   }
   if (first === "explain") {
@@ -292,6 +352,8 @@ function classifyWords(words: string[]): SqlClass {
  * Classify SQL text with a conservative keyword heuristic.
  * Not a full parser: anything not clearly a read is gated as a write or DDL,
  * so a read that uses a write keyword (such as `FOR UPDATE`) is over-gated.
+ * `COPY` with a server file or program, and functions that reach server files
+ * or other databases, are gated as DDL.
  *
  * Text with several statements takes the strictest class among them. A read can
  * still call a function with side effects, which is why {@link SqlActionGate}

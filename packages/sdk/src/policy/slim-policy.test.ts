@@ -30,4 +30,18 @@ describe("createSlimActionPolicy", () => {
 
     expect(policy.require_cost_action_types).toEqual(["refund"])
   })
+
+  it("carries the cost window and metadata limits", () => {
+    const metadataLimits = [{ action_types: ["discount"], key: "percent_off", max: 99, approval_at: 25 }]
+    const policy = createSlimActionPolicy({
+      agentId: "agent_a",
+      allowedActionTypes: ["discount"],
+      approvalCostMinor: 100,
+      costWindowSeconds: 60,
+      metadataLimits,
+    })
+
+    expect(policy.cost_window_seconds).toBe(60)
+    expect(policy.metadata_limits).toEqual(metadataLimits)
+  })
 })

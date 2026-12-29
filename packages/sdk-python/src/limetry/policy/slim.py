@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import Literal, TypedDict
 from uuid import uuid4
 
-from limetry.types import ActionPolicy, SpendingPolicy
+from limetry.types import ActionPolicy, MetadataLimit, SpendingPolicy
 
 
 class SlimPolicyInput(TypedDict, total=False):
@@ -36,6 +36,8 @@ class SlimActionPolicyInput(TypedDict, total=False):
     require_approval_resource_patterns: list[str]
     approval_cost_minor: int
     require_cost_action_types: list[str]
+    cost_window_seconds: int
+    metadata_limits: list[MetadataLimit]
 
 
 def _now_iso() -> str:
@@ -121,6 +123,8 @@ def create_slim_action_policy(
     require_approval_resource_patterns: list[str] | None = None,
     approval_cost_minor: int | None = None,
     require_cost_action_types: list[str] | None = None,
+    cost_window_seconds: int | None = None,
+    metadata_limits: list[MetadataLimit] | None = None,
 ) -> ActionPolicy:
     """Build a generic ActionPolicy from a small set of action constraints."""
     resolved_policy_id = policy_id or str(uuid4())
@@ -156,4 +160,8 @@ def create_slim_action_policy(
         policy["approval_cost_minor"] = approval_cost_minor
     if require_cost_action_types is not None:
         policy["require_cost_action_types"] = require_cost_action_types
+    if cost_window_seconds is not None:
+        policy["cost_window_seconds"] = cost_window_seconds
+    if metadata_limits is not None:
+        policy["metadata_limits"] = metadata_limits
     return policy

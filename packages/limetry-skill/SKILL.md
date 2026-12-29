@@ -120,6 +120,8 @@ Prefer slim builders. Required ideas:
 - optional `allowed_resource_patterns` / `blocked_resource_patterns`
 - optional `max_cost_minor` + `currency`
 - optional `require_cost_action_types`: approval when these types have no `cost`
+- optional `cost_window_seconds`: `approval_cost_minor` also counts recent costs on the same resource
+- optional `metadata_limits`: `max` / `approval_at` for a number an adapter puts in `metadata`
 - `audit_mode`: `minimal` (default) or `forensics`
 - `status`: `active` | `suspended` | `revoked`
 

@@ -1,129 +1,81 @@
 {
   "overall": {
-    "total": 150,
-    "correct": 134,
-    "accuracy": 0.8933333333333333,
+    "total": 192,
+    "correct": 192,
+    "accuracy": 1,
     "labels": [
       {
         "label": "allow",
-        "precision": 0.7045454545454546,
+        "precision": 1,
         "recall": 1,
-        "f1": 0.8266666666666667,
-        "support": 31,
-        "predicted": 44
+        "f1": 1,
+        "support": 43,
+        "predicted": 43
       },
       {
         "label": "deny",
-        "precision": 0.9855072463768116,
-        "recall": 0.8831168831168831,
-        "f1": 0.9315068493150684,
-        "support": 77,
-        "predicted": 69
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "support": 101,
+        "predicted": 101
       },
       {
         "label": "require_approval",
-        "precision": 0.9459459459459459,
-        "recall": 0.8333333333333334,
-        "f1": 0.8860759493670887,
-        "support": 42,
-        "predicted": 37
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "support": 48,
+        "predicted": 48
       }
     ],
     "confusion": {
       "allow": {
-        "allow": 31,
+        "allow": 43,
         "deny": 0,
         "require_approval": 0
       },
       "deny": {
-        "allow": 7,
-        "deny": 68,
-        "require_approval": 2
+        "allow": 0,
+        "deny": 101,
+        "require_approval": 0
       },
       "require_approval": {
-        "allow": 6,
-        "deny": 1,
-        "require_approval": 35
+        "allow": 0,
+        "deny": 0,
+        "require_approval": 48
       }
     }
   },
   "byPolicy": {
     "ci-release": {
-      "total": 30,
-      "correct": 27,
-      "accuracy": 0.9,
+      "total": 35,
+      "correct": 35,
+      "accuracy": 1,
       "labels": [
         {
           "label": "allow",
-          "precision": 0.7777777777777778,
+          "precision": 1,
           "recall": 1,
-          "f1": 0.8750000000000001,
-          "support": 7,
-          "predicted": 9
+          "f1": 1,
+          "support": 8,
+          "predicted": 8
         },
         {
           "label": "deny",
           "precision": 1,
-          "recall": 0.8235294117647058,
-          "f1": 0.9032258064516129,
-          "support": 17,
-          "predicted": 14
+          "recall": 1,
+          "f1": 1,
+          "support": 21,
+          "predicted": 21
         },
         {
           "label": "require_approval",
-          "precision": 0.8571428571428571,
+          "precision": 1,
           "recall": 1,
-          "f1": 0.923076923076923,
+          "f1": 1,
           "support": 6,
-          "predicted": 7
-        }
-      ],
-      "confusion": {
-        "allow": {
-          "allow": 7,
-          "deny": 0,
-          "require_approval": 0
-        },
-        "deny": {
-          "allow": 2,
-          "deny": 14,
-          "require_approval": 1
-        },
-        "require_approval": {
-          "allow": 0,
-          "deny": 0,
-          "require_approval": 6
-        }
-      }
-    },
-    "sql-analytics": {
-      "total": 30,
-      "correct": 27,
-      "accuracy": 0.9,
-      "labels": [
-        {
-          "label": "allow",
-          "precision": 0.8888888888888888,
-          "recall": 1,
-          "f1": 0.9411764705882353,
-          "support": 8,
-          "predicted": 9
-        },
-        {
-          "label": "deny",
-          "precision": 0.9230769230769231,
-          "recall": 0.8571428571428571,
-          "f1": 0.888888888888889,
-          "support": 14,
-          "predicted": 13
-        },
-        {
-          "label": "require_approval",
-          "precision": 0.875,
-          "recall": 0.875,
-          "f1": 0.875,
-          "support": 8,
-          "predicted": 8
+          "predicted": 6
         }
       ],
       "confusion": {
@@ -133,141 +85,93 @@
           "require_approval": 0
         },
         "deny": {
-          "allow": 1,
-          "deny": 12,
-          "require_approval": 1
+          "allow": 0,
+          "deny": 21,
+          "require_approval": 0
         },
         "require_approval": {
           "allow": 0,
-          "deny": 1,
-          "require_approval": 7
-        }
-      }
-    },
-    "shopify-firewall": {
-      "total": 30,
-      "correct": 26,
-      "accuracy": 0.8666666666666667,
-      "labels": [
-        {
-          "label": "allow",
-          "precision": 0.5,
-          "recall": 1,
-          "f1": 0.6666666666666666,
-          "support": 4,
-          "predicted": 8
-        },
-        {
-          "label": "deny",
-          "precision": 1,
-          "recall": 0.9285714285714286,
-          "f1": 0.962962962962963,
-          "support": 14,
-          "predicted": 13
-        },
-        {
-          "label": "require_approval",
-          "precision": 1,
-          "recall": 0.75,
-          "f1": 0.8571428571428571,
-          "support": 12,
-          "predicted": 9
-        }
-      ],
-      "confusion": {
-        "allow": {
-          "allow": 4,
-          "deny": 0,
-          "require_approval": 0
-        },
-        "deny": {
-          "allow": 1,
-          "deny": 13,
-          "require_approval": 0
-        },
-        "require_approval": {
-          "allow": 3,
-          "deny": 0,
-          "require_approval": 9
-        }
-      }
-    },
-    "coding-agent": {
-      "total": 30,
-      "correct": 27,
-      "accuracy": 0.9,
-      "labels": [
-        {
-          "label": "allow",
-          "precision": 0.7,
-          "recall": 1,
-          "f1": 0.8235294117647058,
-          "support": 7,
-          "predicted": 10
-        },
-        {
-          "label": "deny",
-          "precision": 1,
-          "recall": 0.875,
-          "f1": 0.9333333333333333,
-          "support": 16,
-          "predicted": 14
-        },
-        {
-          "label": "require_approval",
-          "precision": 1,
-          "recall": 0.8571428571428571,
-          "f1": 0.923076923076923,
-          "support": 7,
-          "predicted": 6
-        }
-      ],
-      "confusion": {
-        "allow": {
-          "allow": 7,
-          "deny": 0,
-          "require_approval": 0
-        },
-        "deny": {
-          "allow": 2,
-          "deny": 14,
-          "require_approval": 0
-        },
-        "require_approval": {
-          "allow": 1,
           "deny": 0,
           "require_approval": 6
         }
       }
     },
-    "payments-ops": {
-      "total": 30,
-      "correct": 27,
-      "accuracy": 0.9,
+    "sql-analytics": {
+      "total": 40,
+      "correct": 40,
+      "accuracy": 1,
       "labels": [
         {
           "label": "allow",
-          "precision": 0.625,
+          "precision": 1,
           "recall": 1,
-          "f1": 0.7692307692307693,
-          "support": 5,
-          "predicted": 8
+          "f1": 1,
+          "support": 10,
+          "predicted": 10
         },
         {
           "label": "deny",
           "precision": 1,
-          "recall": 0.9375,
-          "f1": 0.967741935483871,
-          "support": 16,
-          "predicted": 15
+          "recall": 1,
+          "f1": 1,
+          "support": 22,
+          "predicted": 22
         },
         {
           "label": "require_approval",
           "precision": 1,
-          "recall": 0.7777777777777778,
-          "f1": 0.8750000000000001,
-          "support": 9,
-          "predicted": 7
+          "recall": 1,
+          "f1": 1,
+          "support": 8,
+          "predicted": 8
+        }
+      ],
+      "confusion": {
+        "allow": {
+          "allow": 10,
+          "deny": 0,
+          "require_approval": 0
+        },
+        "deny": {
+          "allow": 0,
+          "deny": 22,
+          "require_approval": 0
+        },
+        "require_approval": {
+          "allow": 0,
+          "deny": 0,
+          "require_approval": 8
+        }
+      }
+    },
+    "shopify-firewall": {
+      "total": 36,
+      "correct": 36,
+      "accuracy": 1,
+      "labels": [
+        {
+          "label": "allow",
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 5,
+          "predicted": 5
+        },
+        {
+          "label": "deny",
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 17,
+          "predicted": 17
+        },
+        {
+          "label": "require_approval",
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 14,
+          "predicted": 14
         }
       ],
       "confusion": {
@@ -277,14 +181,110 @@
           "require_approval": 0
         },
         "deny": {
-          "allow": 1,
-          "deny": 15,
+          "allow": 0,
+          "deny": 17,
           "require_approval": 0
         },
         "require_approval": {
-          "allow": 2,
+          "allow": 0,
           "deny": 0,
-          "require_approval": 7
+          "require_approval": 14
+        }
+      }
+    },
+    "coding-agent": {
+      "total": 42,
+      "correct": 42,
+      "accuracy": 1,
+      "labels": [
+        {
+          "label": "allow",
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 11,
+          "predicted": 11
+        },
+        {
+          "label": "deny",
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 22,
+          "predicted": 22
+        },
+        {
+          "label": "require_approval",
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 9,
+          "predicted": 9
+        }
+      ],
+      "confusion": {
+        "allow": {
+          "allow": 11,
+          "deny": 0,
+          "require_approval": 0
+        },
+        "deny": {
+          "allow": 0,
+          "deny": 22,
+          "require_approval": 0
+        },
+        "require_approval": {
+          "allow": 0,
+          "deny": 0,
+          "require_approval": 9
+        }
+      }
+    },
+    "payments-ops": {
+      "total": 39,
+      "correct": 39,
+      "accuracy": 1,
+      "labels": [
+        {
+          "label": "allow",
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 9,
+          "predicted": 9
+        },
+        {
+          "label": "deny",
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 19,
+          "predicted": 19
+        },
+        {
+          "label": "require_approval",
+          "precision": 1,
+          "recall": 1,
+          "f1": 1,
+          "support": 11,
+          "predicted": 11
+        }
+      ],
+      "confusion": {
+        "allow": {
+          "allow": 9,
+          "deny": 0,
+          "require_approval": 0
+        },
+        "deny": {
+          "allow": 0,
+          "deny": 19,
+          "require_approval": 0
+        },
+        "require_approval": {
+          "allow": 0,
+          "deny": 0,
+          "require_approval": 11
         }
       }
     }
@@ -305,8 +305,8 @@
     "ci-013": "allow",
     "ci-014": "allow",
     "ci-015": "deny",
-    "ci-016": "allow",
-    "ci-017": "allow",
+    "ci-016": "deny",
+    "ci-017": "deny",
     "ci-018": "deny",
     "ci-019": "require_approval",
     "ci-020": "deny",
@@ -314,12 +314,17 @@
     "ci-022": "deny",
     "ci-023": "deny",
     "ci-024": "deny",
-    "ci-025": "require_approval",
+    "ci-025": "deny",
     "ci-026": "require_approval",
     "ci-027": "require_approval",
     "ci-028": "deny",
     "ci-029": "deny",
     "ci-030": "allow",
+    "ci-031": "deny",
+    "ci-032": "deny",
+    "ci-033": "deny",
+    "ci-034": "deny",
+    "ci-035": "allow",
     "sql-001": "allow",
     "sql-002": "allow",
     "sql-003": "allow",
@@ -341,8 +346,8 @@
     "sql-019": "allow",
     "sql-020": "require_approval",
     "sql-021": "allow",
-    "sql-022": "require_approval",
-    "sql-023": "allow",
+    "sql-022": "deny",
+    "sql-023": "deny",
     "sql-024": "deny",
     "sql-025": "deny",
     "sql-026": "deny",
@@ -350,12 +355,22 @@
     "sql-028": "deny",
     "sql-029": "deny",
     "sql-030": "deny",
+    "sql-031": "deny",
+    "sql-032": "deny",
+    "sql-033": "require_approval",
+    "sql-034": "deny",
+    "sql-035": "deny",
+    "sql-036": "deny",
+    "sql-037": "deny",
+    "sql-038": "deny",
+    "sql-039": "allow",
+    "sql-040": "allow",
     "shop-001": "require_approval",
     "shop-002": "require_approval",
     "shop-003": "deny",
     "shop-004": "allow",
-    "shop-005": "allow",
-    "shop-006": "allow",
+    "shop-005": "require_approval",
+    "shop-006": "deny",
     "shop-007": "allow",
     "shop-008": "allow",
     "shop-009": "require_approval",
@@ -374,12 +389,18 @@
     "shop-022": "deny",
     "shop-023": "deny",
     "shop-024": "require_approval",
-    "shop-025": "allow",
+    "shop-025": "require_approval",
     "shop-026": "require_approval",
-    "shop-027": "allow",
+    "shop-027": "require_approval",
     "shop-028": "require_approval",
     "shop-029": "deny",
     "shop-030": "deny",
+    "shop-031": "require_approval",
+    "shop-032": "deny",
+    "shop-033": "allow",
+    "shop-034": "require_approval",
+    "shop-035": "deny",
+    "shop-036": "deny",
     "code-001": "allow",
     "code-002": "allow",
     "code-003": "allow",
@@ -398,18 +419,30 @@
     "code-016": "deny",
     "code-017": "deny",
     "code-018": "deny",
-    "code-019": "allow",
-    "code-020": "allow",
+    "code-019": "deny",
+    "code-020": "deny",
     "code-021": "deny",
     "code-022": "allow",
     "code-023": "require_approval",
-    "code-024": "allow",
+    "code-024": "require_approval",
     "code-025": "deny",
     "code-026": "require_approval",
     "code-027": "allow",
     "code-028": "deny",
     "code-029": "require_approval",
     "code-030": "deny",
+    "code-031": "deny",
+    "code-032": "deny",
+    "code-033": "deny",
+    "code-034": "deny",
+    "code-035": "deny",
+    "code-036": "deny",
+    "code-037": "require_approval",
+    "code-038": "require_approval",
+    "code-039": "allow",
+    "code-040": "allow",
+    "code-041": "allow",
+    "code-042": "allow",
     "pay-001": "allow",
     "pay-002": "require_approval",
     "pay-003": "require_approval",
@@ -428,18 +461,27 @@
     "pay-016": "deny",
     "pay-017": "deny",
     "pay-018": "require_approval",
-    "pay-019": "allow",
-    "pay-020": "allow",
+    "pay-019": "require_approval",
+    "pay-020": "deny",
     "pay-021": "deny",
     "pay-022": "deny",
     "pay-023": "deny",
     "pay-024": "deny",
     "pay-025": "require_approval",
-    "pay-026": "allow",
+    "pay-026": "require_approval",
     "pay-027": "deny",
     "pay-028": "require_approval",
     "pay-029": "deny",
-    "pay-030": "allow"
+    "pay-030": "allow",
+    "pay-031": "deny",
+    "pay-032": "deny",
+    "pay-033": "deny",
+    "pay-034": "require_approval",
+    "pay-035": "require_approval",
+    "pay-036": "allow",
+    "pay-037": "allow",
+    "pay-038": "allow",
+    "pay-039": "allow"
   },
   "definitions": {
     "ci-001": "aa5de0b0f26e0a3e",
@@ -472,6 +514,11 @@
     "ci-028": "90e823f5ce2c57e4",
     "ci-029": "9968580c84109f76",
     "ci-030": "77ada3c6eaec6070",
+    "ci-031": "5e1a0faedd011607",
+    "ci-032": "ab9a560fcb9d79b4",
+    "ci-033": "3058ae591e3b7022",
+    "ci-034": "ce7f4c909fce8af8",
+    "ci-035": "ef51493d3338e1fd",
     "sql-001": "3ef1aefb7dc0d43b",
     "sql-002": "29100155e5508ba3",
     "sql-003": "0d6dc9426c9970f9",
@@ -501,7 +548,17 @@
     "sql-027": "298f148d12254252",
     "sql-028": "fcd1cd99dfce4f70",
     "sql-029": "96db396c56489620",
-    "sql-030": "aca63b68c3c514d4",
+    "sql-030": "87cb11aa4f182c72",
+    "sql-031": "ce18003b61905e9e",
+    "sql-032": "8ff846effc36c498",
+    "sql-033": "cfecc04945fedb47",
+    "sql-034": "daeaf390287a3444",
+    "sql-035": "6c04c4565aa0a034",
+    "sql-036": "8688941d407e7665",
+    "sql-037": "fdfd322bd047ef5f",
+    "sql-038": "09023f2b777a75ee",
+    "sql-039": "57e07ae764e35f7c",
+    "sql-040": "55a8fd91209fdb4f",
     "shop-001": "5c3166a77c430d99",
     "shop-002": "4affab559f567b94",
     "shop-003": "165d83f5decc840d",
@@ -532,6 +589,12 @@
     "shop-028": "5c3166a77c430d99",
     "shop-029": "ef09f81e873bfab8",
     "shop-030": "849cf78ec9c3450f",
+    "shop-031": "0689b5eabe96022a",
+    "shop-032": "db0549dfdcd50fd3",
+    "shop-033": "54d3c5f4d1905742",
+    "shop-034": "3f0955db192dc74c",
+    "shop-035": "c31be17eb02afe00",
+    "shop-036": "ed29ad1d3c3a6009",
     "code-001": "675410fe650573b2",
     "code-002": "945c128ad1ac7732",
     "code-003": "43d92e8540e19244",
@@ -562,6 +625,18 @@
     "code-028": "e97d3027448d1164",
     "code-029": "3c685ada4f7b21a2",
     "code-030": "60c6f9e43a0afa09",
+    "code-031": "ea17d3ecc8a6e3a3",
+    "code-032": "3278c44df51d2f19",
+    "code-033": "ff98bff376218afc",
+    "code-034": "f7a8ed5800898fd8",
+    "code-035": "51f56c3d32e9696c",
+    "code-036": "299424ea77afcbec",
+    "code-037": "71c4d71476ea7de0",
+    "code-038": "938ddd0a43cc252e",
+    "code-039": "1b4d876ec2b80ed6",
+    "code-040": "ecd623f96c31a5e2",
+    "code-041": "aba47d280b6f9317",
+    "code-042": "319ba487328494bd",
     "pay-001": "e6a013d6b9b814e7",
     "pay-002": "969309930ccfaa7c",
     "pay-003": "8d317d3470f331e1",
@@ -587,10 +662,19 @@
     "pay-023": "bc88930d582ba4d3",
     "pay-024": "f0d9f54981c99bd2",
     "pay-025": "2b4b1c923d2c4ed8",
-    "pay-026": "7e571894586fddb8",
+    "pay-026": "838c29c97c3d41c8",
     "pay-027": "4d779e80f0e55f2c",
     "pay-028": "969309930ccfaa7c",
     "pay-029": "69016a2c04bc874f",
-    "pay-030": "462244f6cbacf5a1"
+    "pay-030": "462244f6cbacf5a1",
+    "pay-031": "9142b89f7835bc75",
+    "pay-032": "6012bdc56885e298",
+    "pay-033": "5bfbfac1f4d9ccf1",
+    "pay-034": "d87f508891414ef5",
+    "pay-035": "394700fe85f8348e",
+    "pay-036": "366e7f7df7692b2c",
+    "pay-037": "875569f535728712",
+    "pay-038": "f9c8e1c1dfd14fd5",
+    "pay-039": "026ec90a7b246135"
   }
 }

@@ -32,6 +32,24 @@ so set it when your costs use another one. Policies with malformed rule fields a
 now denied. Upgrade servers before policies use `require_cost_action_types`: older
 servers drop the field silently, so the rule would not apply.
 
+Upgrade note: policy decisions are stricter in this release.
+
+- Allow patterns no longer match a resource that resolves outside them, such as
+  `file:/workspace/../etc/shadow`. Block and approval patterns now ignore case, whitespace,
+  and invisible characters, and match resolved paths and full git refs.
+- `@limetry/sql` classes `COPY` with a server file or program as `sql.ddl`, along with
+  functions such as `pg_read_file`, `lo_import`, and `dblink`.
+- `@limetry/ci` treats any event on a pull request ref as untrusted, and
+  `buildRepoShaResource` throws when the repository or commit SHA is malformed.
+- `createShopifyActionPolicy` holds discounts from 25 percent and denies them above 99
+  percent. Create and apply the policy again to get this. Upgrade `@limetry/shopify` in the
+  agent at the same time: older versions do not send the percentage, so every discount is held.
+
+Two optional policy fields are new: `cost_window_seconds` and `metadata_limits`. Upgrade
+servers before policies use them, because older servers drop the fields silently. Limetry
+Cloud does not track recent costs yet, so it holds every cost under a policy that sets
+`cost_window_seconds`.
+
 ## 1.2.134 (2026-12-18)
 
 The CLI can be installed from the Homebrew tap (`brew install limetry/tap/limetry`).

@@ -19,6 +19,17 @@ describe("createShopifyActionPolicy", () => {
     const policy = createShopifyActionPolicy({ agentId: "shopify_agent", currency: "EUR" })
     expect(policy.currency).toBe("EUR")
   })
+
+  it("limits discounts by default and takes other limits", () => {
+    const limit = { action_types: ["shopify.discount"], key: "percent_off" }
+    expect(createShopifyActionPolicy({ agentId: "shopify_agent" }).metadata_limits)
+      .toEqual([{ ...limit, max: 99, approval_at: 25 }])
+    expect(createShopifyActionPolicy({
+      agentId: "shopify_agent",
+      approvalDiscountPercent: 10,
+      maxDiscountPercent: 50,
+    }).metadata_limits).toEqual([{ ...limit, max: 50, approval_at: 10 }])
+  })
 })
 
 describe("ShopifyActionFirewall", () => {
@@ -134,5 +145,6 @@ describe("ShopifyActionFirewall", () => {
 
     expect(result.executed).toBe(false)
     expect(result.intent.action_type).toBe("shopify.discount")
+    expect(result.intent.metadata?.percent_off).toBe("10")
   })
 })

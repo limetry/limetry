@@ -25,6 +25,9 @@ def test_create_slim_action_policy() -> None:
         denied_action_types=["deploy"],
         max_cost_minor=100,
         require_cost_action_types=["http_get"],
+        approval_cost_minor=50,
+        cost_window_seconds=60,
+        metadata_limits=[{"action_types": ["http_get"], "key": "size", "max": 10}],
         audit_mode="minimal",
         policy_id="22222222-2222-4222-8222-222222222222",
     )
@@ -32,4 +35,6 @@ def test_create_slim_action_policy() -> None:
     assert policy["denied_action_types"] == ["deploy"]
     assert policy["max_cost_minor"] == 100
     assert policy["require_cost_action_types"] == ["http_get"]
+    assert policy["cost_window_seconds"] == 60
+    assert policy["metadata_limits"] == [{"action_types": ["http_get"], "key": "size", "max": 10}]
     assert policy["audit_mode"] == "minimal"
