@@ -203,9 +203,9 @@ distro==1.9.0 \
     --hash=sha256:2fa77c6fd8940f116ee1d6b94a2f90b13b5ea8d019b98bc8bafdcabcdd9bdbed \
     --hash=sha256:7bffd925d65168f85027d8da9af6bddab658135b840670a223589bc0c8ef02b2
     # via langsmith
-fastapi==0.168.3 \
-    --hash=sha256:8e53f25ff06f116f30b2478938bce798b8456b2c0ae0d3ef91939ae423226fcb \
-    --hash=sha256:cf94ae7ed632d1aefcd67c57367eef87550e553be913298775648f731fcc6c02
+fastapi==0.168.5 \
+    --hash=sha256:2abdef5085a70245d5e87ba742ef791abf14417879a9cd4471192712b967df64 \
+    --hash=sha256:7d3b4f4377ac398b9e5ccb4bce7aa51f59151b871c6589cb09d5f6ec13e49706
     # via -r ci-examples.in
 h11==0.16.0 \
     --hash=sha256:4e35b956cf45792e4caa5885e69fba00bdbc6ffafbfa020300e549b208ee5ff1 \
@@ -269,13 +269,13 @@ langchain-protocol==0.0.22 \
     # via
     #   langchain-core
     #   langgraph-sdk
-langgraph==1.3.5 \
-    --hash=sha256:13bd5c5a47b3a16b0b5b7eb8d760517f16033bd2d8af1a04377b0a0c03651636 \
-    --hash=sha256:4648dbd433761e0a38049e470225ad17c9163808beb1c8fabc7019f166a2dd14
+langgraph==1.3.6 \
+    --hash=sha256:08916aa216b6da82669f1e4d733633ab32248398696c43eb60a0148c175b03d7 \
+    --hash=sha256:4e9efa2168ce3e9412f3f407c6c684d8a0356225a479a04f2359a41e377bb181
     # via -r ci-examples.in
-langgraph-checkpoint==4.4.1 \
-    --hash=sha256:87a9431529b9d4ff65f5bbbf95bed9174a44ff392175931a263d584eda1af482 \
-    --hash=sha256:d9c837ba72357cb366d83de03fd3418826b45541e4347dcad3b0f6b4e14b8a23
+langgraph-checkpoint==4.4.2 \
+    --hash=sha256:7d2ed8f29b3432cec5051bb6980ba0c317849abd00e720f1b3ef81ba5e8fd680 \
+    --hash=sha256:fa1db23d1c4754875950dc8a9b26b8848ce85737011f29a187a5011e047b63c6
     # via
     #   langgraph
     #   langgraph-prebuilt
