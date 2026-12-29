@@ -147,8 +147,9 @@ if (isActionPolicy) {
   assertOptional(
     policy,
     "cost_window_seconds",
-    (value) => Number.isSafeInteger(value) && value > 0 && policy.approval_cost_minor !== undefined,
-    "a positive integer, set together with approval_cost_minor",
+    (value) => Number.isSafeInteger(value) && value > 0 && value <= 2678400
+      && policy.approval_cost_minor !== undefined,
+    "a positive integer up to 2678400 (31 days), set together with approval_cost_minor",
   )
   assertOptional(
     policy,
@@ -156,7 +157,7 @@ if (isActionPolicy) {
     (value) => Array.isArray(value) && value.every((limit) =>
       Array.isArray(limit?.action_types)
       && limit.action_types.every((item) => typeof item === "string")
-      && typeof limit.key === "string"
+      && typeof limit.key === "string" && limit.key.length > 0
       && (limit.max !== undefined || limit.approval_at !== undefined)
       && [limit.max, limit.approval_at].every((bound) =>
         bound === undefined || (Number.isFinite(bound) && bound >= 0))),

@@ -28,6 +28,11 @@ export type ActionEvaluationContext = {
   recentCostMinor?: number
 }
 
+/**
+ * Longest `cost_window_seconds`: 31 days.
+ */
+export const MAX_COST_WINDOW_SECONDS = 31 * 24 * 60 * 60
+
 type FieldCheck = {
   valid: (value: unknown) => boolean
   expected: string
@@ -58,11 +63,19 @@ const group: FieldCheck = {
   expected: "an object",
 }
 
+const costWindow: FieldCheck = {
+  valid: (value) => Number.isSafeInteger(value)
+    && (value as number) > 0
+    && (value as number) <= MAX_COST_WINDOW_SECONDS,
+  expected: `a positive integer up to ${MAX_COST_WINDOW_SECONDS}`,
+}
+
 const metadataLimits: FieldCheck = {
   valid: (value) => Array.isArray(value) && value.every((limit) =>
     isObject(limit)
     && stringList.valid(limit.action_types)
     && text.valid(limit.key)
+    && limit.key !== ""
     && (limit.max !== undefined || limit.approval_at !== undefined)
     && [limit.max, limit.approval_at].every((bound) => bound === undefined || amount.valid(bound))),
   expected: "an array of limits with action_types, key, and max or approval_at",
@@ -109,7 +122,7 @@ const ruleFields: Record<"action" | "spending", Record<string, FieldCheck>> = {
     require_approval_resource_patterns: stringList,
     approval_cost_minor: amount,
     require_cost_action_types: stringList,
-    cost_window_seconds: amount,
+    cost_window_seconds: costWindow,
     metadata_limits: metadataLimits,
   },
   spending: {

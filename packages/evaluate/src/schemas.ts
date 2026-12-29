@@ -5,6 +5,8 @@
 import type { ActionIntent, ActionPolicy } from "@limetry/sdk"
 import { z } from "zod"
 
+import { MAX_COST_WINDOW_SECONDS } from "./action-evaluator.js"
+
 export type { ActionIntent, ActionPolicy }
 
 export const actionIntentSchema = z.object({
@@ -37,7 +39,7 @@ export const actionPolicySchema = z.object({
   require_approval_resource_patterns: z.array(z.string()).optional(),
   approval_cost_minor: z.number().int().nonnegative().optional(),
   require_cost_action_types: z.array(z.string()).optional(),
-  cost_window_seconds: z.number().int().positive().max(31 * 24 * 60 * 60).optional(),
+  cost_window_seconds: z.number().int().positive().max(MAX_COST_WINDOW_SECONDS).optional(),
   metadata_limits: z.array(z.object({
     action_types: z.array(z.string()),
     key: z.string().min(1),

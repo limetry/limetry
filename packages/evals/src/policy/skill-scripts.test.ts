@@ -82,6 +82,10 @@ describe("evaluate_intent.mjs cost rules", () => {
     ["a numeric currency", { currency: 840 }, undefined, "deny"],
     ["a string cost list", { require_cost_action_types: "refund" }, undefined, "deny"],
     ["a cost window without history", { approval_cost_minor: 100, cost_window_seconds: 60 }, usd(1), "approval_required"],
+    ["a zero cost window", { approval_cost_minor: 100, cost_window_seconds: 0 }, undefined, "deny"],
+    ["a fractional cost window", { approval_cost_minor: 100, cost_window_seconds: 1.5 }, undefined, "deny"],
+    ["the longest cost window", { approval_cost_minor: 100, cost_window_seconds: 2_678_400 }, undefined, "allow"],
+    ["a cost window over 31 days", { approval_cost_minor: 100, cost_window_seconds: 2_678_401 }, undefined, "deny"],
     ["a cost window without a threshold", { cost_window_seconds: 60 }, undefined, "deny"],
     ["a null cost list", { require_cost_action_types: null }, undefined, "deny"],
   ])("agrees with the evaluator on %s", (_name, rules, cost, decision) => {
@@ -110,6 +114,7 @@ describe("evaluate_intent.mjs metadata limits", () => {
     ["text", [limit], { percent_off: "ten" }, "deny"],
     ["another action type", [{ ...limit, action_types: ["other"] }], undefined, "allow"],
     ["a limit without bounds", [{ action_types: ["refund"], key: "percent_off" }], { percent_off: "1" }, "deny"],
+    ["an empty key", [{ ...limit, key: "" }], undefined, "deny"],
     ["null limits", null, undefined, "deny"],
   ])("agrees with the evaluator on %s", (_name, metadata_limits, metadata, decision) => {
     const document = { ...policy, metadata_limits }
@@ -170,11 +175,17 @@ describe("validate_policy.mjs cost fields", () => {
     ["require_cost_action_types", [1]],
     ["cost_window_seconds", 60],
     ["metadata_limits", [{ action_types: ["refund"], key: "percent_off" }]],
+    ["metadata_limits", [{ action_types: ["refund"], key: "", max: 1 }]],
   ])("rejects %s set to %j", (field, value) => {
     const result = run("validate_policy.mjs", [
       "--file", write("policy.json", { ...policy, [field]: value }),
     ])
     expect(result.status).toBe(1)
     expect(result.stderr).toContain(`'${field}'`)
+  })
+
+  it.each([[2_678_400, 0], [2_678_401, 1]])("caps cost_window_seconds: %i exits %i", (cost_window_seconds, status) => {
+    const path = write("policy.json", { ...policy, approval_cost_minor: 100, cost_window_seconds })
+    expect(run("validate_policy.mjs", ["--file", path]).status).toBe(status)
   })
 })

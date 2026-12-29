@@ -754,4 +754,11 @@ describe("evaluateActionIntent with a cost window", () => {
       "policy cost_window_seconds needs approval_cost_minor",
     ])
   })
+
+  it.each([0, -1, 1.5, NaN, "60", 2_678_401])("denies a window of %s", (cost_window_seconds) => {
+    const invalid = { ...windowed, cost_window_seconds } as typeof windowed
+    expectDeny(evaluateActionIntent(priced, invalid, { recentCostMinor: 0 }), [
+      "policy cost_window_seconds is not a positive integer up to 2678400",
+    ])
+  })
 })

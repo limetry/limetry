@@ -77,7 +77,7 @@ export class InMemoryGovernanceStateStore implements GovernanceStateStore {
    * @returns String map key.
    */
   private serializeKey(key: GovernanceStateKey): string {
-    return `${key.tenantId}:${key.agentId}:${key.policyId}`
+    return JSON.stringify([key.tenantId, key.agentId, key.policyId])
   }
 
   /**

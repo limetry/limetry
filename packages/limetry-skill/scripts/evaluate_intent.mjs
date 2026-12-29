@@ -80,8 +80,8 @@ function checkCostRules() {
     }
   }
   const window = policy.cost_window_seconds
-  if (window !== undefined && !(Number.isFinite(window) && window >= 0)) {
-    violations.push("Policy cost_window_seconds is not a finite non-negative number")
+  if (window !== undefined && !(Number.isSafeInteger(window) && window > 0 && window <= 2678400)) {
+    violations.push("Policy cost_window_seconds is not a positive integer up to 2678400")
   } else if (window !== undefined && threshold === undefined) {
     violations.push("Policy cost_window_seconds needs approval_cost_minor")
   }
@@ -134,7 +134,7 @@ function checkMetadataLimits() {
   if (policy.metadata_limits === null || !Array.isArray(limits) || !limits.every((limit) =>
     Array.isArray(limit?.action_types)
     && limit.action_types.every((item) => typeof item === "string")
-    && typeof limit.key === "string"
+    && typeof limit.key === "string" && limit.key.length > 0
     && (limit.max !== undefined || limit.approval_at !== undefined)
     && isBound(limit.max) && isBound(limit.approval_at))) {
     violations.push("Policy metadata_limits is not an array of limits with action_types, key, and max or approval_at")
