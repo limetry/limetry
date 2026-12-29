@@ -4,9 +4,11 @@
 
 export {
   type ActionDecision,
+  type ActionEvaluationContext,
   type ActionEvaluationResult,
   evaluateActionIntent,
 } from "./action-evaluator.js"
+export { type CostEntry, evaluateWithCostWindow } from "./cost-window.js"
 export {
   createDecisionReceipt,
   type DecisionReceipt,
@@ -22,7 +24,7 @@ export type {
   RegistryPolicy,
   StoredPolicy,
 } from "./ports.js"
-export { matchesResourcePattern } from "./resource-match.js"
+export { isResourceAllowed, isResourceRestricted, matchesResourcePattern, resourceKey } from "./resource-match.js"
 export {
   actionIntentSchema,
   actionPolicySchema,

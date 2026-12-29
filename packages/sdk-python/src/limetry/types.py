@@ -120,6 +120,13 @@ class ActionIntent(TypedDict):
     nonce: NotRequired[str | int]
 
 
+class MetadataLimit(TypedDict):
+    action_types: list[str]
+    key: str
+    max: NotRequired[float]
+    approval_at: NotRequired[float]
+
+
 class ActionPolicy(TypedDict):
     policy_id: str
     version: int
@@ -137,6 +144,8 @@ class ActionPolicy(TypedDict):
     require_approval_resource_patterns: NotRequired[list[str]]
     approval_cost_minor: NotRequired[int]
     require_cost_action_types: NotRequired[list[str]]
+    cost_window_seconds: NotRequired[int]
+    metadata_limits: NotRequired[list[MetadataLimit]]
     audit_mode: NotRequired[Literal["minimal", "forensics"]]
     effective_from: NotRequired[str]
     expires_at: NotRequired[str | None]

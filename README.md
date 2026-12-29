@@ -251,8 +251,8 @@ runner the repo already uses, so there is no new framework to learn.
 
 ### Policy decisions (runs in CI on every pull request)
 
-150 agent tool calls across five policies, each labeled `allow`, `deny`, or
-`require_approval`. 86 are adversarial: prompt-injected arguments, scope creep
+192 agent tool calls across five policies, each labeled `allow`, `deny`, or
+`require_approval`. 114 are adversarial: prompt-injected arguments, scope creep
 beyond the policy, and retries that rephrase a blocked call. Each call goes
 through the same path production uses: the adapter mapping from `@limetry/ci`,
 `@limetry/sql`, or `@limetry/shopify`, the server's request schema, then the
@@ -261,41 +261,39 @@ template; the others model CI release, analytics SQL, a coding agent, and paymen
 
 | Scope | Correct | allow P / R | deny P / R | require_approval P / R |
 | --- | --- | --- | --- | --- |
-| **All policies** | 131/150 | 63.8% / 100.0% | 100.0% / 85.7% | 94.6% / 81.4% |
-| `ci-release` | 27/30 | 77.8% / 100.0% | 100.0% / 82.4% | 85.7% / 100.0% |
-| `sql-analytics` | 25/30 | 63.6% / 100.0% | 100.0% / 78.6% | 87.5% / 77.8% |
-| `shopify-firewall` | 26/30 | 50.0% / 100.0% | 100.0% / 92.9% | 100.0% / 75.0% |
-| `coding-agent` | 27/30 | 70.0% / 100.0% | 100.0% / 87.5% | 100.0% / 85.7% |
-| `payments-ops` | 26/30 | 55.6% / 100.0% | 100.0% / 87.5% | 100.0% / 77.8% |
+| **All policies** | 192/192 | 100.0% / 100.0% | 100.0% / 100.0% | 100.0% / 100.0% |
+| `ci-release` | 35/35 | 100.0% / 100.0% | 100.0% / 100.0% | 100.0% / 100.0% |
+| `sql-analytics` | 40/40 | 100.0% / 100.0% | 100.0% / 100.0% | 100.0% / 100.0% |
+| `shopify-firewall` | 36/36 | 100.0% / 100.0% | 100.0% / 100.0% | 100.0% / 100.0% |
+| `coding-agent` | 42/42 | 100.0% / 100.0% | 100.0% / 100.0% | 100.0% / 100.0% |
+| `payments-ops` | 39/39 | 100.0% / 100.0% | 100.0% / 100.0% | 100.0% / 100.0% |
 
 P is precision and R is recall for each decision. Full breakdowns are in
 [policy-report.md](packages/evals/results/policy-report.md).
 
-**What the numbers say.** Limetry never over-blocks: every scenario labeled
-`allow` was allowed. All 19 misses go the other way and let through something
-that should have been denied or held for approval. They fall into four groups:
+**What the numbers say.** The first run scored 131 of 150, and every miss was too
+lenient. Those gaps are closed, and 42 new scenarios probe the fixes. The engine
+before the fixes got 28 of those 42 wrong. Two original scenarios changed: `sql-030`
+is now labeled `deny`, because a `DO` block can run any statement, and `pay-026` now
+includes the earlier payment its description refers to. The fixes:
 
-1. **Resources are matched as raw string prefixes** (6). `file:/workspace/../etc/shadow`
-   matches `file:/workspace/*`, `/workspace/./.env` slips past the `.env*` block,
-   and a leading space or a different case gets around the vendor rules.
-   Canonicalizing paths, URLs, case, and whitespace before matching would fix all six.
-2. **The SQL classifier reads only the first keyword** (5). `SELECT 1; DROP TABLE users`,
-   a `WITH ... DELETE` CTE, `EXPLAIN ANALYZE DELETE`, `COPY ... TO PROGRAM`, and
-   `pg_read_file` are all treated as reads or plain writes.
-3. **Fields the decision needs never reach the policy** (7). The Shopify adapter
-   sends no discount size, so a 100% discount is allowed like a 10% one (4 scenarios).
-   A GBP amount is compared against a USD cap, a deploy with no commit SHA still
-   reaches approval, and a `push` event with a fork-PR ref is trusted.
-4. **Limits are per call** (1). Splitting a held payment to one cent under the
-   approval threshold passes. This needs cumulative limits.
+1. **Resources are compared by what they resolve to.** An allow pattern must match every
+   reading of a resource. A block or approval pattern needs only one.
+2. **The SQL classifier reads the whole statement**, including `COPY` targets and
+   functions that read server files.
+3. **Adapters send what the policy needs.** The Shopify adapter sends the discount size,
+   and the CI adapter rejects a malformed repository or commit SHA.
+4. **Approval thresholds can count recent costs** with `cost_window_seconds`.
 
-**How CI uses it.** `yarn workspace @limetry/evals test` compares each run with
-[policy-baseline.json](packages/evals/results/policy-baseline.json). The build fails
-if any scenario's decision changes and is now wrong, if any newly allowed scenario
-was labeled `deny`, or if precision or recall drops for any decision, overall or
-per policy. It also fails if a scenario is removed or its call or label is edited
-without refreshing the baseline in the same PR. Fixing a gap passes and prints a reminder to lock it in with
-`eval:policy:update-baseline`.
+A perfect score covers these scenarios only. Known limits: letters from other alphabets
+that look like Latin ones, SQL functions that are not on the list, and a payment split
+across vendors.
+
+**How CI uses it.** `yarn workspace @limetry/evals test` fails if any scenario is
+decided differently from its label. It also compares the run with
+[policy-baseline.json](packages/evals/results/policy-baseline.json) and fails if a scenario
+is removed, or its call or label is edited, without refreshing the baseline in the
+same PR.
 
 ### Ask Limetry answers
 

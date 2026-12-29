@@ -170,6 +170,8 @@ logical tables, SQLite persists approvals:
 | `require_approval_resource_patterns` | string[] | Force approval by resource |
 | `approval_cost_minor` | number | Force approval by cost |
 | `require_cost_action_types` | string[] | Force approval for these types when the intent has no `cost` |
+| `cost_window_seconds` | number | Make `approval_cost_minor` count recent costs on the same resource |
+| `metadata_limits` | object[] | `{ action_types, key, max?, approval_at? }` limits on a number in `metadata` |
 | `audit_mode` | `minimal` \| `forensics` | Audit projection depth |
 | `status` | string | Lifecycle |
 | `effective_from` / `expires_at` | string \| null | Optional window |
@@ -178,6 +180,18 @@ Cost limits apply only when an intent carries a `cost`, so one policy can cover
 both spending actions and reads. List the action types that must state a cost in
 `require_cost_action_types`. A malformed cost, a document that is neither policy
 kind, or a policy with a malformed rule field is denied.
+
+With `cost_window_seconds`, the approval threshold applies to the intent's cost plus
+the costs allowed or held for the same policy and resource in that window. Splitting
+a payment to one vendor does not avoid approval. Splitting it across vendors still does.
+
+Use `metadata_limits` only for keys that adapter code writes, such as `percent_off` from
+`@limetry/shopify`. A missing value needs approval, and text is denied.
+
+Resource patterns are compared with every way a resource can be read: as written, with
+`.` and `..` resolved, and percent-decoded. For `git:` resources, a full ref or refspec is
+read as its branch. An allow pattern must match all of them. One match is enough for a block
+or approval pattern, which also ignores case, whitespace, and invisible characters.
 
 ### Decision outcomes
 

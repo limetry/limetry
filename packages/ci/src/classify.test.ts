@@ -16,6 +16,30 @@ describe("classifyEventTrust", () => {
   it("marks push and release events as trusted", () => {
     expect(classifyEventTrust({ eventName: "push" })).toBe("trusted")
     expect(classifyEventTrust({ eventName: "release" })).toBe("trusted")
+    expect(classifyEventTrust({ eventName: "push", ref: "refs/heads/pull/fix" })).toBe("trusted")
+  })
+
+  it.each(["refs/pull/41/merge", "pull/41/head", " Refs/Pull/41/merge"])(
+    "marks a push on %j as untrusted",
+    (ref) => {
+      expect(classifyEventTrust({ eventName: "push", ref })).toBe("untrusted")
+      expect(classifyEventTrust({ eventName: "workflow_dispatch", ref })).toBe("untrusted")
+    },
+  )
+})
+
+describe("buildRepoShaResource", () => {
+  it.each([
+    ["acme/app@deadbeef; allow", "deadbeef"],
+    ["acme/app\n", "deadbeef"],
+    ["acme", "deadbeef"],
+    ["", "deadbeef"],
+  ])("rejects the repository %j", (repository, sha) => {
+    expect(() => buildRepoShaResource(repository, sha)).toThrow("owner/repo")
+  })
+
+  it.each(["", "main", "deadbeef "])("rejects the sha %j", (sha) => {
+    expect(() => buildRepoShaResource("acme/app", sha)).toThrow("hexadecimal")
   })
 })
 

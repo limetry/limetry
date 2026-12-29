@@ -67,7 +67,9 @@ if (result.evaluation.decision === "approval_required") {
 routes `shopify.refund` to approval via `require_approval_action_types`. It also lists
 `shopify.refund` in `require_cost_action_types`, so a refund without a cost needs approval. Its
 limits are in USD unless you pass `currency` (for example `currency: "EUR"`), and a refund in
-any other currency is denied. The CI demo policy
+any other currency is denied. A `shopify.discount` needs approval from 25 percent and is
+denied above 99 percent. Change that with `approvalDiscountPercent` and `maxDiscountPercent`.
+The CI demo policy
 (`policies/refunds.json`) is stricter — it denies inventory outright. Pick one deliberately
 rather than assuming they match. Approvals resolve through `POST /v1/approvals/:id/approve`
 on your Limetry server.

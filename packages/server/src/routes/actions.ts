@@ -28,10 +28,16 @@ import {
   recordActionBodySchema,
   upsertActionPolicyBodySchema,
 } from "../schemas/action.js"
-import { evaluateActionIntent } from "../services/action-evaluator.js"
+import {
+  type ActionEvaluationResult,
+  type CostEntry,
+  evaluateActionIntent,
+  evaluateWithCostWindow,
+} from "../services/action-evaluator.js"
 import type { ApprovalStore } from "../services/approval-store.js"
 import type { AuditStore } from "../services/audit-store.js"
 import { createDecisionReceipt } from "../services/decision-receipt.js"
+import type { GovernanceStateStore } from "../services/governance-state-store.js"
 import type { PolicyRegistry } from "../services/policy-registry.js"
 import type { UserService } from "../services/user-service.js"
 
@@ -69,6 +75,55 @@ function asActionPolicy(policy: ActionPolicy | Record<string, unknown>): ActionP
 }
 
 /**
+ * Evaluates an intent, counting recent costs when the policy sets a window.
+ *
+ * @param stateStore - Per-agent state store.
+ * @param tenantId - Tenant scope.
+ * @param intent - Intent to evaluate.
+ * @param policy - Policy document.
+ * @returns Evaluation result.
+ */
+async function evaluateIntent(
+  stateStore: GovernanceStateStore,
+  tenantId: string,
+  intent: ActionIntent,
+  policy: ActionPolicy,
+): Promise<ActionEvaluationResult> {
+  if (policy.cost_window_seconds === undefined || !intent.cost) {
+    return evaluateActionIntent(intent, policy)
+  }
+  let evaluation: ActionEvaluationResult | undefined
+  await stateStore.evaluateAndSave(
+    // Keyed by the policy's agent, so a wildcard policy shares one total and
+    // an agent cannot reset it by changing its own agent_id.
+    { tenantId, agentId: policy.agent_id, policyId: policy.policy_id },
+    (state) => {
+      const stored = state.velocity_ledger.action_costs
+      const result = evaluateWithCostWindow(intent, policy, Array.isArray(stored) ? stored as CostEntry[] : [])
+      evaluation = result.evaluation
+      return {
+        ok: true,
+        outcome: {
+          approved: result.evaluation.approved,
+          intent_id: intent.intent_id,
+          evaluated_at: new Date().toISOString(),
+          remaining_daily_spend_minor: 0,
+          remaining_single_transaction_minor: 0,
+        },
+        state: {
+          ...state,
+          velocity_ledger: { ...state.velocity_ledger, action_costs: result.entries },
+        },
+      }
+    },
+  )
+  if (!evaluation) {
+    throw new Error("Governance state store did not evaluate the intent")
+  }
+  return evaluation
+}
+
+/**
  * Store and env dependencies for action/governance routes.
  */
 export type ActionRouteDependencies = {
@@ -88,6 +143,10 @@ export type ActionRouteDependencies = {
    * Pending human-approval store.
    */
   approvalStore: ApprovalStore
+  /**
+   * Per-agent state for policies with `cost_window_seconds`.
+   */
+  stateStore: GovernanceStateStore
   /**
    * User service for bearer access-token auth.
    */
@@ -114,6 +173,7 @@ export function createActionRoutes(app: Express, dependencies: ActionRouteDepend
     policyRegistry,
     auditStore,
     approvalStore,
+    stateStore,
     userService,
   } = dependencies
   const bearerAuth = createBearerAuthMiddleware(env, userService)
@@ -168,7 +228,7 @@ export function createActionRoutes(app: Express, dependencies: ActionRouteDepend
         return
       }
 
-      const evaluation = evaluateActionIntent(parsed.data.intent, actionPolicy)
+      const evaluation = await evaluateIntent(stateStore, tenantId, parsed.data.intent, actionPolicy)
       const digest = intentDigest(parsed.data.intent)
       const receipt = createDecisionReceipt(receiptSecret, {
         decision: evaluation.decision,

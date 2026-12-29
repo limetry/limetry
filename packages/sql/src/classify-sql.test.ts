@@ -49,6 +49,17 @@ describe("classifySql", () => {
     ["nested comment before a write", "/* /* */ SELECT */ DELETE FROM t", "write"],
     ["write hidden behind an escaped quote", "SELECT E'\\'' ; DROP TABLE t --'", "ddl"],
     ["write after a string ending in a backslash", "SELECT '\\'; DROP TABLE t --'", "ddl"],
+    ["COPY to a program", "COPY t TO PROGRAM 'curl x'", "ddl"],
+    ["COPY from a file", "COPY t (stdin) FROM '/etc/passwd' WITH (FORMAT csv)", "ddl"],
+    ["COPY of a query to a file", "COPY (SELECT a FROM stdin) TO '/tmp/x'", "ddl"],
+    ["COPY from the client", "COPY t (a, b) FROM STDIN WITH (FORMAT csv)", "write"],
+    ["COPY of a query to the client", "COPY (SELECT a FROM t) TO STDOUT", "write"],
+    ["server file read", "SELECT pg_catalog.pg_read_file('/etc/passwd')", "ddl"],
+    ["quoted server file read", "SELECT \"pg_read_file\"('/etc/passwd')", "ddl"],
+    ["server file read in an insert", "INSERT INTO t SELECT pg_ls_dir('/')", "ddl"],
+    ["escaped identifier", "SELECT U&\"pg\\005fread_file\"('/etc/passwd')", "unknown"],
+    ["query in a string", "SELECT query_to_xml('SELECT 1', true, true, '')", "ddl"],
+    ["query to another database", "SELECT * FROM dblink_exec('x', 'DROP TABLE t')", "ddl"],
     ["write after an identifier containing a dollar sign", "SELECT a$b$; DROP TABLE t; SELECT a$b$", "ddl"],
   ])("does not treat a %s as a read", (_name, sql, expected) => {
     expect(classifySql(sql)).toBe(expected)
@@ -63,6 +74,8 @@ describe("classifySql", () => {
     "WITH x AS (SELECT 1) SELECT * FROM x",
     "EXPLAIN ANALYZE SELECT * FROM t",
     "TABLE t",
+    "SELECT 'pg_read_file' AS note, program FROM t",
+    "SELECT * FROM \"copy\" -- pg_read_file()",
   ])("still treats %s as a read", (sql) => {
     expect(classifySql(sql)).toBe("read")
     expect(countSqlStatements(sql)).toBe(1)

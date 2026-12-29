@@ -17,6 +17,8 @@ import fs from "fs"
 import minimist from "minimist"
 import path from "path"
 
+import { isResourceAllowed, isResourceRestricted } from "./resource_match.mjs"
+
 const args = minimist(process.argv.slice(2), {
   string: ["policy", "intent", "ledger"],
   alias: { p: "policy", i: "intent", l: "ledger", h: "help" },
@@ -77,6 +79,12 @@ function checkCostRules() {
       violations.push(`Policy ${field} is not a finite non-negative number`)
     }
   }
+  const window = policy.cost_window_seconds
+  if (window !== undefined && !(Number.isSafeInteger(window) && window > 0 && window <= 2678400)) {
+    violations.push("Policy cost_window_seconds is not a positive integer up to 2678400")
+  } else if (window !== undefined && threshold === undefined) {
+    violations.push("Policy cost_window_seconds needs approval_cost_minor")
+  }
   if (currency !== undefined && typeof currency !== "string") {
     violations.push("Policy currency is not a string")
   }
@@ -110,6 +118,43 @@ function checkCostRules() {
   }
   if (threshold !== undefined && cost.amount_minor >= threshold) {
     approvals.push(`Cost ${cost.amount_minor} meets approval_cost_minor ${threshold}`)
+  } else if (policy.cost_window_seconds !== undefined) {
+    approvals.push("Policy sets cost_window_seconds and a dry-run cannot see the recent cost")
+  }
+}
+
+/**
+ * Applies the numeric limits on intent metadata, matching `@limetry/evaluate`.
+ *
+ * @returns {void}
+ */
+function checkMetadataLimits() {
+  const isBound = (bound) => bound === undefined || (Number.isFinite(bound) && bound >= 0)
+  const limits = policy.metadata_limits ?? []
+  if (policy.metadata_limits === null || !Array.isArray(limits) || !limits.every((limit) =>
+    Array.isArray(limit?.action_types)
+    && limit.action_types.every((item) => typeof item === "string")
+    && typeof limit.key === "string" && limit.key.length > 0
+    && (limit.max !== undefined || limit.approval_at !== undefined)
+    && isBound(limit.max) && isBound(limit.approval_at))) {
+    violations.push("Policy metadata_limits is not an array of limits with action_types, key, and max or approval_at")
+    return
+  }
+  for (const { action_types: types, key, max, approval_at: approvalAt } of limits) {
+    if (!types.includes(intent.action_type)) {
+      continue
+    }
+    const metadata = intent.metadata ?? {}
+    const raw = Object.hasOwn(metadata, key) ? metadata[key] : undefined
+    if (raw === undefined) {
+      approvals.push(`Action type '${intent.action_type}' requires metadata '${key}' and the intent has none`)
+    } else if (typeof raw !== "string" || !/^\d+(?:\.\d+)?$/.test(raw)) {
+      violations.push(`Metadata '${key}' is not a non-negative number`)
+    } else if (max !== undefined && Number(raw) > max) {
+      violations.push(`Metadata '${key}' ${raw} exceeds max ${max}`)
+    } else if (approvalAt !== undefined && Number(raw) >= approvalAt) {
+      approvals.push(`Metadata '${key}' ${raw} meets approval_at ${approvalAt}`)
+    }
   }
 }
 
@@ -136,24 +181,20 @@ if (isActionPolicy) {
 
   const blocked = policy.blocked_resource_patterns ?? []
   for (const pattern of blocked) {
-    const prefix = pattern.endsWith("*") ? pattern.slice(0, -1) : pattern
-    if (resource.startsWith(prefix) || resource === pattern) {
+    if (isResourceRestricted(resource, pattern)) {
       violations.push(`Resource '${resource}' matches blocked pattern '${pattern}'`)
     }
   }
 
   const allowed = policy.allowed_resource_patterns
   if (Array.isArray(allowed) && allowed.length > 0) {
-    const ok = allowed.some((pattern) => {
-      const prefix = pattern.endsWith("*") ? pattern.slice(0, -1) : pattern
-      return resource.startsWith(prefix) || resource === pattern
-    })
-    if (!ok) {
+    if (!allowed.some((pattern) => isResourceAllowed(resource, pattern))) {
       violations.push(`Resource '${resource}' is not in allowed_resource_patterns`)
     }
   }
 
   checkCostRules()
+  checkMetadataLimits()
 } else {
   const ledger = args.ledger
     ? loadJson(args.ledger, "Ledger")

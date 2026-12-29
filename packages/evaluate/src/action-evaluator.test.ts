@@ -690,3 +690,75 @@ describe("evaluateActionIntent with a spending policy", () => {
     ), ["policy is not active"])
   })
 })
+
+describe("evaluateActionIntent with metadata limits", () => {
+  const limited = {
+    ...policy,
+    metadata_limits: [{ action_types: ["refund"], key: "percent_off", max: 99, approval_at: 25 }],
+  }
+  const withPercent = (percent_off?: unknown) =>
+    ({ ...intent, metadata: percent_off === undefined ? {} : { percent_off } }) as typeof intent
+
+  it("allows, holds, and denies by value", () => {
+    expectAllow(evaluateActionIntent(withPercent("24.9"), limited))
+    expectApproval(evaluateActionIntent(withPercent("25"), limited), ["metadata percent_off 25 meets approval_at 25"])
+    expectApproval(evaluateActionIntent(withPercent("99"), limited), ["metadata percent_off 99 meets approval_at 25"])
+    expectDeny(evaluateActionIntent(withPercent("99.1"), limited), ["metadata percent_off 99.1 exceeds max 99"])
+  })
+
+  it("holds an intent without the value", () => {
+    const reasons = ["action_type refund requires metadata percent_off and the intent has none"]
+    expectApproval(evaluateActionIntent(withPercent(), limited), reasons)
+    expectApproval(evaluateActionIntent(intent, limited), reasons)
+  })
+
+  it.each(["-1", "ten", "", "1e3", "NaN", " 5", 5])("denies %j", (value) => {
+    expectDeny(evaluateActionIntent(withPercent(value), limited), ["metadata percent_off is not a non-negative number"])
+  })
+
+  it("ignores other action types", () => {
+    expectAllow(evaluateActionIntent(intent, {
+      ...policy,
+      metadata_limits: [{ action_types: ["other"], key: "percent_off", max: 1 }],
+    }))
+  })
+
+  it("denies a limit without a bound", () => {
+    expectDeny(evaluateActionIntent(intent, {
+      ...policy,
+      metadata_limits: [{ action_types: ["refund"], key: "percent_off" }],
+    }), ["policy metadata_limits is not an array of limits with action_types, key, and max or approval_at"])
+  })
+})
+
+describe("evaluateActionIntent with a cost window", () => {
+  const windowed = { ...policy, approval_cost_minor: 100, cost_window_seconds: 60 }
+  const priced = { ...intent, cost: { amount_minor: 10, currency: "USD" } }
+
+  it("adds the recent cost to the threshold check", () => {
+    expectAllow(evaluateActionIntent(priced, windowed, { recentCostMinor: 89 }))
+    expectApproval(evaluateActionIntent(priced, windowed, { recentCostMinor: 90 }), [
+      "cost 10 plus 90 in the last 60 seconds meets approval_cost_minor 100",
+    ])
+  })
+
+  it("holds a cost when the recent cost is unknown or not a number", () => {
+    expectApproval(evaluateActionIntent(priced, windowed), [
+      "policy sets cost_window_seconds and the recent cost is unknown",
+    ])
+    expect(evaluateActionIntent(priced, windowed, { recentCostMinor: NaN }).decision).toBe("approval_required")
+  })
+
+  it("denies a window without a threshold", () => {
+    expectDeny(evaluateActionIntent(priced, { ...policy, cost_window_seconds: 60 }), [
+      "policy cost_window_seconds needs approval_cost_minor",
+    ])
+  })
+
+  it.each([0, -1, 1.5, NaN, "60", 2_678_401])("denies a window of %s", (cost_window_seconds) => {
+    const invalid = { ...windowed, cost_window_seconds } as typeof windowed
+    expectDeny(evaluateActionIntent(priced, invalid, { recentCostMinor: 0 }), [
+      "policy cost_window_seconds is not a positive integer up to 2678400",
+    ])
+  })
+})

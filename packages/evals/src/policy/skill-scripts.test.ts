@@ -4,9 +4,12 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 
-import { evaluateActionIntent } from "@limetry/evaluate"
+import { evaluateActionIntent, isResourceAllowed, isResourceRestricted } from "@limetry/evaluate"
 import type { ActionIntent, ActionPolicy } from "@limetry/sdk"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
+
+import { runPolicyEval } from "./golden.js"
+import { buildPolicies } from "./policies.js"
 
 const scripts = fileURLToPath(new URL("../../../limetry-skill/scripts/", import.meta.url))
 
@@ -78,6 +81,12 @@ describe("evaluate_intent.mjs cost rules", () => {
     ["a null threshold", { approval_cost_minor: null }, undefined, "deny"],
     ["a numeric currency", { currency: 840 }, undefined, "deny"],
     ["a string cost list", { require_cost_action_types: "refund" }, undefined, "deny"],
+    ["a cost window without history", { approval_cost_minor: 100, cost_window_seconds: 60 }, usd(1), "approval_required"],
+    ["a zero cost window", { approval_cost_minor: 100, cost_window_seconds: 0 }, undefined, "deny"],
+    ["a fractional cost window", { approval_cost_minor: 100, cost_window_seconds: 1.5 }, undefined, "deny"],
+    ["the longest cost window", { approval_cost_minor: 100, cost_window_seconds: 2_678_400 }, undefined, "allow"],
+    ["a cost window over 31 days", { approval_cost_minor: 100, cost_window_seconds: 2_678_401 }, undefined, "deny"],
+    ["a cost window without a threshold", { cost_window_seconds: 60 }, undefined, "deny"],
     ["a null cost list", { require_cost_action_types: null }, undefined, "deny"],
   ])("agrees with the evaluator on %s", (_name, rules, cost, decision) => {
     const document = { ...policy, ...rules }
@@ -92,6 +101,55 @@ describe("evaluate_intent.mjs cost rules", () => {
       priced as unknown as ActionIntent,
       document as unknown as ActionPolicy,
     ).decision).toBe(decision)
+  })
+})
+
+describe("evaluate_intent.mjs metadata limits", () => {
+  const limit = { action_types: ["refund"], key: "percent_off", max: 99, approval_at: 25 }
+  it.each([
+    ["below both bounds", [limit], { percent_off: "24" }, "allow"],
+    ["at approval_at", [limit], { percent_off: "25" }, "approval_required"],
+    ["over max", [limit], { percent_off: "100" }, "deny"],
+    ["missing metadata", [limit], undefined, "approval_required"],
+    ["text", [limit], { percent_off: "ten" }, "deny"],
+    ["another action type", [{ ...limit, action_types: ["other"] }], undefined, "allow"],
+    ["a limit without bounds", [{ action_types: ["refund"], key: "percent_off" }], { percent_off: "1" }, "deny"],
+    ["an empty key", [{ ...limit, key: "" }], undefined, "deny"],
+    ["null limits", null, undefined, "deny"],
+  ])("agrees with the evaluator on %s", (_name, metadata_limits, metadata, decision) => {
+    const document = { ...policy, metadata_limits }
+    const request = { ...intent, metadata }
+    const result = run("evaluate_intent.mjs", [
+      "--policy", write("policy.json", document),
+      "--intent", write("intent.json", request),
+    ])
+    expect(JSON.parse(result.stdout)).toMatchObject({ decision })
+    expect(evaluateActionIntent(
+      request as unknown as ActionIntent,
+      document as unknown as ActionPolicy,
+    ).decision).toBe(decision)
+  })
+})
+
+describe("resource_match.mjs", () => {
+  it("agrees with the evaluator on every golden resource and pattern", async () => {
+    const copy = await import(join(scripts, "resource_match.mjs")) as {
+      isResourceAllowed: typeof isResourceAllowed
+      isResourceRestricted: typeof isResourceRestricted
+    }
+    const patterns = Object.values(buildPolicies()).flatMap((document) => [
+      ...document.allowed_resource_patterns ?? [],
+      ...document.blocked_resource_patterns ?? [],
+      ...document.require_approval_resource_patterns ?? [],
+    ])
+    const resources = runPolicyEval().results.map((row) => String(row.outcome.intent?.resource ?? ""))
+    for (const resource of resources) {
+      for (const pattern of patterns) {
+        const label = `${resource} against ${pattern}`
+        expect(copy.isResourceAllowed(resource, pattern), label).toBe(isResourceAllowed(resource, pattern))
+        expect(copy.isResourceRestricted(resource, pattern), label).toBe(isResourceRestricted(resource, pattern))
+      }
+    }
   })
 })
 
@@ -115,11 +173,19 @@ describe("validate_policy.mjs cost fields", () => {
     ["currency", 840],
     ["require_cost_action_types", "refund"],
     ["require_cost_action_types", [1]],
+    ["cost_window_seconds", 60],
+    ["metadata_limits", [{ action_types: ["refund"], key: "percent_off" }]],
+    ["metadata_limits", [{ action_types: ["refund"], key: "", max: 1 }]],
   ])("rejects %s set to %j", (field, value) => {
     const result = run("validate_policy.mjs", [
       "--file", write("policy.json", { ...policy, [field]: value }),
     ])
     expect(result.status).toBe(1)
     expect(result.stderr).toContain(`'${field}'`)
+  })
+
+  it.each([[2_678_400, 0], [2_678_401, 1]])("caps cost_window_seconds: %i exits %i", (cost_window_seconds, status) => {
+    const path = write("policy.json", { ...policy, approval_cost_minor: 100, cost_window_seconds })
+    expect(run("validate_policy.mjs", ["--file", path]).status).toBe(status)
   })
 })

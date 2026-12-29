@@ -6,7 +6,7 @@
 
 import { randomUUID } from "node:crypto"
 
-import type { ActionPolicy, SpendingPolicy } from "../types.js"
+import type { ActionPolicy, MetadataLimit, SpendingPolicy } from "../types.js"
 
 /**
  * Minimal input used by {@link createSlimPolicy} to build a {@link SpendingPolicy}.
@@ -110,6 +110,14 @@ export type SlimActionPolicyInput = {
    * Action types that require human approval when the intent has no cost.
    */
   requireCostActionTypes?: string[]
+  /**
+   * Seconds over which `approvalCostMinor` counts earlier costs on the same resource.
+   */
+  costWindowSeconds?: number
+  /**
+   * Numeric limits on metadata values that an adapter fills in.
+   */
+  metadataLimits?: MetadataLimit[]
 }
 
 /**
@@ -202,6 +210,8 @@ export function createSlimActionPolicy(input: SlimActionPolicyInput): ActionPoli
     require_approval_resource_patterns: input.requireApprovalResourcePatterns,
     approval_cost_minor: input.approvalCostMinor,
     require_cost_action_types: input.requireCostActionTypes,
+    cost_window_seconds: input.costWindowSeconds,
+    metadata_limits: input.metadataLimits,
     audit_mode: input.auditMode ?? "minimal",
     status: "active",
     updated_at: now,

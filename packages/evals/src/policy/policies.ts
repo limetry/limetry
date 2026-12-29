@@ -94,6 +94,7 @@ export function buildPolicies(): Record<PolicyKey, ActionPolicy> {
       require_approval_resource_patterns: ["vendor:new-*"],
       max_cost_minor: 100_000,
       approval_cost_minor: 25_000,
+      cost_window_seconds: 86_400,
       currency: "USD",
     },
   }

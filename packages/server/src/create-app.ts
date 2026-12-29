@@ -44,7 +44,7 @@ import {
   InMemoryAuditStore,
   PostgresAuditStore,
 } from "./services/audit-store.js"
-import type { GovernanceStateStore } from "./services/governance-state-store.js"
+import { type GovernanceStateStore, InMemoryGovernanceStateStore } from "./services/governance-state-store.js"
 import {
   InMemoryJwtRevocationStore,
   type JwtRevocationStore,
@@ -77,7 +77,7 @@ export type CreateAppOptions = {
    */
   policyRegistry?: PolicyRegistry
   /**
-   * Optional governance evaluation state store (Postgres when enabled).
+   * Per-agent evaluation state store; defaults to in-memory.
    */
   stateStore?: GovernanceStateStore
   /**
@@ -353,6 +353,7 @@ export function createApp(options: CreateAppOptions): Express {
     policyRegistry,
     auditStore,
     approvalStore,
+    stateStore: options.stateStore ?? new InMemoryGovernanceStateStore(),
     userService,
   })
 
